@@ -1,5 +1,4 @@
 package io.github.forgestove.flexconfig.foundation.ui.core;
-
 public class UiEasing {
 	public static final UiEasing ENTER = new UiEasing(0.2F, 0F, 0F, 1F);
 	public static final UiEasing EXIT = new UiEasing(0.3F, 0F, 1F, 1F);
@@ -10,6 +9,14 @@ public class UiEasing {
 		this.y1 = y1;
 		this.x2 = x2;
 		this.y2 = y2;
+	}
+	private static double bezier(double s, double p1, double p2) {
+		var u = 1D - s;
+		return 3D * u * u * s * p1 + 3D * u * s * s * p2 + s * s * s;
+	}
+	private static double slope(double s, double p1, double p2) {
+		var u = 1D - s;
+		return 3D * u * u * p1 + 6D * u * s * (p2 - p1) + 3D * s * s * (1D - p2);
 	}
 	public float apply(float t) {
 		if (t <= 0F) return 0F;
@@ -37,13 +44,5 @@ public class UiEasing {
 			s = (lo + hi) / 2D;
 		}
 		return s;
-	}
-	private static double bezier(double s, double p1, double p2) {
-		var u = 1D - s;
-		return 3D * u * u * s * p1 + 3D * u * s * s * p2 + s * s * s;
-	}
-	private static double slope(double s, double p1, double p2) {
-		var u = 1D - s;
-		return 3D * u * u * p1 + 6D * u * s * (p2 - p1) + 3D * s * s * (1D - p2);
 	}
 }

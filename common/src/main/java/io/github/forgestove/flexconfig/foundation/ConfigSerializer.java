@@ -1,10 +1,15 @@
 package io.github.forgestove.flexconfig.foundation;
-import com.electronwill.nightconfig.core.*;
-import com.electronwill.nightconfig.core.io.*;
-import com.electronwill.nightconfig.toml.*;
+import com.electronwill.nightconfig.core.CommentedConfig;
+import com.electronwill.nightconfig.core.InMemoryCommentedFormat;
+import com.electronwill.nightconfig.core.UnmodifiableConfig;
+import com.electronwill.nightconfig.core.io.ParsingMode;
+import com.electronwill.nightconfig.core.io.WritingMode;
+import com.electronwill.nightconfig.toml.TomlParser;
+import com.electronwill.nightconfig.toml.TomlWriter;
 import com.mojang.logging.LogUtils;
 import io.github.forgestove.flexconfig.api.ConfigTranslationKeys;
-import io.github.forgestove.flexconfig.api.annotation.*;
+import io.github.forgestove.flexconfig.api.annotation.Category;
+import io.github.forgestove.flexconfig.api.annotation.ColorValue;
 import io.github.forgestove.flexconfig.api.registration.ConfigHandler;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
 import io.github.forgestove.flexconfig.platform.FlexConfigServices;
@@ -13,8 +18,14 @@ import org.slf4j.Logger;
 
 import java.awt.Point;
 import java.lang.reflect.Field;
-import java.nio.file.*;
-import java.util.*;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 public class ConfigSerializer<C> {
 	private static final String KEYBINDS_SECTION = "-keybinds-";
 	private static final Logger LOGGER = LogUtils.getLogger();

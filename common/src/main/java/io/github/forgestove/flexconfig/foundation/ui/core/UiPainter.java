@@ -2,13 +2,18 @@ package io.github.forgestove.flexconfig.foundation.ui.core;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.logging.LogUtils;
-import io.github.forgestove.flexconfig.foundation.client.*;
+import io.github.forgestove.flexconfig.foundation.client.ClientUtil;
+import io.github.forgestove.flexconfig.foundation.client.MinecraftTextEngine;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
-import java.util.*;
+import java.util.ArrayDeque;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 /** 所有界面都通过这里绘制。透明度和缩放在这里统一处理，具体图形操作交给 GuiGraphics。 */
 public class UiPainter {
 	private static final Logger LOGGER = LogUtils.getLogger();

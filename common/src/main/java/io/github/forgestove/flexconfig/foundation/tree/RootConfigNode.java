@@ -1,18 +1,33 @@
 package io.github.forgestove.flexconfig.foundation.tree;
 import com.google.common.collect.ImmutableList;
-import io.github.forgestove.flexconfig.api.*;
-import io.github.forgestove.flexconfig.api.annotation.*;
+import io.github.forgestove.flexconfig.api.ConfigTranslationKeys;
+import io.github.forgestove.flexconfig.api.ConfigType;
+import io.github.forgestove.flexconfig.api.RestartType;
+import io.github.forgestove.flexconfig.api.annotation.Category;
+import io.github.forgestove.flexconfig.api.annotation.ColorValue;
+import io.github.forgestove.flexconfig.api.annotation.OnChange;
+import io.github.forgestove.flexconfig.api.annotation.RequiresRestart;
+import io.github.forgestove.flexconfig.api.annotation.WarnCheat;
 import io.github.forgestove.flexconfig.api.registration.ConfigCondition;
-import io.github.forgestove.flexconfig.foundation.*;
+import io.github.forgestove.flexconfig.foundation.ConfigChangeDispatcher;
+import io.github.forgestove.flexconfig.foundation.ElementType;
+import io.github.forgestove.flexconfig.foundation.FieldAccess;
+import io.github.forgestove.flexconfig.foundation.FieldValidators;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
-import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode.*;
-import io.github.forgestove.flexconfig.foundation.ui.core.*;
+import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode.ConfigChangeCallback;
+import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode.ValueReader;
+import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode.ValueWriter;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiStyle;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.platform.FlexConfigServices;
-import org.jetbrains.annotations.*;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.lang.invoke.VarHandle;
 import java.lang.reflect.Field;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 public record RootConfigNode(
 	String modId, String fileName, ImmutableList<CategoryConfigNode> categories, ImmutableList<String> translationKeys
 ) implements ConfigNode {
@@ -210,9 +225,8 @@ public record RootConfigNode(
 			else if (elementType != null && !elementType.isSimple()) collectElementTranslationKeys(elementType, titleKey);
 			var fullPath = (pathKey.isEmpty() ? "" : pathKey + ".") + valueName;
 			var tooltip = UiText.translatable(ConfigTranslationKeys.tooltip(titleKey));
-			if (valueField.isAnnotationPresent(WarnCheat.class)) tooltip = tooltip.copy()
-				.append("\n")
-				.append(Translation.WARN_CHEAT_TOOLTIP.copy().withStyle(UiStyle.RED));
+			if (valueField.isAnnotationPresent(WarnCheat.class))
+				tooltip = tooltip.copy().append("\n").append(Translation.WARN_CHEAT_TOOLTIP.copy().withStyle(UiStyle.RED));
 			final var finalTooltip = tooltip;
 			categoryBuilder.value(valueBuilder -> valueBuilder.valueType(type)
 				.field(valueField)

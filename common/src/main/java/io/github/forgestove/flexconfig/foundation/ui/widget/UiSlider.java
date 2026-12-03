@@ -1,11 +1,23 @@
 package io.github.forgestove.flexconfig.foundation.ui.widget;
-import io.github.forgestove.flexconfig.foundation.ui.core.*;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiAnim;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiInputs;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiMotion;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiPainter;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiSound;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiTween;
 import net.minecraft.Util;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 
-import java.math.*;
-import java.util.function.*;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.function.DoubleConsumer;
+import java.util.function.DoubleFunction;
+import java.util.function.DoubleSupplier;
 public class UiSlider extends UiControl {
 	private final double min, max, step;
 	private final int decimals;
@@ -13,11 +25,11 @@ public class UiSlider extends UiControl {
 	private final DoubleConsumer onDrag;
 	private final Runnable onCommit;
 	private final DoubleFunction<String> format;
-	private @Nullable DoubleSupplier defaultValue;
-	private @Nullable UiBounds valueCell;
 	private final UiAnim hover = new UiAnim(0);
 	private final UiAnim thumb = new UiAnim(0, UiMotion.THUMB);
 	private final UiTween changedTint = new UiTween(0);
+	private @Nullable DoubleSupplier defaultValue;
+	private @Nullable UiBounds valueCell;
 	private boolean dragging, thumbInit;
 	private double dragStart, virtualX, lastPointerX;
 	private long lastClickMs;
@@ -40,6 +52,15 @@ public class UiSlider extends UiControl {
 		this.onDrag = onDrag;
 		this.onCommit = onCommit;
 		this.format = format;
+	}
+	private static void trackPart(UiPainter painter, int from, int to, int ty, int top, int face, int bottom) {
+		var width = Math.max(0, to - from);
+		painter.rect(from, ty + 1, width, 1, top);
+		painter.rect(from, ty + 2, width, 2, face);
+		painter.rect(from, ty + 4, width, 1, bottom);
+	}
+	private static int decimalPlaces(double value) {
+		return Math.max(0, BigDecimal.valueOf(value).stripTrailingZeros().scale());
 	}
 	public void defaultValue(DoubleSupplier defaultValue) {
 		this.defaultValue = defaultValue;
@@ -119,17 +140,6 @@ public class UiSlider extends UiControl {
 		}
 		showTooltip(ctx);
 	}
-	private UiBounds trackBounds() {
-		var width = Math.max(1, bounds().width() - (valueCell == null ? 46 : 0));
-		return new UiBounds(bounds().x(), bounds().y() + (bounds().height() - 6) / 2, width, 6);
-	}
-	private double progress(double raw) {
-		var span = max - min;
-		return span <= 0 ? 0 : Mth.clamp((raw - min) / span, 0, 1);
-	}
-	private boolean isDefault() {
-		return defaultValue == null || Math.abs(value.getAsDouble() - defaultValue.getAsDouble()) < step / 1000.0;
-	}
 	@Override
 	public boolean mouseClicked(UiContext ctx, double mouseX, double mouseY, int button) {
 		if (!focusable() || !hovered(ctx)) return false;
@@ -157,6 +167,45 @@ public class UiSlider extends UiControl {
 		applyDrag();
 		ctx.setDragOwner(this);
 		return true;
+	}
+	@Override
+	public boolean keyPressed(UiContext ctx, int keyCode, int scanCode, int modifiers) {
+		if (editor != null) return editorKeyPressed(ctx, keyCode, scanCode, modifiers);
+		if (!focusable() || !ctx.focus.is(this)) return false;
+		if (keyCode == 263) {   // left
+			double value1 = value.getAsDouble() - step;
+			onDrag.accept(Mth.clamp(value1, min, max));
+			onCommit.run();
+			return true;
+		}
+		if (keyCode == 262) {   // right
+			double value1 = value.getAsDouble() + step;
+			onDrag.accept(Mth.clamp(value1, min, max));
+			onCommit.run();
+			return true;
+		}
+		return false;
+	}
+	@Override
+	public boolean charTyped(UiContext ctx, char codePoint) {
+		var field = editor;
+		if (field == null) return false;
+		if (!ctx.focus.is(field)) {
+			closeEditor();
+			return false;
+		}
+		return field.charTyped(ctx, codePoint);
+	}
+	private UiBounds trackBounds() {
+		var width = Math.max(1, bounds().width() - (valueCell == null ? 46 : 0));
+		return new UiBounds(bounds().x(), bounds().y() + (bounds().height() - 6) / 2, width, 6);
+	}
+	private double progress(double raw) {
+		var span = max - min;
+		return span <= 0 ? 0 : Mth.clamp((raw - min) / span, 0, 1);
+	}
+	private boolean isDefault() {
+		return defaultValue == null || Math.abs(value.getAsDouble() - defaultValue.getAsDouble()) < step / 1000.0;
 	}
 	public void setValueCell(@Nullable UiBounds cell) {
 		valueCell = cell;
@@ -225,40 +274,6 @@ public class UiSlider extends UiControl {
 		onCommit.run();
 		return true;
 	}
-	@Override
-	public boolean charTyped(UiContext ctx, char codePoint) {
-		var field = editor;
-		if (field == null) return false;
-		if (!ctx.focus.is(field)) {
-			closeEditor();
-			return false;
-		}
-		return field.charTyped(ctx, codePoint);
-	}
-	@Override
-	public boolean keyPressed(UiContext ctx, int keyCode, int scanCode, int modifiers) {
-		if (editor != null) return editorKeyPressed(ctx, keyCode, scanCode, modifiers);
-		if (!focusable() || !ctx.focus.is(this)) return false;
-		if (keyCode == 263) {   // left
-			double value1 = value.getAsDouble() - step;
-			onDrag.accept(Mth.clamp(value1, min, max));
-			onCommit.run();
-			return true;
-		}
-		if (keyCode == 262) {   // right
-			double value1 = value.getAsDouble() + step;
-			onDrag.accept(Mth.clamp(value1, min, max));
-			onCommit.run();
-			return true;
-		}
-		return false;
-	}
-	private static void trackPart(UiPainter painter, int from, int to, int ty, int top, int face, int bottom) {
-		var width = Math.max(0, to - from);
-		painter.rect(from, ty + 1, width, 1, top);
-		painter.rect(from, ty + 2, width, 2, face);
-		painter.rect(from, ty + 4, width, 1, bottom);
-	}
 	private void applyDrag() {
 		var track = trackBounds();
 		var clamped = Mth.clamp(virtualX, track.x() + 1, track.right() - 1);
@@ -276,9 +291,6 @@ public class UiSlider extends UiControl {
 		var clamped = Mth.clamp(raw, min, max);
 		var n = Math.round((clamped - min) / step);
 		return Mth.clamp(BigDecimal.valueOf(min + n * step).setScale(decimals, RoundingMode.HALF_UP).doubleValue(), min, max);
-	}
-	private static int decimalPlaces(double value) {
-		return Math.max(0, BigDecimal.valueOf(value).stripTrailingZeros().scale());
 	}
 	private double xFor(double raw) {
 		var track = trackBounds();

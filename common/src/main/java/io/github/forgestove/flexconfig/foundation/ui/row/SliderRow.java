@@ -1,11 +1,16 @@
 package io.github.forgestove.flexconfig.foundation.ui.row;
-import io.github.forgestove.flexconfig.foundation.ui.core.*;
-import io.github.forgestove.flexconfig.foundation.ui.model.RowContext;
-import io.github.forgestove.flexconfig.foundation.ui.widget.*;
 import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
+import io.github.forgestove.flexconfig.foundation.ui.model.RowContext;
+import io.github.forgestove.flexconfig.foundation.ui.widget.UiControl;
+import io.github.forgestove.flexconfig.foundation.ui.widget.UiSlider;
 
 import java.math.BigDecimal;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 import java.util.function.DoubleFunction;
 public class SliderRow extends ValueRow {
 	private final UiSlider slider;
@@ -33,6 +38,14 @@ public class SliderRow extends ValueRow {
 		return String.valueOf(converted);
 	}
 	@Override
+	protected int titleTop() {
+		return bounds().y() + 5;
+	}
+	@Override
+	protected int titleRightInset() {
+		return 40 + UiTheme.GAP + UiTheme.ACTION_SIZE * 2 + UiTheme.GAP;
+	}
+	@Override
 	protected String defaultText() {
 		var value = node.getDefaultValue();
 		return value instanceof Number number ? formatValue(number.doubleValue()) : super.defaultText();
@@ -42,14 +55,6 @@ public class SliderRow extends ValueRow {
 		var base = super.heightFor(width);
 		var lines = descriptionLineCount(width);
 		return lines == 0 ? base : base + 12 + UiTheme.GAP;
-	}
-	@Override
-	protected int titleTop() {
-		return bounds().y() + 5;
-	}
-	@Override
-	protected int titleRightInset() {
-		return 40 + UiTheme.GAP + UiTheme.ACTION_SIZE * 2 + UiTheme.GAP;
 	}
 	@Override
 	public void layout() {

@@ -3,7 +3,9 @@ import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
 import org.jetbrains.annotations.Nullable;
 
 import java.awt.Point;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
 public class LockValueCodec {
 	public static String format(ValueConfigNode node, Object value) {
 		if (node.isColorValue()) return String.format(node.colorHasAlpha() ? "0x%08X" : "0x%06X", value);

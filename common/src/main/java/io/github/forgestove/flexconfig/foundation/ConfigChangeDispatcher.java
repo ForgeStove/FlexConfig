@@ -4,8 +4,10 @@ import io.github.forgestove.flexconfig.api.registration.ConfigChangeHandler;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
-import java.util.*;
-
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
 public class ConfigChangeDispatcher {
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private static final Map<Class<? extends ConfigChangeHandler>, ConfigChangeHandler> INSTANCES = new HashMap<>();

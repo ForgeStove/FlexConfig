@@ -8,15 +8,24 @@ import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.MouseDown;
 import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.MouseDrag;
 import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.MouseUp;
 import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.Scroll;
-import io.github.forgestove.flexconfig.foundation.ui.core.*;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiFocus.Target;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiMotion;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiStyle;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiTween;
 import io.github.forgestove.flexconfig.foundation.ui.screen.UiScreenView;
-import io.github.forgestove.flexconfig.foundation.ui.widget.*;
+import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton.Style;
+import io.github.forgestove.flexconfig.foundation.ui.widget.UiControl;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 public class ConfigFileView extends UiScreenView {
 	private static final int BUTTON_HEIGHT = 20, SPACING = 6;
 	private final ConfigActions actions;

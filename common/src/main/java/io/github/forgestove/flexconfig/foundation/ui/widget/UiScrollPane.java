@@ -1,5 +1,7 @@
 package io.github.forgestove.flexconfig.foundation.ui.widget;
-import io.github.forgestove.flexconfig.foundation.ui.core.*;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 public class UiScrollPane extends UiScrollView {
 	protected static final int TRACK_WIDTH = 2, KNOB_WIDTH = 8, MIN_KNOB = 12, SHADOW_HEIGHT = 6, KNOB_SHADOW = 2;
 	protected boolean draggingBar;

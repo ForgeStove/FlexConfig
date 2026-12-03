@@ -4,7 +4,8 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.row.ConfigRow;
 import net.minecraft.util.Mth;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
 public class ConfigTabModel implements ConfigStatus {
 	public final CategoryConfigNode node;
 	public final UiText title;

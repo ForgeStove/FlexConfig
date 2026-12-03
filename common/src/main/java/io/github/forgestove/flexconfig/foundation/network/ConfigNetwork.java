@@ -1,18 +1,27 @@
 package io.github.forgestove.flexconfig.foundation.network;
 import com.mojang.logging.LogUtils;
-import io.github.forgestove.flexconfig.api.*;
-import io.github.forgestove.flexconfig.foundation.*;
-import io.github.forgestove.flexconfig.foundation.client.*;
+import io.github.forgestove.flexconfig.api.ConfigType;
+import io.github.forgestove.flexconfig.api.FileKey;
+import io.github.forgestove.flexconfig.foundation.ConfigStore;
+import io.github.forgestove.flexconfig.foundation.LockValueCodec;
+import io.github.forgestove.flexconfig.foundation.SerializationException;
+import io.github.forgestove.flexconfig.foundation.client.ClientLockManager;
+import io.github.forgestove.flexconfig.foundation.client.ClientServerConfigCache;
+import io.github.forgestove.flexconfig.foundation.client.ClientUtil;
 import io.github.forgestove.flexconfig.foundation.client.screen.ConfigScreen;
-import io.github.forgestove.flexconfig.foundation.server.*;
+import io.github.forgestove.flexconfig.foundation.server.ServerConfigLockStore;
+import io.github.forgestove.flexconfig.foundation.server.ServerLockApplier;
 import io.github.forgestove.flexconfig.platform.FlexConfigServices;
-import io.github.forgestove.flexconfig.platform.services.*;
+import io.github.forgestove.flexconfig.platform.services.ClientPayloadReceiver;
+import io.github.forgestove.flexconfig.platform.services.PayloadContext;
+import io.github.forgestove.flexconfig.platform.services.PayloadRegistrarService;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
-import java.util.*;
+import java.util.HashMap;
+import java.util.Map;
 public class ConfigNetwork {
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private static final Map<FileKey, ServerConfigLockStore> lockStores = new HashMap<>();

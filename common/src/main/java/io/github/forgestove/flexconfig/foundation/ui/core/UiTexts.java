@@ -1,7 +1,11 @@
 package io.github.forgestove.flexconfig.foundation.ui.core;
-import io.github.forgestove.flexconfig.foundation.ui.core.UiText.*;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiText.Composite;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiText.Literal;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiText.Native;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiText.Translatable;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
 public final class UiTexts {
 	private static UiTextEngine engine = Fallback.INSTANCE;
 	public static void install(UiTextEngine engine) {

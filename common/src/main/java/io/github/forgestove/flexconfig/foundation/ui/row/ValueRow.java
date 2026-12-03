@@ -1,15 +1,30 @@
 package io.github.forgestove.flexconfig.foundation.ui.row;
 import io.github.forgestove.flexconfig.api.ConfigTranslationKeys;
-import io.github.forgestove.flexconfig.foundation.client.*;
+import io.github.forgestove.flexconfig.foundation.client.ClientLockManager;
+import io.github.forgestove.flexconfig.foundation.client.Translation;
 import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
-import io.github.forgestove.flexconfig.foundation.ui.core.*;
+import io.github.forgestove.flexconfig.foundation.ui.core.FlexGuiTextures;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiAnim;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiMotion;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiStyle;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiTexts;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiTween;
 import io.github.forgestove.flexconfig.foundation.ui.factory.Keybinds;
-import io.github.forgestove.flexconfig.foundation.ui.model.*;
-import io.github.forgestove.flexconfig.foundation.ui.widget.*;
+import io.github.forgestove.flexconfig.foundation.ui.model.RowContext;
+import io.github.forgestove.flexconfig.foundation.ui.model.TriggerKeybindAware;
+import io.github.forgestove.flexconfig.foundation.ui.model.ValueRowState;
+import io.github.forgestove.flexconfig.foundation.ui.widget.UiActionBar;
+import io.github.forgestove.flexconfig.foundation.ui.widget.UiControl;
+import io.github.forgestove.flexconfig.foundation.ui.widget.UiIconButton;
 import org.jetbrains.annotations.Nullable;
 
 import java.awt.Point;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 public abstract class ValueRow extends ConfigRow {
 	protected final ValueConfigNode node;
 	protected final ValueRowState state = new ValueRowState();

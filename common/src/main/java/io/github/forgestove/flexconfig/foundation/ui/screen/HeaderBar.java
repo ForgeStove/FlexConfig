@@ -1,16 +1,27 @@
 package io.github.forgestove.flexconfig.foundation.ui.screen;
-import io.github.forgestove.flexconfig.foundation.client.*;
-import io.github.forgestove.flexconfig.foundation.ui.core.*;
-import io.github.forgestove.flexconfig.foundation.ui.widget.*;
+import io.github.forgestove.flexconfig.foundation.client.ClientUtil;
+import io.github.forgestove.flexconfig.foundation.client.Translation;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiAnim;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiMotion;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiPointerRouter;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiStyle;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
+import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton.Style;
+import io.github.forgestove.flexconfig.foundation.ui.widget.UiChip;
+import io.github.forgestove.flexconfig.foundation.ui.widget.UiControl;
+import io.github.forgestove.flexconfig.foundation.ui.widget.UiGlyphButton;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiGlyphButton.Glyph;
+import io.github.forgestove.flexconfig.foundation.ui.widget.UiTextField;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 import java.util.function.Consumer;
 public class HeaderBar {
-	public record Info(
-		String modId, String fileName, boolean restartRequired, boolean filtering, int searchCount, boolean pageMenuVisible
-	) {}
 	private final UiButton undoButton;
 	private final UiGlyphButton closeButton;
 	private final UiTextField searchField;
@@ -121,4 +132,7 @@ public class HeaderBar {
 		controls.add(closeButton);
 		return controls;
 	}
+	public record Info(
+		String modId, String fileName, boolean restartRequired, boolean filtering, int searchCount, boolean pageMenuVisible
+	) {}
 }

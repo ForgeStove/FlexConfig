@@ -1,8 +1,9 @@
 package io.github.forgestove.flexconfig.foundation.ui.row;
+import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import io.github.forgestove.flexconfig.foundation.ui.model.RowContext;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiTextField;
-import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
+
 import java.awt.Point;
 import java.util.regex.Pattern;
 public class PointRow extends ValueRow {
@@ -19,6 +20,9 @@ public class PointRow extends ValueRow {
 		yField.setResponder(this::onY);
 		actionBar.add(yField, width).add(xField, width);
 	}
+	private static boolean isZero(String text) {
+		return text.isEmpty() || text.equals("-");
+	}
 	private Point point() {
 		return (Point) value();
 	}
@@ -32,13 +36,22 @@ public class PointRow extends ValueRow {
 			setValue(new Point(point().x, isZero(text) ? 0 : Integer.parseInt(text)));
 		} catch (NumberFormatException ignored) {}
 	}
-	private static boolean isZero(String text) {
-		return text.isEmpty() || text.equals("-");
-	}
 	@Override
 	protected String defaultText() {
 		var value = node.getDefaultValue();
 		return value instanceof Point point ? point.x + ", " + point.y : super.defaultText();
+	}
+	@Override
+	public void resetToDefault() {
+		super.resetToDefault();
+		xField.setValue(String.valueOf(point().x));
+		yField.setValue(String.valueOf(point().y));
+	}
+	@Override
+	public void resetToActive() {
+		super.resetToActive();
+		xField.setValue(String.valueOf(point().x));
+		yField.setValue(String.valueOf(point().y));
 	}
 	@Override
 	public void refresh() {
@@ -54,17 +67,5 @@ public class PointRow extends ValueRow {
 			if ((isZero(text) ? 0 : Integer.parseInt(text)) == expected) return;
 		} catch (NumberFormatException ignored) {}
 		field.setValue(String.valueOf(expected));
-	}
-	@Override
-	public void resetToDefault() {
-		super.resetToDefault();
-		xField.setValue(String.valueOf(point().x));
-		yField.setValue(String.valueOf(point().y));
-	}
-	@Override
-	public void resetToActive() {
-		super.resetToActive();
-		xField.setValue(String.valueOf(point().x));
-		yField.setValue(String.valueOf(point().y));
 	}
 }

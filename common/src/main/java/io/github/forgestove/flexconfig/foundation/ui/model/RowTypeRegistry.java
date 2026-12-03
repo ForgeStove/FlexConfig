@@ -1,10 +1,21 @@
 package io.github.forgestove.flexconfig.foundation.ui.model;
 import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
-import io.github.forgestove.flexconfig.foundation.ui.row.*;
+import io.github.forgestove.flexconfig.foundation.ui.row.BooleanRow;
+import io.github.forgestove.flexconfig.foundation.ui.row.ColorRow;
+import io.github.forgestove.flexconfig.foundation.ui.row.ConfigRow;
+import io.github.forgestove.flexconfig.foundation.ui.row.EnumRow;
+import io.github.forgestove.flexconfig.foundation.ui.row.InfoRow;
+import io.github.forgestove.flexconfig.foundation.ui.row.NumberRow;
+import io.github.forgestove.flexconfig.foundation.ui.row.PointRow;
+import io.github.forgestove.flexconfig.foundation.ui.row.SliderRow;
+import io.github.forgestove.flexconfig.foundation.ui.row.TextRow;
+import io.github.forgestove.flexconfig.foundation.ui.row.UnsupportedTypeRow;
 
 import java.awt.Point;
-import java.util.*;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 /** 类型到行的映射。 */
 public class RowTypeRegistry {
 	private static final Map<Class<?>, Factory> defaults = new LinkedHashMap<>();

@@ -1,7 +1,9 @@
 package io.github.forgestove.flexconfig.foundation.ui.row;
 import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
-import io.github.forgestove.flexconfig.foundation.ui.core.*;
-import io.github.forgestove.flexconfig.foundation.ui.model.*;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
+import io.github.forgestove.flexconfig.foundation.ui.model.CollectionRows;
+import io.github.forgestove.flexconfig.foundation.ui.model.RowContext;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton.Style;
 public class CollectionHeaderRow extends ValueRow {
@@ -10,11 +12,6 @@ public class CollectionHeaderRow extends ValueRow {
 		super(ctx, node);
 		add = new UiButton(UiText.literal("+"), Style.PRIMARY, () -> CollectionRows.add(ctx, node));
 		actionBar.add(add, UiTheme.ACTION_SIZE);
-	}
-	@Override
-	public void refresh() {
-		super.refresh();
-		add.setEnabled(!state.readOnly && node.getElementType() != null);
 	}
 	@Override
 	public void resetToDefault() {
@@ -34,5 +31,10 @@ public class CollectionHeaderRow extends ValueRow {
 				ctx.handler().clearElementKeybinds(node.getPath());
 			}
 		);
+	}
+	@Override
+	public void refresh() {
+		super.refresh();
+		add.setEnabled(!state.readOnly && node.getElementType() != null);
 	}
 }

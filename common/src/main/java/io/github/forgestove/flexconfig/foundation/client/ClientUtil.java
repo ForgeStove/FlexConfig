@@ -2,8 +2,10 @@ package io.github.forgestove.flexconfig.foundation.client;
 import com.mojang.blaze3d.platform.InputConstants.Key;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTexts;
 import io.github.forgestove.flexconfig.foundation.ui.factory.Keybinds;
-import io.github.forgestove.flexconfig.platform.*;
-import net.minecraft.client.*;
+import io.github.forgestove.flexconfig.platform.FlexConfigClientServices;
+import io.github.forgestove.flexconfig.platform.FlexConfigServices;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 public class ClientUtil {
 	public static final Minecraft mc = Minecraft.getInstance();

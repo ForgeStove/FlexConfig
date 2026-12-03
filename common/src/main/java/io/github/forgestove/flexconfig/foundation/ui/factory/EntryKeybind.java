@@ -1,11 +1,6 @@
 package io.github.forgestove.flexconfig.foundation.ui.factory;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 public record EntryKeybind(Type type, int code, int modifierFlags) {
-	public enum Type {
-		KEYSYM,
-		SCANCODE,
-		MOUSE
-	}
 	public static final int NONE = 0;
 	public static final int SHIFT = 1;
 	public static final int CONTROL = 1 << 1;
@@ -66,5 +61,10 @@ public record EntryKeybind(Type type, int code, int modifierFlags) {
 		};
 		sb.append(typePrefix).append(code);
 		return sb.toString();
+	}
+	public enum Type {
+		KEYSYM,
+		SCANCODE,
+		MOUSE
 	}
 }

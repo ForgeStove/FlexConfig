@@ -1,19 +1,33 @@
 package io.github.forgestove.flexconfig.foundation.ui.row;
+import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import io.github.forgestove.flexconfig.foundation.ui.model.RowContext;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiTextField;
-import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
 
-import java.util.function.*;
+import java.util.function.Function;
+import java.util.function.Predicate;
 public class TextRow extends ValueRow {
 	private final UiTextField field;
 	private final Function<String, Object> parser;
 	private final Predicate<String> validator;
 	private final Function<Object, String> formatter;
-	public TextRow(RowContext ctx, ValueConfigNode node, Function<String, Object> parser, Predicate<String> validator, Function<Object, String> formatter) {
+	public TextRow(
+		RowContext ctx,
+		ValueConfigNode node,
+		Function<String, Object> parser,
+		Predicate<String> validator,
+		Function<Object, String> formatter
+	) {
 		this(ctx, node, parser, validator, formatter, Integer.MAX_VALUE);
 	}
-	public TextRow(RowContext ctx, ValueConfigNode node, Function<String, Object> parser, Predicate<String> validator, Function<Object, String> formatter, int maxLength) {
+	public TextRow(
+		RowContext ctx,
+		ValueConfigNode node,
+		Function<String, Object> parser,
+		Predicate<String> validator,
+		Function<Object, String> formatter,
+		int maxLength
+	) {
 		super(ctx, node);
 		this.parser = parser;
 		this.validator = validator;
@@ -29,12 +43,15 @@ public class TextRow extends ValueRow {
 		var value = node.getDefaultValue();
 		return value == null ? "" : formatter.apply(value);
 	}
-	private void onInput(String text) {
-		if (!validator.test(text)) return;
-		try {
-			setValue(parser.apply(text));
-		} catch (RuntimeException ignored) {}
-		ctx.refresh();
+	@Override
+	public void resetToDefault() {
+		super.resetToDefault();
+		field.setValue(formatter.apply(value()));
+	}
+	@Override
+	public void resetToActive() {
+		super.resetToActive();
+		field.setValue(formatter.apply(value()));
 	}
 	@Override
 	public void refresh() {
@@ -47,14 +64,11 @@ public class TextRow extends ValueRow {
 		} catch (RuntimeException ignored) {}
 		field.setValue(expected);
 	}
-	@Override
-	public void resetToDefault() {
-		super.resetToDefault();
-		field.setValue(formatter.apply(value()));
-	}
-	@Override
-	public void resetToActive() {
-		super.resetToActive();
-		field.setValue(formatter.apply(value()));
+	private void onInput(String text) {
+		if (!validator.test(text)) return;
+		try {
+			setValue(parser.apply(text));
+		} catch (RuntimeException ignored) {}
+		ctx.refresh();
 	}
 }

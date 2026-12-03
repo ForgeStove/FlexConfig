@@ -1,7 +1,9 @@
 package io.github.forgestove.flexconfig.foundation.server;
 import io.github.forgestove.flexconfig.api.ConfigType;
-import io.github.forgestove.flexconfig.foundation.*;
-import io.github.forgestove.flexconfig.foundation.network.*;
+import io.github.forgestove.flexconfig.foundation.ConfigStore;
+import io.github.forgestove.flexconfig.foundation.ConfigWatchService;
+import io.github.forgestove.flexconfig.foundation.network.ConfigNetwork;
+import io.github.forgestove.flexconfig.foundation.network.ConfigSyncPayload;
 import io.github.forgestove.flexconfig.platform.FlexConfigServices;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;

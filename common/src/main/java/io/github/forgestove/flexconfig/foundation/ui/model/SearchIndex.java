@@ -1,8 +1,11 @@
 package io.github.forgestove.flexconfig.foundation.ui.model;
 import io.github.forgestove.flexconfig.foundation.ui.compat.SearchMatcher;
-import io.github.forgestove.flexconfig.foundation.ui.row.*;
+import io.github.forgestove.flexconfig.foundation.ui.row.ConfigRow;
+import io.github.forgestove.flexconfig.foundation.ui.row.SearchHeaderRow;
+import io.github.forgestove.flexconfig.foundation.ui.row.ValueRow;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
 public class SearchIndex {
 	public static List<ConfigRow> search(RowContext ctx, ConfigUiModel model, String query, boolean changedOnly) {
 		var needle = query.trim().toLowerCase();
@@ -17,10 +20,9 @@ public class SearchIndex {
 				var title = node.getTitle().getString();
 				var path = node.getPath();
 				var tooltip = node.getTooltip() == null ? "" : node.getTooltip().getString();
-				if (SearchMatcher.contains(title.toLowerCase(), needle) || SearchMatcher.contains(
-					path.toLowerCase(),
-					needle
-				) || SearchMatcher.contains(tooltip.toLowerCase(), needle)) {
+				if (SearchMatcher.contains(title.toLowerCase(), needle)
+					|| SearchMatcher.contains(path.toLowerCase(), needle)
+					|| SearchMatcher.contains(tooltip.toLowerCase(), needle)) {
 					valueRow.setHighlight(needle);
 					matches.add(valueRow);
 				}

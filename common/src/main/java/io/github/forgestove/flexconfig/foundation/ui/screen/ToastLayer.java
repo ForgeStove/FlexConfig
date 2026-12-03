@@ -1,9 +1,13 @@
 package io.github.forgestove.flexconfig.foundation.ui.screen;
-import io.github.forgestove.flexconfig.foundation.ui.core.*;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiMotion;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiTween;
 import org.jetbrains.annotations.Nullable;
 public class ToastLayer {
 	private static final int HEIGHT = 20, PAD = 6, MAX_WIDTH = 315;
-	private record Message(UiText text, @Nullable UiText actionLabel, @Nullable Runnable action, boolean undo) {}
 	private final UiTween in = new UiTween(0);
 	private final UiTween swap = new UiTween(1);
 	private @Nullable Message current;
@@ -122,4 +126,5 @@ public class ToastLayer {
 			painter.rect(x + 4, y + HEIGHT - 2, lineWidth, 1, UiTheme.mulAlpha(ui.accent().base(), 0.6F));
 		}
 	}
+	private record Message(UiText text, @Nullable UiText actionLabel, @Nullable Runnable action, boolean undo) {}
 }

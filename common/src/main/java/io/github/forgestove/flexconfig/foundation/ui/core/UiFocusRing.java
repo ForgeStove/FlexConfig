@@ -1,5 +1,4 @@
 package io.github.forgestove.flexconfig.foundation.ui.core;
-
 public class UiFocusRing {
 	private final UiAnim x = new UiAnim(0, UiMotion.INDICATOR_LEAD);
 	private final UiAnim y = new UiAnim(0, UiMotion.INDICATOR_LEAD);

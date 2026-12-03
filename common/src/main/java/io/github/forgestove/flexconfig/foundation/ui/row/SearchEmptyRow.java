@@ -1,8 +1,13 @@
 package io.github.forgestove.flexconfig.foundation.ui.row;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
-import io.github.forgestove.flexconfig.foundation.ui.core.*;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import io.github.forgestove.flexconfig.foundation.ui.model.RowContext;
-import io.github.forgestove.flexconfig.foundation.ui.widget.*;
+import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton;
+import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton.Style;
+import io.github.forgestove.flexconfig.foundation.ui.widget.UiControl;
 
 import java.util.List;
 public class SearchEmptyRow extends ConfigRow {
@@ -12,7 +17,7 @@ public class SearchEmptyRow extends ConfigRow {
 	public SearchEmptyRow(RowContext ctx, UiText message, Runnable onClear) {
 		super(ctx);
 		this.message = message;
-		clear = new UiButton(Translation.SEARCH_CLEAR, UiButton.Style.SECONDARY, onClear);
+		clear = new UiButton(Translation.SEARCH_CLEAR, Style.SECONDARY, onClear);
 	}
 	@Override
 	public void layout() {

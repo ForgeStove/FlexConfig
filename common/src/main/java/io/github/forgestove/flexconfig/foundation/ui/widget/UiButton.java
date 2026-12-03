@@ -1,24 +1,22 @@
 package io.github.forgestove.flexconfig.foundation.ui.widget;
 import io.github.forgestove.flexconfig.api.menu.Accent;
-import io.github.forgestove.flexconfig.foundation.ui.core.*;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiAnim;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiPainter;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiSound;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Locale;
 public class UiButton extends UiControl {
-	public enum Style {
-		PRIMARY,
-		SECONDARY,
-		DANGER,
-		GHOST,
-		TITLE,
-		KEYBIND
-	}
-	private final UiAnim hover = new UiAnim(0);
-	private UiText label;
-	private boolean active;
 	private static final Palette PRIMARY_DISABLED = new Palette(0xFF6E6A5C, 0xFF6E6A5C, 0xFF6E6A5C, 0xFF58585A, 0xFF6E6A5C, 0xFF6E6A5C);
+	private final UiAnim hover = new UiAnim(0);
 	private final Style style;
 	private final Runnable action;
+	private UiText label;
+	private boolean active;
 	public UiButton(@NotNull UiText label, @NotNull Style style, @NotNull Runnable action) {
 		this.label = label;
 		this.style = style;
@@ -73,6 +71,21 @@ public class UiButton extends UiControl {
 		}
 		showTooltip(ctx);
 	}
+	@Override
+	public boolean mouseClicked(UiContext ctx, double mouseX, double mouseY, int button) {
+		if (button != 0 || !focusable() || !hovered(ctx)) return false;
+		ctx.focus.set(this);
+		down = true;
+		return true;
+	}
+	@Override
+	public boolean keyPressed(UiContext ctx, int keyCode, int scanCode, int modifiers) {
+		if (!focusable() || !ctx.focus.is(this)) return false;
+		if (keyCode != 257 && keyCode != 32) return false;   // Enter / Space
+		UiSound.click();
+		action.run();
+		return true;
+	}
 	private UiText displayLabel(UiPainter painter) {
 		var text = style == Style.PRIMARY ? label.replaceText(label.getString().toUpperCase(Locale.ROOT)) : label;
 		var max = bounds().width() - 8;
@@ -122,14 +135,6 @@ public class UiButton extends UiControl {
 			);
 		};
 	}
-	private record Palette(int face, int highlight, int shine, int depth, int hover, int pressed) {}
-	@Override
-	public boolean mouseClicked(UiContext ctx, double mouseX, double mouseY, int button) {
-		if (button != 0 || !focusable() || !hovered(ctx)) return false;
-		ctx.focus.set(this);
-		down = true;
-		return true;
-	}
 	@Override
 	public boolean mouseReleased(UiContext ctx, double mouseX, double mouseY, int button) {
 		if (!down) return false;
@@ -139,12 +144,13 @@ public class UiButton extends UiControl {
 		action.run();
 		return true;
 	}
-	@Override
-	public boolean keyPressed(UiContext ctx, int keyCode, int scanCode, int modifiers) {
-		if (!focusable() || !ctx.focus.is(this)) return false;
-		if (keyCode != 257 && keyCode != 32) return false;   // Enter / Space
-		UiSound.click();
-		action.run();
-		return true;
+	public enum Style {
+		PRIMARY,
+		SECONDARY,
+		DANGER,
+		GHOST,
+		TITLE,
+		KEYBIND
 	}
+	private record Palette(int face, int highlight, int shine, int depth, int hover, int pressed) {}
 }

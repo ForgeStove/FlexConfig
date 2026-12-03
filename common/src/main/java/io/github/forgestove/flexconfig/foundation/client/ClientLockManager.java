@@ -7,11 +7,15 @@ import io.github.forgestove.flexconfig.foundation.ConfigStore;
 import io.github.forgestove.flexconfig.foundation.LockValueCodec;
 import io.github.forgestove.flexconfig.foundation.network.ConfigLockPayload;
 import io.github.forgestove.flexconfig.platform.FlexConfigServices;
-import org.jetbrains.annotations.*;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.io.StringReader;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
 public class ClientLockManager {
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private static final Map<LockKey, Boolean> pendingLocks = new LinkedHashMap<>();

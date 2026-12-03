@@ -2,7 +2,8 @@ package io.github.forgestove.flexconfig.foundation.client.screen;
 import io.github.forgestove.flexconfig.api.menu.Accent;
 import io.github.forgestove.flexconfig.api.registration.ConfigHandler;
 import io.github.forgestove.flexconfig.foundation.client.ClientUtil;
-import io.github.forgestove.flexconfig.foundation.ui.*;
+import io.github.forgestove.flexconfig.foundation.ui.ConfigActions;
+import io.github.forgestove.flexconfig.foundation.ui.ConfigFileView;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import net.minecraft.client.gui.screens.Screen;
 

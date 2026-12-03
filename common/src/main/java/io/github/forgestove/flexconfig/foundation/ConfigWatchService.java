@@ -1,10 +1,17 @@
 package io.github.forgestove.flexconfig.foundation;
-import io.github.forgestove.flexconfig.api.*;
+import io.github.forgestove.flexconfig.api.ConfigType;
+import io.github.forgestove.flexconfig.api.FileKey;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
-import java.nio.file.*;
-import java.util.*;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 public class ConfigWatchService {
 	public static final int INTERVAL_TICKS = 20;
 	private static final Map<FileKey, Long> STAMPS = new HashMap<>();

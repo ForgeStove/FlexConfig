@@ -1,8 +1,13 @@
 package io.github.forgestove.flexconfig.foundation.ui.widget;
-import io.github.forgestove.flexconfig.foundation.ui.core.*;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiAnim;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiPainter;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import net.minecraft.util.Mth;
 
-import java.util.function.*;
+import java.util.function.DoubleConsumer;
+import java.util.function.DoubleSupplier;
 public class UiColorSlider extends UiControl {
 	private static final int KNOB_W = 10, KNOB_H = 12;
 	private final DoubleSupplier value;
@@ -37,12 +42,6 @@ public class UiColorSlider extends UiControl {
 			dragging
 		);
 	}
-	private UiBounds trackBounds() {
-		return new UiBounds(bounds().x(), bounds().y() + (bounds().height() - 6) / 2, bounds().width(), 6);
-	}
-	private float knobCenter() {
-		return bounds().x() + KNOB_W / 2F + (float) Mth.clamp(value.getAsDouble(), 0D, 1D) * Math.max(1, bounds().width() - KNOB_W);
-	}
 	@Override
 	public boolean mouseClicked(UiContext ctx, double mouseX, double mouseY, int button) {
 		if (button != 0 || !focusable() || !hovered(ctx)) return false;
@@ -50,18 +49,6 @@ public class UiColorSlider extends UiControl {
 		dragging = true;
 		ctx.setDragOwner(this);
 		apply(mouseX);
-		return true;
-	}
-	@Override
-	public boolean mouseDragged(UiContext ctx, double mouseX, double mouseY, int button, double dragX, double dragY) {
-		if (!dragging || button != 0) return false;
-		apply(mouseX);
-		return true;
-	}
-	@Override
-	public boolean mouseReleased(UiContext ctx, double mouseX, double mouseY, int button) {
-		if (!dragging) return false;
-		dragging = false;
 		return true;
 	}
 	@Override
@@ -74,6 +61,24 @@ public class UiColorSlider extends UiControl {
 		};
 		if (delta == 0) return false;
 		onChange.accept(Mth.clamp(value.getAsDouble() + delta, 0D, 1D));
+		return true;
+	}
+	private UiBounds trackBounds() {
+		return new UiBounds(bounds().x(), bounds().y() + (bounds().height() - 6) / 2, bounds().width(), 6);
+	}
+	private float knobCenter() {
+		return bounds().x() + KNOB_W / 2F + (float) Mth.clamp(value.getAsDouble(), 0D, 1D) * Math.max(1, bounds().width() - KNOB_W);
+	}
+	@Override
+	public boolean mouseDragged(UiContext ctx, double mouseX, double mouseY, int button, double dragX, double dragY) {
+		if (!dragging || button != 0) return false;
+		apply(mouseX);
+		return true;
+	}
+	@Override
+	public boolean mouseReleased(UiContext ctx, double mouseX, double mouseY, int button) {
+		if (!dragging) return false;
+		dragging = false;
 		return true;
 	}
 	private void apply(double mouseX) {

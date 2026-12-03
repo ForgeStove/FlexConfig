@@ -3,10 +3,23 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.InputConstants.Key;
 import io.github.forgestove.flexconfig.FlexConfig;
 import io.github.forgestove.flexconfig.api.CategoryIcon;
-import io.github.forgestove.flexconfig.api.annotation.*;
+import io.github.forgestove.flexconfig.api.annotation.Category;
+import io.github.forgestove.flexconfig.api.annotation.ColorValue;
+import io.github.forgestove.flexconfig.api.annotation.Condition;
+import io.github.forgestove.flexconfig.api.annotation.Config;
+import io.github.forgestove.flexconfig.api.annotation.DoubleRange;
+import io.github.forgestove.flexconfig.api.annotation.FloatRange;
+import io.github.forgestove.flexconfig.api.annotation.IntRange;
+import io.github.forgestove.flexconfig.api.annotation.LongRange;
+import io.github.forgestove.flexconfig.api.annotation.OnChange;
+import io.github.forgestove.flexconfig.api.annotation.Order;
+import io.github.forgestove.flexconfig.api.annotation.RequiresRestart;
+import io.github.forgestove.flexconfig.api.annotation.StringLength;
+import io.github.forgestove.flexconfig.api.annotation.WarnCheat;
 
 import java.awt.Point;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
 @Config(FlexConfig.ID)
 @SuppressWarnings("unused")
 public class DemoConfig {
