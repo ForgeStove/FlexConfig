@@ -1,8 +1,6 @@
 package io.github.forgestove.flexconfig.foundation.ui.row;
-import io.github.forgestove.flexconfig.foundation.client.ClientUtil;
-import io.github.forgestove.flexconfig.foundation.client.Translation;
+import io.github.forgestove.flexconfig.foundation.client.ClientTriggerActions;
 import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
-import io.github.forgestove.flexconfig.foundation.ui.core.UiStyle;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.factory.EntryKeybind;
 import io.github.forgestove.flexconfig.foundation.ui.factory.KeybindState;
@@ -29,11 +27,8 @@ public class BooleanRow extends ValueRow implements KeybindConflictAware, Trigge
 		keybind.register(() -> {
 			var next = !booleanValue();
 			writeValue(next);
-			feedback(next);
+			ClientTriggerActions.feedbackBoolean(node, next);
 		});
-	}
-	private static UiText label(boolean value) {
-		return (value ? Translation.ON_LABEL : Translation.OFF_LABEL).copy().withStyle(value ? UiStyle.GREEN : UiStyle.RED);
 	}
 	private static UiText conflictTooltip(List<UiText> usages) {
 		var used = UiText.empty();
@@ -45,11 +40,6 @@ public class BooleanRow extends ValueRow implements KeybindConflictAware, Trigge
 	}
 	private boolean booleanValue() {
 		return Boolean.TRUE.equals(value());
-	}
-	private void feedback(boolean value) {
-		if (ClientUtil.mc.player == null) return;
-		var title = node.getTitle().withStyle(UiStyle.WHITE);
-		ClientUtil.mc.player.displayClientMessage(Translation.toComponent(title.append(": ").append(label(value))), true);
 	}
 	@Override
 	public boolean hasTriggerKeybind() {

@@ -1,9 +1,7 @@
 package io.github.forgestove.flexconfig.foundation.ui.row;
 import io.github.forgestove.flexconfig.api.ConfigTranslationKeys;
-import io.github.forgestove.flexconfig.foundation.client.ClientUtil;
-import io.github.forgestove.flexconfig.foundation.client.Translation;
+import io.github.forgestove.flexconfig.foundation.client.ClientTriggerActions;
 import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
-import io.github.forgestove.flexconfig.foundation.ui.core.UiStyle;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.factory.EntryKeybind;
 import io.github.forgestove.flexconfig.foundation.ui.factory.KeybindState;
@@ -52,10 +50,7 @@ public class EnumRow extends ValueRow implements KeybindConflictAware, TriggerKe
 		keybind.register(() -> {
 			var next = nextValue();
 			writeValue(next);
-			if (ClientUtil.mc.player == null) return;
-			var title = node.getTitle().withStyle(UiStyle.WHITE);
-			var valueText = label(next).copy().withStyle(UiStyle.UNDERLINE).withStyle(UiStyle.BOLD);
-			ClientUtil.mc.player.displayClientMessage(Translation.toComponent(title.append(": ").append(valueText)), true);
+			ClientTriggerActions.feedbackEnum(ctx.modId(), node, next);
 		});
 	}
 	/** 默认与按键按钮同宽，选项文字更长时按最长项加左右留白放宽。 */

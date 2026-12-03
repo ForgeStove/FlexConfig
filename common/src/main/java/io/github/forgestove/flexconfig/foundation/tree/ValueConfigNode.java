@@ -148,6 +148,10 @@ public class ValueConfigNode implements ConfigNode {
 	public Object getActiveValue(Object config) {
 		return valueReader.read(config);
 	}
+	/** 触发器读取的当前值：优先待生效值，避免使用可能过期的编辑缓存。 */
+	public Object getTriggerValue(Object config) {
+		return currentBase(config);
+	}
 	public Object getEditingValue(Object config) {
 		if (writeThrough) return valueReader.read(config);
 		// null 也是合法编辑值（如默认为 null 的字段），不能用它判断是否初始化

@@ -12,6 +12,7 @@ import io.github.forgestove.flexconfig.foundation.ConfigStore;
 import io.github.forgestove.flexconfig.foundation.ConfigWatchService;
 import io.github.forgestove.flexconfig.foundation.SerializationException;
 import io.github.forgestove.flexconfig.foundation.tree.RootConfigNode;
+import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
 import io.github.forgestove.flexconfig.foundation.ui.factory.EntryKeybind;
 import io.github.forgestove.flexconfig.foundation.ui.factory.Keybinds;
 import io.github.forgestove.flexconfig.platform.FlexConfigServices;
@@ -29,6 +30,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.function.Function;
 public class ConfigHandler<C, V> {
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private final Map<String, Runnable> triggerActions = new LinkedHashMap<>();
@@ -232,6 +234,17 @@ public class ConfigHandler<C, V> {
 	}
 	public Map<String, String> getAllTriggerKeybinds() {
 		return Collections.unmodifiableMap(triggerKeybinds);
+	}
+	/** 为磁盘恢复的绑定补齐动作；已由配置界面注册的动作保持不变。 */
+	@Internal
+	public void ensureTriggerActions(Function<ValueConfigNode, Runnable> factory) {
+		for (var path : triggerKeybinds.keySet()) {
+			if (triggerActions.containsKey(path)) continue;
+			var node = configTree.getValueNode(path);
+			if (node == null) continue;
+			var action = factory.apply(node);
+			if (action != null) triggerActions.put(path, action);
+		}
 	}
 	/** 删除列表元素后，同级后续元素的快捷键路径整体前移一位；被删元素自身的绑定一并丢弃。 */
 	public void shiftElementKeybinds(String parentPath, int removedIndex) {
