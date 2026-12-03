@@ -2,15 +2,6 @@ name: I found a bug!
 description: Report some other kind of issue.
 labels: [ "Type: Bug" ]
 body:
-  - type: dropdown
-    attributes:
-      label: Loader
-      description: Which mod loader are you using?
-      options:
-        - NeoForge
-        - Fabric
-    validations:
-      required: true
   - type: textarea
     attributes:
       label: Description
@@ -25,7 +16,7 @@ body:
       label: Game Log
       description: >
         We need the game log for additional information about the bug.
-        This file can be found in the \"logs\" folder of your Minecraft folder as \"latest.log\".
+        This file can be found in the \"logs\" folder of your Minecraft folder as \"latest.log\".  
         Please upload the file to https://mclo.gs/ and put the link here.
         Do **not** paste the *contents* of the file here, because that will make this issue very hard to read.
     validations:
