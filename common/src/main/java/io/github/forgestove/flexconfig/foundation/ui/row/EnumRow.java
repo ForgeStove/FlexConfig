@@ -49,6 +49,7 @@ public class EnumRow extends ValueRow implements KeybindConflictAware, TriggerKe
 		}
 		keybind.register(() -> {
 			var next = nextValue();
+			if (next == null) return;
 			writeValue(next);
 			ClientTriggerActions.feedbackEnum(ctx.modId(), node, next);
 		});
@@ -70,8 +71,9 @@ public class EnumRow extends ValueRow implements KeybindConflictAware, TriggerKe
 	private UiText label(Enum<?> value) {
 		return UiText.translatable(ConfigTranslationKeys.enumValue(ctx.modId(), value));
 	}
-	private Enum<?> nextValue() {
-		var current = (Enum<?>) value();
+	private @Nullable Enum<?> nextValue() {
+		// 触发器读取生效值，避免继续使用界面里已放弃的编辑缓存
+		if (!(node.getTriggerValue(ctx.config()) instanceof Enum<?> current) || constants.length == 0) return null;
 		return (Enum<?>) constants[(current.ordinal() + 1) % constants.length];
 	}
 	@Override

@@ -11,6 +11,7 @@ import io.github.forgestove.flexconfig.foundation.ConfigSerializer;
 import io.github.forgestove.flexconfig.foundation.ConfigStore;
 import io.github.forgestove.flexconfig.foundation.ConfigWatchService;
 import io.github.forgestove.flexconfig.foundation.SerializationException;
+import io.github.forgestove.flexconfig.foundation.tree.ConfigPathNode;
 import io.github.forgestove.flexconfig.foundation.tree.RootConfigNode;
 import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
 import io.github.forgestove.flexconfig.foundation.ui.factory.EntryKeybind;
@@ -241,6 +242,8 @@ public class ConfigHandler<C, V> {
 		for (var path : triggerKeybinds.keySet()) {
 			if (triggerActions.containsKey(path)) continue;
 			var node = configTree.getValueNode(path);
+			// 列表元素路径（如 foo[0]）不在配置树里，按路径临时解析出节点
+			if (node == null) node = ConfigPathNode.create(configClass, modId, path);
 			if (node == null) continue;
 			var action = factory.apply(node);
 			if (action != null) triggerActions.put(path, action);

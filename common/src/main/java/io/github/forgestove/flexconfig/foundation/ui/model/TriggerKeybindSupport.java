@@ -1,4 +1,6 @@
 package io.github.forgestove.flexconfig.foundation.ui.model;
+import io.github.forgestove.flexconfig.foundation.client.ClientTriggerActions;
+import io.github.forgestove.flexconfig.foundation.tree.ConfigPathNode;
 import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
 import io.github.forgestove.flexconfig.foundation.ui.factory.EntryKeybind;
 import io.github.forgestove.flexconfig.foundation.ui.factory.Keybinds;
@@ -20,13 +22,26 @@ public class TriggerKeybindSupport implements CaptureTarget {
 		var handler = ctx.handler();
 		var path = node.getPath();
 		var serialized = handler.getTriggerKeybind(path);
+		// 列表元素直接读写生效配置，避免写进编辑缓存后无法保存
+		var pathAction = elementAction();
 		handler.setTriggerKeybind(
 			path, serialized, () -> {
+				if (!ClientTriggerActions.canTrigger(handler, node)) return;
+				if (pathAction != null) {
+					pathAction.run();
+					return;
+				}
 				valueChanger.run();
 				writeEditing();
 				ctx.saveByKeybind();
 			}
 		);
+	}
+	private @Nullable Runnable elementAction() {
+		if (!node.isElement()) return null;
+		var handler = ctx.handler();
+		var pathNode = ConfigPathNode.create(handler.getConfigClass(), handler.getModId(), node.getPath());
+		return pathNode == null ? null : ClientTriggerActions.create(handler, pathNode);
 	}
 	private void writeEditing() {
 		node.writeEditingToConfig(ctx.config());

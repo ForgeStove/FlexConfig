@@ -25,7 +25,8 @@ public class BooleanRow extends ValueRow implements KeybindConflictAware, Trigge
 		var toggle = new UiToggle(this::booleanValue, this::setValue);
 		actionBar.add(toggle, 34).add(trigger, 96);
 		keybind.register(() -> {
-			var next = !booleanValue();
+			// 触发器读取生效值，避免继续使用界面里已放弃的编辑缓存
+			var next = !Boolean.TRUE.equals(node.getTriggerValue(ctx.config()));
 			writeValue(next);
 			ClientTriggerActions.feedbackBoolean(node, next);
 		});
