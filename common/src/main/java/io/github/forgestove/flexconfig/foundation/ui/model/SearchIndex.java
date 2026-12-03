@@ -1,4 +1,5 @@
 package io.github.forgestove.flexconfig.foundation.ui.model;
+import io.github.forgestove.flexconfig.foundation.ui.compat.SearchMatcher;
 import io.github.forgestove.flexconfig.foundation.ui.row.*;
 
 import java.util.*;
@@ -16,7 +17,10 @@ public class SearchIndex {
 				var title = node.getTitle().getString();
 				var path = node.getPath();
 				var tooltip = node.getTooltip() == null ? "" : node.getTooltip().getString();
-				if (title.toLowerCase().contains(needle) || path.toLowerCase().contains(needle) || tooltip.toLowerCase().contains(needle)) {
+				if (SearchMatcher.contains(title.toLowerCase(), needle) || SearchMatcher.contains(
+					path.toLowerCase(),
+					needle
+				) || SearchMatcher.contains(tooltip.toLowerCase(), needle)) {
 					valueRow.setHighlight(needle);
 					matches.add(valueRow);
 				}

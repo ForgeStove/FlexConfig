@@ -39,6 +39,7 @@ dependencies {
 	impleclude("com.electronwill.night-config:core:${p("nightConfigVersion")}")
 	impleclude("com.electronwill.night-config:toml:${p("nightConfigVersion")}")
 	modImplementation("com.terraformersmc:modmenu:${p("modmenuVersion")}")
+	compileOnly("maven.modrinth:justenoughcharacters:${p("jecharactersFabricVersion")}")
 }
 repositories {
 	maven("https://maven.fabricmc.net")

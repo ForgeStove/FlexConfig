@@ -10,6 +10,7 @@ subprojects {
 	repositories {
 		mavenLocal()
 		mavenCentral()
+		maven("https://api.modrinth.com/maven") { content { includeGroup("maven.modrinth") } }
 	}
 	plugins.withId("java") {
 		extensions.configure<JavaPluginExtension> {

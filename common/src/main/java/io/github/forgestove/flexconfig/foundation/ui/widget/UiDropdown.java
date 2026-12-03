@@ -1,5 +1,6 @@
 package io.github.forgestove.flexconfig.foundation.ui.widget;
 import com.mojang.blaze3d.platform.InputConstants;
+import io.github.forgestove.flexconfig.foundation.ui.compat.SearchMatcher;
 import io.github.forgestove.flexconfig.foundation.ui.core.*;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
@@ -65,7 +66,7 @@ public class UiDropdown extends UiControl implements UiPopup {
 		var query = filter.value().trim().toLowerCase();
 		if (query.isEmpty()) return options;
 		var result = new ArrayList<Option>();
-		for (var option : options) if (option.label().getString().toLowerCase().contains(query)) result.add(option);
+		for (var option : options) if (SearchMatcher.contains(option.label().getString().toLowerCase(), query)) result.add(option);
 		return result;
 	}
 	@Override
