@@ -10,8 +10,7 @@ on:
         default: publishMods
         options:
           - publishMods
-          - publishModrinth
-          - publishCurseforge
+          - publishGithub
 
 concurrency:
   group: publish-mods
