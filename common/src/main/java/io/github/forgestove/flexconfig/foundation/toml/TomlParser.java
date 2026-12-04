@@ -147,7 +147,7 @@ public class TomlParser {
 	}
 	private List<Object> parseArray() {
 		expect('[');
-		var list = new ArrayList<Object>();
+		var list = new ArrayList<>();
 		skipAll();
 		if (peek() == ']') {
 			advance();
@@ -524,13 +524,12 @@ public class TomlParser {
 	private boolean atEnd() {
 		return position >= length;
 	}
-	private char advance() {
+	private void advance() {
 		var character = text.charAt(position++);
 		if (character == '\n') {
 			line++;
 			column = 1;
 		} else column++;
-		return character;
 	}
 	private TomlParseException error(String message) {
 		return new TomlParseException(message, line, column);

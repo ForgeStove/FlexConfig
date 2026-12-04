@@ -1,7 +1,10 @@
 package io.github.forgestove.flexconfig.platform;
 import io.github.forgestove.flexconfig.platform.services.PlatformService;
 import net.neoforged.fml.ModList;
-import net.neoforged.fml.loading.*;
+import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.fml.loading.FMLLoader;
+import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.fml.loading.LoadingModList;
 import org.jetbrains.annotations.Nullable;
 
 import java.nio.file.Path;
