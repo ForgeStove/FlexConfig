@@ -4,15 +4,12 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
-/** 解析 TOML 文本，覆盖 FlexConfig 写出的格式和常见手写写法。 */
 public class TomlParser {
-	private static final Pattern BARE_KEY = Pattern.compile("[A-Za-z0-9_-]+");
 	private static final Pattern INTEGER = Pattern.compile("[+-]?(0|[1-9](_?[0-9])*)");
 	private static final Pattern FLOAT = Pattern.compile(
 		"[+-]?(0|[1-9](_?[0-9])*)(\\.[0-9](_?[0-9])*([eE][+-]?[0-9](_?[0-9])*)?|[eE][+-]?[0-9](_?[0-9])*)");
-	private static final Pattern HEX = Pattern.compile("0x[0-9A-Fa-f](_?[0-9A-Fa-f])*");
-	private static final Pattern OCTAL = Pattern.compile("0o[0-7](_?[0-7])*");
-	private static final Pattern BINARY = Pattern.compile("0b[01](_?[01])*");
+	private static final Pattern PREFIXED_INTEGER = Pattern.compile(
+		"0x[0-9A-Fa-f](_?[0-9A-Fa-f])*|0o[0-7](_?[0-7])*|0b[01](_?[01])*");
 	private static final Pattern DATE = Pattern.compile("\\d{4}-\\d{2}-\\d{2}");
 	private static final Pattern TIME = Pattern.compile("\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?");
 	private static final Pattern DATETIME = Pattern.compile(
@@ -32,7 +29,7 @@ public class TomlParser {
 	}
 	private TomlTable parseDocument() {
 		if (!text.isEmpty() && text.charAt(0) == 0xFEFF) advance();
-		var root = TomlTable.create();
+		var root = new TomlTable();
 		var current = root;
 		skipAll();
 		while (!atEnd()) {
@@ -58,7 +55,7 @@ public class TomlParser {
 		finishLine();
 		if (path.isEmpty()) throw error("array table path is empty");
 		var parent = resolveTable(root, path.subList(0, path.size() - 1));
-		var key = path.get(path.size() - 1);
+		var key = path.getLast();
 		var existing = parent.get(key);
 		List<Object> list;
 		if (existing == null) {
@@ -68,7 +65,7 @@ public class TomlParser {
 			@SuppressWarnings("unchecked") var unchecked = (List<Object>) raw;
 			list = unchecked;
 		} else throw error("'" + key + "' is not an array table");
-		var table = TomlTable.create();
+		var table = new TomlTable();
 		list.add(table);
 		return table;
 	}
@@ -76,14 +73,16 @@ public class TomlParser {
 		var current = root;
 		for (var key : path) {
 			var existing = current.get(key);
-			if (existing == null) {
-				var table = TomlTable.create();
-				current.set(key, table);
-				current = table;
-			} else if (existing instanceof TomlTable table) current = table;
-			else if (existing instanceof List<?> list && !list.isEmpty() && list.get(list.size() - 1) instanceof TomlTable last)
-				current = last;
-			else throw error("'" + key + "' is not a table");
+			switch (existing) {
+				case null -> {
+					var table = new TomlTable();
+					current.set(key, table);
+					current = table;
+				}
+				case TomlTable table -> current = table;
+				case List<?> list when !list.isEmpty() && list.getLast() instanceof TomlTable last -> current = last;
+				default -> throw error("'" + key + "' is not a table");
+			}
 		}
 		return current;
 	}
@@ -105,13 +104,13 @@ public class TomlParser {
 			var key = path.get(index);
 			var existing = parent.get(key);
 			if (existing == null) {
-				var child = TomlTable.create();
+				var child = new TomlTable();
 				parent.set(key, child);
 				parent = child;
 			} else if (existing instanceof TomlTable child) parent = child;
 			else throw new TomlParseException("'" + key + "' is not a table", line, column);
 		}
-		var key = path.get(path.size() - 1);
+		var key = path.getLast();
 		if (parent.containsKey(key)) throw new TomlParseException("duplicate key '" + key + "'", line, column);
 		parent.set(key, value);
 	}
@@ -129,7 +128,7 @@ public class TomlParser {
 		if (peek() == '"') return parseBasicString();
 		if (peek() == '\'') return parseLiteralString();
 		var start = position;
-		while (!atEnd() && BARE_KEY.matcher(String.valueOf(peek())).matches()) advance();
+		while (!atEnd() && isBareKeyChar(peek())) advance();
 		if (start == position) throw error("expected a key");
 		return text.substring(start, position);
 	}
@@ -174,7 +173,7 @@ public class TomlParser {
 	}
 	private TomlTable parseInlineTable() {
 		expect('{');
-		var table = TomlTable.create();
+		var table = new TomlTable();
 		skipInlineWhitespace();
 		if (peek() == '}') {
 			advance();
@@ -233,7 +232,7 @@ public class TomlParser {
 			if (startsWith("\"\"\"")) {
 				var count = countRun('"');
 				if (count > 5) throw error("too many quotes");
-				for (var index = 3; index < count; index++) builder.append('"');
+				builder.repeat("\"", Math.max(0, count - 3));
 				for (var index = 0; index < count; index++) advance();
 				return builder.toString();
 			}
@@ -278,7 +277,7 @@ public class TomlParser {
 			if (startsWith("'''")) {
 				var count = countRun('\'');
 				if (count > 5) throw error("too many quotes");
-				for (var index = 3; index < count; index++) builder.append('\'');
+				builder.repeat("'", Math.max(0, count - 3));
 				for (var index = 0; index < count; index++) advance();
 				return builder.toString();
 			}
@@ -364,15 +363,15 @@ public class TomlParser {
 	}
 	private void appendCodePoint(StringBuilder builder, int digits) {
 		advance();
-		if (position + digits > length) throw error("incomplete unicode escape");
+		if (position + digits > length) throw error("Incomplete Unicode escape");
 		var value = 0;
 		for (var index = 0; index < digits; index++) {
 			var digit = Character.digit(peek(), 16);
-			if (digit < 0) throw error("invalid unicode escape");
+			if (digit < 0) throw error("Invalid Unicode escape");
 			value = value * 16 + digit;
 			advance();
 		}
-		if (value > 0x10FFFF || value >= 0xD800 && value <= 0xDFFF) throw error("invalid code point in escape");
+		if (value > 0x10FFFF || value >= 0xD800 && value <= 0xDFFF) throw error("Invalid code point in escape");
 		builder.appendCodePoint(value);
 	}
 	private String readScalarToken() {
@@ -396,6 +395,13 @@ public class TomlParser {
 		matcher.region(position + 1, length);
 		return matcher.lookingAt();
 	}
+	private static boolean isBareKeyChar(char character) {
+		return character >= 'A' && character <= 'Z'
+			|| character >= 'a' && character <= 'z'
+			|| character >= '0' && character <= '9'
+			|| character == '_'
+			|| character == '-';
+	}
 	private boolean isValueTerminator(char character) {
 		return character == ' '
 			|| character == '\t'
@@ -407,14 +413,18 @@ public class TomlParser {
 			|| character == '}';
 	}
 	private Object classifyScalar(String token, int line, int column) {
-		if (token.equals("true")) return Boolean.TRUE;
-		if (token.equals("false")) return Boolean.FALSE;
-		if (token.equals("inf") || token.equals("+inf")) return Double.POSITIVE_INFINITY;
-		if (token.equals("-inf")) return Double.NEGATIVE_INFINITY;
-		if (token.equals("nan") || token.equals("+nan") || token.equals("-nan")) return Double.NaN;
+		return switch (token) {
+			case "true" -> Boolean.TRUE;
+			case "false" -> Boolean.FALSE;
+			case "inf", "+inf" -> Double.POSITIVE_INFINITY;
+			case "-inf" -> Double.NEGATIVE_INFINITY;
+			case "nan", "+nan", "-nan" -> Double.NaN;
+			default -> classifyValue(token, line, column);
+		};
+	}
+	private Object classifyValue(String token, int line, int column) {
 		if (isDateTime(token)) return new TomlTemporal(token);
-		if (HEX.matcher(token).matches() || OCTAL.matcher(token).matches() || BINARY.matcher(token).matches())
-			return parsePrefixedInteger(token, line, column);
+		if (PREFIXED_INTEGER.matcher(token).matches()) return parsePrefixedInteger(token, line, column);
 		if (INTEGER.matcher(token).matches()) return parseInteger(token, line, column);
 		if (FLOAT.matcher(token).matches()) return Double.parseDouble(token.replace("_", ""));
 		throw new TomlParseException("invalid value '" + token + "'", line, column);

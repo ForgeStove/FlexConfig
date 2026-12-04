@@ -282,7 +282,7 @@ public class ConfigSerializer<C> {
 		}
 	}
 	public static TomlTable inMemory() {
-		return TomlTable.create();
+		return new TomlTable();
 	}
 	/** 含范围校正；类型不匹配或不受支持时返回 {@code false}，由调用方保留默认值。 */
 	private static boolean applyValue(Object category, Field field, Object value) throws IllegalAccessException {

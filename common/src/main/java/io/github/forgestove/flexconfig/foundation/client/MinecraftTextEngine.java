@@ -42,9 +42,6 @@ public final class MinecraftTextEngine implements UiTextEngine {
 	public static Component toComponent(UiText text) {
 		return component(text);
 	}
-	public static FormattedCharSequence toRenderable(UiText text) {
-		return component(text).getVisualOrderText();
-	}
 	private static Style style(UiStyle style) {
 		var result = Style.EMPTY;
 		if (style.color() != null) result = result.withColor(style.color());
@@ -52,7 +49,7 @@ public final class MinecraftTextEngine implements UiTextEngine {
 		if (style.italic() != null) result = result.withItalic(style.italic());
 		if (style.underlined() != null) result = result.withUnderlined(style.underlined());
 		if (style.strikethrough() != null) result = result.withStrikethrough(style.strikethrough());
-		if (style.obfuscated() != null) result = result.withObfuscated(style.obfuscated());
+		if (style.obfuscated() != null) return result.withObfuscated(style.obfuscated());
 		return result;
 	}
 	private static Object[] args(Object[] args) {

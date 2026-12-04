@@ -13,27 +13,17 @@ import java.util.Set;
 public class TomlTable {
 	private final Map<String, Object> values = new LinkedHashMap<>();
 	private final Map<String, String> comments = new LinkedHashMap<>();
-	private TomlTable() {}
-	public static TomlTable create() {
-		return new TomlTable();
-	}
 	public @Nullable Object get(String key) {
 		return values.get(key);
 	}
 	public @Nullable TomlTable getTable(String key) {
 		return values.get(key) instanceof TomlTable table ? table : null;
 	}
-	public @Nullable Number getNumber(String key) {
-		return values.get(key) instanceof Number number ? number : null;
-	}
 	public boolean containsKey(String key) {
 		return values.containsKey(key);
 	}
 	public boolean isEmpty() {
 		return values.isEmpty();
-	}
-	public Set<String> keys() {
-		return Collections.unmodifiableSet(values.keySet());
 	}
 	public Set<Entry<String, Object>> entrySet() {
 		return Collections.unmodifiableSet(values.entrySet());
@@ -46,30 +36,28 @@ public class TomlTable {
 		if (path.isEmpty()) throw new IllegalArgumentException("path is empty");
 		var parent = this;
 		for (var index = 0; index < path.size() - 1; index++) parent = parent.child(path.get(index));
-		parent.set(path.get(path.size() - 1), value);
+		parent.set(path.getLast(), value);
 	}
 	public @Nullable Object remove(String key) {
 		comments.remove(key);
 		return values.remove(key);
 	}
 	/** 删除路径末端，并清掉因此变空的中间层。 */
-	public @Nullable Object removePath(List<String> path) {
-		if (path.isEmpty()) return null;
+	public void removePath(List<String> path) {
+		if (path.isEmpty()) return;
 		var tables = new ArrayList<TomlTable>(path.size());
 		var current = this;
 		for (var index = 0; index < path.size() - 1; index++) {
 			tables.add(current);
-			if (!(current.get(path.get(index)) instanceof TomlTable next)) return null;
+			if (!(current.get(path.get(index)) instanceof TomlTable next)) return;
 			current = next;
 		}
 		tables.add(current);
-		var removed = current.remove(path.get(path.size() - 1));
-		if (removed == null) return null;
+		if (current.remove(path.getLast()) == null) return;
 		for (var index = tables.size() - 1; index > 0; index--) {
-			if (!tables.get(index).isEmpty()) break;
+			if (!tables.get(index).isEmpty()) return;
 			tables.get(index - 1).remove(path.get(index - 1));
 		}
-		return removed;
 	}
 	public void setComment(String key, String comment) {
 		comments.put(key, comment);
