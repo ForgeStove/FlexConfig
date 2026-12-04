@@ -1,6 +1,6 @@
 package io.github.forgestove.flexconfig.foundation.ui.screen;
-import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDown;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiControl;

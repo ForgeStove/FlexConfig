@@ -1,9 +1,9 @@
 package io.github.forgestove.flexconfig.foundation.ui.screen;
 import io.github.forgestove.flexconfig.foundation.client.ClientUtil;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiAnim;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
-import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiMotion;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiPointerRouter;

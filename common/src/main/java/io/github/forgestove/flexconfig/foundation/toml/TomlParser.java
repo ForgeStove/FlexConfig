@@ -8,8 +8,7 @@ public class TomlParser {
 	private static final Pattern INTEGER = Pattern.compile("[+-]?(0|[1-9](_?[0-9])*)");
 	private static final Pattern FLOAT = Pattern.compile(
 		"[+-]?(0|[1-9](_?[0-9])*)(\\.[0-9](_?[0-9])*([eE][+-]?[0-9](_?[0-9])*)?|[eE][+-]?[0-9](_?[0-9])*)");
-	private static final Pattern PREFIXED_INTEGER = Pattern.compile(
-		"0x[0-9A-Fa-f](_?[0-9A-Fa-f])*|0o[0-7](_?[0-7])*|0b[01](_?[01])*");
+	private static final Pattern PREFIXED_INTEGER = Pattern.compile("0x[0-9A-Fa-f](_?[0-9A-Fa-f])*|0o[0-7](_?[0-7])*|0b[01](_?[01])*");
 	private static final Pattern DATE = Pattern.compile("\\d{4}-\\d{2}-\\d{2}");
 	private static final Pattern TIME = Pattern.compile("\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?");
 	private static final Pattern DATETIME = Pattern.compile(
@@ -26,6 +25,13 @@ public class TomlParser {
 	}
 	public static TomlTable parse(String text) throws TomlParseException {
 		return new TomlParser(text).parseDocument();
+	}
+	private static boolean isBareKeyChar(char character) {
+		return character >= 'A' && character <= 'Z'
+			|| character >= 'a' && character <= 'z'
+			|| character >= '0' && character <= '9'
+			|| character == '_'
+			|| character == '-';
 	}
 	private TomlTable parseDocument() {
 		if (!text.isEmpty() && text.charAt(0) == 0xFEFF) advance();
@@ -394,13 +400,6 @@ public class TomlParser {
 		var matcher = TIME_HEAD.matcher(text);
 		matcher.region(position + 1, length);
 		return matcher.lookingAt();
-	}
-	private static boolean isBareKeyChar(char character) {
-		return character >= 'A' && character <= 'Z'
-			|| character >= 'a' && character <= 'z'
-			|| character >= '0' && character <= '9'
-			|| character == '_'
-			|| character == '-';
 	}
 	private boolean isValueTerminator(char character) {
 		return character == ' '

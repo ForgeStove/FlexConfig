@@ -1,12 +1,12 @@
 package io.github.forgestove.flexconfig.foundation.ui.widget;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.forgestove.flexconfig.foundation.client.ClientUtil;
-import io.github.forgestove.flexconfig.foundation.ui.core.FlexGuiTextures;
-import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDown;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDrag;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseUp;
+import io.github.forgestove.flexconfig.foundation.ui.core.FlexGuiTextures;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiInputs;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;

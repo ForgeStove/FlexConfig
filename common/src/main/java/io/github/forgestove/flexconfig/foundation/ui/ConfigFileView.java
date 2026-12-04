@@ -96,10 +96,6 @@ public class ConfigFileView extends UiScreenView {
 		closeAction = actions::close;
 		closeAnim.start(1, 0, UiMotion.EXIT);
 	}
-	@Override
-	public void onRemoved() {}
-	@Override
-	public void refresh() {}
 	private void updatePanel() {
 		var width = 300;
 		var height = 22 + 12 + Math.max(1, fileButtons.size()) * (BUTTON_HEIGHT + SPACING) + BUTTON_HEIGHT + 16;

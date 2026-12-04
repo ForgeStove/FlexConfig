@@ -1,9 +1,9 @@
 package io.github.forgestove.flexconfig.foundation.ui.screen;
 import io.github.forgestove.flexconfig.foundation.ui.ConfigHost;
-import io.github.forgestove.flexconfig.foundation.ui.UiView;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDown;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDrag;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseUp;
+import io.github.forgestove.flexconfig.foundation.ui.UiView;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiPainter;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiPrefs;
@@ -32,8 +32,6 @@ public abstract class UiScreenView implements UiView {
 	protected boolean showTooltip() {
 		return true;
 	}
-	@Override
-	public void resize() {}
 	@Override
 	public final void frame(@NotNull GuiGraphics gui, int mouseX, int mouseY, float seconds) {
 		zoom = UiPrefs.zoom(host.guiWidth(), host.guiHeight());

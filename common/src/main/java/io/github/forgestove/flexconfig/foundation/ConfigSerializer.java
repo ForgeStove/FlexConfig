@@ -192,7 +192,8 @@ public class ConfigSerializer<C> {
 			}
 			return toList(field, shape, raw);
 		}
-		if (value instanceof TomlTable config && !FieldAccess.isSimpleType(type) && isConfigObject(type)) return readObject(field, type, config);
+		if (value instanceof TomlTable config && !FieldAccess.isSimpleType(type) && isConfigObject(type))
+			return readObject(field, type, config);
 		return type.isInstance(value) ? value : null;
 	}
 	private static @Nullable Object correct(Field field, Class<?> type, Object value) {

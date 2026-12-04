@@ -126,6 +126,10 @@ public final class ConfigValueRegistry {
 		}
 	}
 	private static final class EnumAdapter implements ConfigValueAdapter<Object> {
+		private static Object enumValue(Class<?> type, String name) {
+			for (var constant : type.getEnumConstants()) if (((Enum<?>) constant).name().equals(name)) return constant;
+			throw new IllegalArgumentException("No enum constant %s.%s".formatted(type.getCanonicalName(), name));
+		}
 		@Override
 		public Object encode(Object value) {
 			return ((Enum<?>) value).name();
@@ -146,10 +150,6 @@ public final class ConfigValueRegistry {
 				return null;
 			}
 		}
-		private static Object enumValue(Class<?> type, String name) {
-			for (var constant : type.getEnumConstants()) if (((Enum<?>) constant).name().equals(name)) return constant;
-			throw new IllegalArgumentException("No enum constant %s.%s".formatted(type.getCanonicalName(), name));
-		}
 	}
 	private static final class PointAdapter implements ConfigValueAdapter<Object> {
 		@Override
@@ -159,7 +159,9 @@ public final class ConfigValueRegistry {
 		}
 		@Override
 		public Object decode(Class<?> type, Object value) {
-			if (!(value instanceof List<?> list) || list.size() != 2 || !(list.get(0) instanceof Number x)
+			if (!(value instanceof List<?> list)
+				|| list.size() != 2
+				|| !(list.get(0) instanceof Number x)
 				|| !(list.get(1) instanceof Number y)) return null;
 			return new Point(x.intValue(), y.intValue());
 		}
