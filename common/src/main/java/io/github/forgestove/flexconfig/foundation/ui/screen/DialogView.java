@@ -1,6 +1,7 @@
 package io.github.forgestove.flexconfig.foundation.ui.screen;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiPointerRouter;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiSound;
@@ -42,7 +43,8 @@ public class DialogView {
 		if (pointer.press(ui, cancel, mouseX, mouseY, button)) return;
 		pointer.press(ui, confirm, mouseX, mouseY, button);
 	}
-	public boolean keyPressed(int keyCode) {
+	public boolean keyPressed(Key key) {
+		var keyCode = key.keyCode();
 		if (keyCode == GLFW.GLFW_KEY_ESCAPE) cancel();
 		else if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) confirm();
 		return true;

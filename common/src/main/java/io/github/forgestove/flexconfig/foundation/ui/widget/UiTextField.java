@@ -3,6 +3,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import io.github.forgestove.flexconfig.foundation.client.ClientUtil;
 import io.github.forgestove.flexconfig.foundation.ui.core.FlexGuiTextures;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiInputs;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
@@ -139,8 +140,9 @@ public class UiTextField extends UiControl {
 		return true;
 	}
 	@Override
-	public boolean keyPressed(UiContext ctx, int keyCode, int scanCode, int modifiers) {
+	public boolean keyPressed(UiContext ctx, Key key) {
 		if (!isFocused(ctx)) return false;
+		var keyCode = key.keyCode();
 		var control = UiInputs.controlDown();
 		switch (keyCode) {
 			case InputConstants.KEY_LEFT -> moveCaret(-1, control);

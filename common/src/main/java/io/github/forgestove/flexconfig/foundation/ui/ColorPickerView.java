@@ -1,11 +1,11 @@
 package io.github.forgestove.flexconfig.foundation.ui;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
-import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.Char;
-import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.Key;
-import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.MouseDown;
-import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.MouseDrag;
-import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.MouseUp;
-import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.Scroll;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Char;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDown;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDrag;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseUp;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Scroll;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiFocus.Target;
@@ -108,12 +108,12 @@ public class ColorPickerView extends UiScreenView {
 		ui.setAccent(host.accent());
 	}
 	@Override
-	public boolean input(ConfigInput event) {
+	public boolean input(UiInputEvent event) {
 		return switch (event) {
 			case MouseDown e -> pressControl(controls(), e.x(), e.y(), e.button());
 			case MouseUp e -> releaseControl(e.x(), e.y(), e.button());
 			case MouseDrag e -> dragControl(e.x(), e.y(), e.button(), e.dragX(), e.dragY());
-			case Key e -> key(e.keyCode(), e.scanCode(), e.modifiers());
+			case Key e -> key(e);
 			case Char e -> ui.focus.is(hex) && hex.charTyped(ui, e.codePoint());
 			case Scroll ignored -> false;
 		};
@@ -251,7 +251,8 @@ public class ColorPickerView extends UiScreenView {
 		controls.add(cancel);
 		return controls;
 	}
-	private boolean key(int keyCode, int scanCode, int modifiers) {
+	private boolean key(Key key) {
+		var keyCode = key.keyCode();
 		if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
 			host.close();
 			return true;
@@ -261,9 +262,9 @@ public class ColorPickerView extends UiScreenView {
 			ui.focus.move(host.shiftDown() ? -1 : 1);
 			return true;
 		}
-		for (var slider : sliders) if (slider.keyPressed(ui, keyCode, scanCode, modifiers)) return true;
-		if (hex.keyPressed(ui, keyCode, scanCode, modifiers)) return true;
-		if (ok.keyPressed(ui, keyCode, scanCode, modifiers)) return true;
-		return cancel.keyPressed(ui, keyCode, scanCode, modifiers);
+		for (var slider : sliders) if (slider.keyPressed(ui, key)) return true;
+		if (hex.keyPressed(ui, key)) return true;
+		if (ok.keyPressed(ui, key)) return true;
+		return cancel.keyPressed(ui, key);
 	}
 }

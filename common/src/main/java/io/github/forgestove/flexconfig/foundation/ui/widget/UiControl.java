@@ -1,4 +1,5 @@
 package io.github.forgestove.flexconfig.foundation.ui.widget;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiFocus.Target;
@@ -60,7 +61,7 @@ public abstract class UiControl implements Target, UiPointerTarget {
 	public void markPressed() {
 		pressBounds = bounds;
 	}
-	public boolean keyPressed(UiContext ctx, int keyCode, int scanCode, int modifiers) {
+	public boolean keyPressed(UiContext ctx, Key key) {
 		return false;
 	}
 	public boolean mouseScrolled(UiContext ctx, double mouseX, double mouseY, double amount) {

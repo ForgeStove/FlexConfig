@@ -4,12 +4,12 @@ import io.github.forgestove.flexconfig.api.RestartType;
 import io.github.forgestove.flexconfig.api.registration.ConfigHandler;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
 import io.github.forgestove.flexconfig.foundation.tree.CategoryConfigNode;
-import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.Char;
-import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.Key;
-import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.MouseDown;
-import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.MouseDrag;
-import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.MouseUp;
-import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.Scroll;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Char;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDown;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDrag;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseUp;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Scroll;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiFocus.Target;
@@ -273,17 +273,18 @@ public class ConfigShell implements UiView, RowContext {
 		logicalWidth = Math.max(1, host.guiWidth() / zoom);
 		logicalHeight = Math.max(1, host.guiHeight() / zoom);
 	}
-	private boolean key(int keyCode, int scanCode, int modifiers) {
+	private boolean key(Key key) {
 		if (closing) return true;
-		if (dialog.open()) return dialog.keyPressed(keyCode);
+		var keyCode = key.keyCode();
+		if (dialog.open()) return dialog.keyPressed(key);
 		if (capture != null && capture.captureKey(keyCode)) return true;
 		var popup = activePopup();
-		if (popup != null && popup.popupKeyPressed(ui, keyCode, scanCode, modifiers)) return true;
+		if (popup != null && popup.popupKeyPressed(ui, key)) return true;
 		if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
 			var focused = ui.focus.current();
 			if (focused instanceof UiTextField field) {
 				if (field != header.searchField()) {
-					field.keyPressed(ui, keyCode, scanCode, modifiers);   // 编辑中先退出编辑
+					field.keyPressed(ui, key);   // 编辑中先退出编辑
 					return true;
 				}
 				if (!field.value().isEmpty() || search.changedOnly()) {
@@ -301,7 +302,7 @@ public class ConfigShell implements UiView, RowContext {
 			ui.focus.move(host.shiftDown() ? -1 : 1);
 			return true;
 		}
-		if (header.keyPressed(ui, keyCode, scanCode, modifiers)) return true;
+		if (header.keyPressed(ui, key)) return true;
 		switch (keyCode) {
 			case GLFW.GLFW_KEY_UP, GLFW.GLFW_KEY_DOWN, GLFW.GLFW_KEY_HOME, GLFW.GLFW_KEY_END -> {
 				if (navigateRow(keyCode)) return true;
@@ -313,9 +314,9 @@ public class ConfigShell implements UiView, RowContext {
 			contentPane.scrollBy(delta);
 			return true;
 		}
-		if (header.closeKeyPressed(ui, keyCode, scanCode, modifiers)) return true;
-		for (var row : activeRows()) if (row.keyPressed(ui, keyCode, scanCode, modifiers)) return true;
-		for (var control : footer.controls()) if (control.keyPressed(ui, keyCode, scanCode, modifiers)) return true;
+		if (header.closeKeyPressed(ui, key)) return true;
+		for (var row : activeRows()) if (row.keyPressed(ui, key)) return true;
+		for (var control : footer.controls()) if (control.keyPressed(ui, key)) return true;
 		if (keyCode == GLFW.GLFW_KEY_BACKSPACE) {
 			onClose();
 			return true;
@@ -490,7 +491,7 @@ public class ConfigShell implements UiView, RowContext {
 		painter.popScale();
 	}
 	@Override
-	public boolean input(ConfigInput event) {
+	public boolean input(UiInputEvent event) {
 		// 初始化失败时控件不完整，只放行 Esc 退回上一屏
 		if (!ready) {
 			if (event instanceof Key key && key.keyCode() == GLFW.GLFW_KEY_ESCAPE) host.close();
@@ -501,7 +502,7 @@ public class ConfigShell implements UiView, RowContext {
 			case MouseUp e -> mouseUp(e.x(), e.y(), e.button());
 			case MouseDrag e -> mouseDrag(e.x(), e.y(), e.button(), e.dragX(), e.dragY());
 			case Scroll e -> scroll(e.x(), e.y(), e.scrollY());
-			case Key e -> key(e.keyCode(), e.scanCode(), e.modifiers());
+			case Key e -> key(e);
 			case Char e -> charType(e.codePoint());
 		};
 	}

@@ -2,12 +2,12 @@ package io.github.forgestove.flexconfig.foundation.ui;
 import io.github.forgestove.flexconfig.api.client.FlexConfigScreenFactory;
 import io.github.forgestove.flexconfig.api.registration.ConfigHandler;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
-import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.Char;
-import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.Key;
-import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.MouseDown;
-import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.MouseDrag;
-import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.MouseUp;
-import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.Scroll;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Char;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDown;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDrag;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseUp;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Scroll;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiFocus.Target;
@@ -49,7 +49,7 @@ public class ConfigFileView extends UiScreenView {
 	@Override
 	public void init() {
 		fileButtons.clear();
-		if (!handlers.isEmpty()) ui.setAccent(handlers.get(0).getAccent());
+		if (!handlers.isEmpty()) ui.setAccent(handlers.getFirst().getAccent());
 		for (var handler : handlers) {
 			var available = FlexConfigScreenFactory.available(handler);
 			var button = new UiButton(label(handler), Style.SECONDARY, () -> actions.openConfig(handler));
@@ -74,7 +74,7 @@ public class ConfigFileView extends UiScreenView {
 		}
 	}
 	@Override
-	public boolean input(ConfigInput event) {
+	public boolean input(UiInputEvent event) {
 		return switch (event) {
 			case MouseDown e -> {
 				if (closing) yield false;
@@ -83,7 +83,7 @@ public class ConfigFileView extends UiScreenView {
 				yield pressControl(controls, e.x(), e.y(), e.button());
 			}
 			case MouseUp e -> !closing && releaseControl(e.x(), e.y(), e.button());
-			case Key e -> key(e.keyCode(), e.scanCode(), e.modifiers());
+			case Key e -> key(e);
 			case MouseDrag ignored -> false;
 			case Scroll ignored -> false;
 			case Char ignored -> false;
@@ -169,7 +169,8 @@ public class ConfigFileView extends UiScreenView {
 	protected boolean showTooltip() {
 		return !closing;
 	}
-	private boolean key(int keyCode, int scanCode, int modifiers) {
+	private boolean key(Key key) {
+		var keyCode = key.keyCode();
 		if (closing) return true;
 		if (keyCode == GLFW.GLFW_KEY_ESCAPE || keyCode == GLFW.GLFW_KEY_BACKSPACE) {
 			onClose();
@@ -180,7 +181,7 @@ public class ConfigFileView extends UiScreenView {
 			ui.focus.move(host.shiftDown() ? -1 : 1);
 			return true;
 		}
-		for (var fileButton : fileButtons) if (fileButton.keyPressed(ui, keyCode, scanCode, modifiers)) return true;
-		return doneButton.keyPressed(ui, keyCode, scanCode, modifiers);
+		for (var fileButton : fileButtons) if (fileButton.keyPressed(ui, key)) return true;
+		return doneButton.keyPressed(ui, key);
 	}
 }

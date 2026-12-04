@@ -1,4 +1,5 @@
 package io.github.forgestove.flexconfig.foundation.ui.widget;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiAnim;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
@@ -8,6 +9,7 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTween;
 import net.minecraft.util.Mth;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -122,12 +124,13 @@ public class UiSegmented extends UiControl {
 		return true;
 	}
 	@Override
-	public boolean keyPressed(UiContext ctx, int keyCode, int scanCode, int modifiers) {
+	public boolean keyPressed(UiContext ctx, Key key) {
 		if (!focusable() || !ctx.focus.is(this) || labels.isEmpty()) return false;
+		var keyCode = key.keyCode();
 		Integer next = null;
-		if (keyCode == 263) next = Math.max(0, selected - 1);
-		if (keyCode == 262) next = Math.min(labels.size() - 1, selected + 1);
-		if (keyCode == 257 || keyCode == 32) next = selected;
+		if (keyCode == GLFW.GLFW_KEY_LEFT) next = Math.max(0, selected - 1);
+		if (keyCode == GLFW.GLFW_KEY_RIGHT) next = Math.min(labels.size() - 1, selected + 1);
+		if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_SPACE) next = selected;
 		if (next == null) return false;
 		if (next != selected) onSelect.accept(next);
 		UiSound.click();
