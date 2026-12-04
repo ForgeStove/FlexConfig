@@ -1,5 +1,7 @@
 package io.github.forgestove.flexconfig.foundation.ui.widget;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDown;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseUp;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiAnim;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
@@ -116,7 +118,9 @@ public class UiSegmented extends UiControl {
 		}
 	}
 	@Override
-	public boolean mouseClicked(UiContext ctx, double mouseX, double mouseY, int button) {
+	public boolean mouseClicked(UiContext ctx, MouseDown event) {
+		var mouseX = event.x();
+		var button = event.button();
 		if (button != 0 || !focusable() || !hovered(ctx)) return false;
 		ctx.focus.set(this);
 		pressedIndex = indexAt(mouseX);
@@ -146,7 +150,10 @@ public class UiSegmented extends UiControl {
 		return (float) x0 + (float) (x1 - x0) / 2F;
 	}
 	@Override
-	public boolean mouseReleased(UiContext ctx, double mouseX, double mouseY, int button) {
+	public boolean mouseReleased(UiContext ctx, MouseUp event) {
+		var mouseX = event.x();
+		var mouseY = event.y();
+		var button = event.button();
 		if (!down) return false;
 		down = false;
 		var index = pressedIndex;

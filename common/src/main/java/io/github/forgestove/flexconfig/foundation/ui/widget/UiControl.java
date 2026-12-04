@@ -1,5 +1,7 @@
 package io.github.forgestove.flexconfig.foundation.ui.widget;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDown;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Scroll;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiFocus.Target;
@@ -54,7 +56,7 @@ public abstract class UiControl implements Target, UiPointerTarget {
 	}
 	public abstract void render(UiContext ctx);
 	@Override
-	public boolean mouseClicked(UiContext ctx, double mouseX, double mouseY, int button) {
+	public boolean mouseClicked(UiContext ctx, MouseDown event) {
 		return false;
 	}
 	@Override
@@ -64,7 +66,7 @@ public abstract class UiControl implements Target, UiPointerTarget {
 	public boolean keyPressed(UiContext ctx, Key key) {
 		return false;
 	}
-	public boolean mouseScrolled(UiContext ctx, double mouseX, double mouseY, double amount) {
+	public boolean mouseScrolled(UiContext ctx, Scroll event) {
 		return false;
 	}
 	public boolean charTyped(UiContext ctx, char codePoint) {

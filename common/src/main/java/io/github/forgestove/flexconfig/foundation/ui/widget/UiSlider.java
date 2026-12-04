@@ -1,5 +1,8 @@
 package io.github.forgestove.flexconfig.foundation.ui.widget;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDown;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDrag;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseUp;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiAnim;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
@@ -143,10 +146,13 @@ public class UiSlider extends UiControl {
 		showTooltip(ctx);
 	}
 	@Override
-	public boolean mouseClicked(UiContext ctx, double mouseX, double mouseY, int button) {
+	public boolean mouseClicked(UiContext ctx, MouseDown event) {
+		var mouseX = event.x();
+		var mouseY = event.y();
+		var button = event.button();
 		if (!focusable() || !hovered(ctx)) return false;
 		if (editor != null) {
-			if (editor.bounds().contains(mouseX, mouseY)) return editor.mouseClicked(ctx, mouseX, mouseY, button);
+			if (editor.bounds().contains(mouseX, mouseY)) return editor.mouseClicked(ctx, event);
 			closeEditor();
 			return true;
 		}
@@ -261,7 +267,9 @@ public class UiSlider extends UiControl {
 		return editor;
 	}
 	@Override
-	public boolean mouseDragged(UiContext ctx, double mouseX, double mouseY, int button, double dragX, double dragY) {
+	public boolean mouseDragged(UiContext ctx, MouseDrag event) {
+		var mouseX = event.x();
+		var button = event.button();
 		if (!dragging || button != 0) return false;
 		var delta = mouseX - lastPointerX;
 		virtualX += UiInputs.shiftDown() ? delta / 10D : delta;
@@ -270,7 +278,7 @@ public class UiSlider extends UiControl {
 		return true;
 	}
 	@Override
-	public boolean mouseReleased(UiContext ctx, double mouseX, double mouseY, int button) {
+	public boolean mouseReleased(UiContext ctx, MouseUp event) {
 		if (!dragging) return false;
 		dragging = false;
 		if (value.getAsDouble() != dragStart) UiSound.click(1.6F);

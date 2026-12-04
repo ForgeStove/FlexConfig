@@ -2,6 +2,8 @@ package io.github.forgestove.flexconfig.foundation.ui.widget;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiAnim;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDown;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseUp;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiMotion;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiSound;
@@ -72,7 +74,8 @@ public class UiToggle extends UiControl {
 		);
 	}
 	@Override
-	public boolean mouseClicked(UiContext ctx, double mouseX, double mouseY, int button) {
+	public boolean mouseClicked(UiContext ctx, MouseDown event) {
+		var button = event.button();
 		if (button != 0 || !focusable() || !hovered(ctx)) return false;
 		ctx.focus.set(this);
 		down = true;
@@ -88,7 +91,10 @@ public class UiToggle extends UiControl {
 		return true;
 	}
 	@Override
-	public boolean mouseReleased(UiContext ctx, double mouseX, double mouseY, int button) {
+	public boolean mouseReleased(UiContext ctx, MouseUp event) {
+		var mouseX = event.x();
+		var mouseY = event.y();
+		var button = event.button();
 		if (!down) return false;
 		down = false;
 		if (button != 0 || !enabled || !releasedWithin(mouseX, mouseY)) return true;

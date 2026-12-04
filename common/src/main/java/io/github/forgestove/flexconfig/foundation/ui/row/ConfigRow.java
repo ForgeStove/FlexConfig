@@ -1,6 +1,8 @@
 package io.github.forgestove.flexconfig.foundation.ui.row;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDown;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseUp;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiMotion;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiPointerTarget;
@@ -98,19 +100,19 @@ public abstract class ConfigRow implements UiPointerTarget, ConfigStatus {
 		return List.of();
 	}
 	@Override
-	public boolean mouseClicked(UiContext ui, double mouseX, double mouseY, int button) {
+	public boolean mouseClicked(UiContext ui, MouseDown event) {
 		if (exiting) return false;
 		for (var control : controls())
-			if (control.mouseClicked(ui, mouseX, mouseY, button)) {
+			if (control.mouseClicked(ui, event)) {
 				control.markPressed();
 				return true;
 			}
 		return false;
 	}
 	@Override
-	public boolean mouseReleased(UiContext ui, double mouseX, double mouseY, int button) {
+	public boolean mouseReleased(UiContext ui, MouseUp event) {
 		if (exiting) return false;
-		for (var control : controls()) if (control.mouseReleased(ui, mouseX, mouseY, button)) return true;
+		for (var control : controls()) if (control.mouseReleased(ui, event)) return true;
 		return false;
 	}
 	public boolean keyPressed(UiContext ui, Key key) {

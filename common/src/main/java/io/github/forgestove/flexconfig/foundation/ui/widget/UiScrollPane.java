@@ -1,5 +1,8 @@
 package io.github.forgestove.flexconfig.foundation.ui.widget;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDown;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDrag;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseUp;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 public class UiScrollPane extends UiScrollView {
@@ -57,7 +60,10 @@ public class UiScrollPane extends UiScrollView {
 		return bar.y() + (max > 0 ? (int) Math.floor((bar.height() - knobHeight) * (motion().value() / max)) : 0);
 	}
 	@Override
-	public boolean mouseClicked(UiContext ctx, double mouseX, double mouseY, int button) {
+	public boolean mouseClicked(UiContext ctx, MouseDown event) {
+		var mouseX = event.x();
+		var mouseY = event.y();
+		var button = event.button();
 		var bar = barBounds();
 		if (button != 0 || maxScroll() <= 0 || !bar.contains(mouseX, mouseY)) return false;
 		var knobHeight = knobHeight();
@@ -69,13 +75,15 @@ public class UiScrollPane extends UiScrollView {
 		return true;
 	}
 	@Override
-	public boolean mouseDragged(UiContext ctx, double mouseX, double mouseY, int button, double dragX, double dragY) {
+	public boolean mouseDragged(UiContext ctx, MouseDrag event) {
+		var mouseY = event.y();
+		var button = event.button();
 		if (!draggingBar || button != 0) return false;
 		setFromKnobTop(mouseY - dragGrabY);
 		return true;
 	}
 	@Override
-	public boolean mouseReleased(UiContext ctx, double mouseX, double mouseY, int button) {
+	public boolean mouseReleased(UiContext ctx, MouseUp event) {
 		if (!draggingBar) return false;
 		draggingBar = false;
 		return true;

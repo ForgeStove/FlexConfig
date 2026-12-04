@@ -2,6 +2,8 @@ package io.github.forgestove.flexconfig.foundation.ui.widget;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.forgestove.flexconfig.foundation.ui.compat.SearchMatcher;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDown;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseUp;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiAnim;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
@@ -105,14 +107,18 @@ public class UiDropdown extends UiControl implements UiPopup {
 		ctx.painter.chevron(bounds().right() - 12, inner.y() + (inner.height() - 4) / 2, ink);
 	}
 	@Override
-	public boolean mouseClicked(UiContext ctx, double mouseX, double mouseY, int button) {
+	public boolean mouseClicked(UiContext ctx, MouseDown event) {
+		var button = event.button();
 		if (button != 0 || !focusable() || !hovered(ctx)) return false;
 		ctx.focus.set(this);
 		down = true;
 		return true;
 	}
 	@Override
-	public boolean mouseReleased(UiContext ctx, double mouseX, double mouseY, int button) {
+	public boolean mouseReleased(UiContext ctx, MouseUp event) {
+		var mouseX = event.x();
+		var mouseY = event.y();
+		var button = event.button();
 		if (!down) return false;
 		down = false;
 		if (button != 0 || !enabled || !releasedWithin(mouseX, mouseY)) return true;
@@ -195,7 +201,7 @@ public class UiDropdown extends UiControl implements UiPopup {
 	public boolean popupMouseClicked(UiContext ctx, double mouseX, double mouseY, int button) {
 		if (!isOverPopup(mouseX, mouseY)) return false;
 		if (button != 0) return true;
-		if (filter.bounds().contains(mouseX, mouseY)) return filter.mouseClicked(ctx, mouseX, mouseY, button);
+		if (filter.bounds().contains(mouseX, mouseY)) return filter.mouseClicked(ctx, new MouseDown(mouseX, mouseY, button));
 		var list = filtered();
 		var visible = visibleRows(list.size());
 		var start = scrollStart(list.size(), visible);
@@ -208,7 +214,7 @@ public class UiDropdown extends UiControl implements UiPopup {
 		if (button != 0) return false;
 		var index = pressedOption;
 		pressedOption = -1;
-		if (index < 0) return filter.mouseReleased(ctx, mouseX, mouseY, button);
+		if (index < 0) return filter.mouseReleased(ctx, new MouseUp(mouseX, mouseY, button));
 		var list = filtered();
 		if (index < list.size() && isOverPopup(mouseX, mouseY)) select(list.get(index).value());
 		return true;

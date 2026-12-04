@@ -169,7 +169,7 @@ public class ConfigShell implements UiView, RowContext {
 				if (anchor == null && afterSet.contains(next)) anchor = next;
 			}
 			// 结果清空时提示行是新实例，把离开的行放在它上方
-			if (anchor == null && after.size() == 1 && after.get(0) instanceof SearchEmptyRow) anchor = after.getFirst();
+			if (anchor == null && after.size() == 1 && after.getFirst() instanceof SearchEmptyRow) anchor = after.getFirst();
 			row.onExit();
 			leaving.add(new LeavingRow(row, anchor));
 		}
@@ -492,7 +492,6 @@ public class ConfigShell implements UiView, RowContext {
 	}
 	@Override
 	public boolean input(UiInputEvent event) {
-		// 初始化失败时控件不完整，只放行 Esc 退回上一屏
 		if (!ready) {
 			if (event instanceof Key key && key.keyCode() == GLFW.GLFW_KEY_ESCAPE) host.close();
 			return true;
@@ -629,7 +628,7 @@ public class ConfigShell implements UiView, RowContext {
 		var handled = false;
 		var popup = activePopup();
 		if (popup != null) handled = popup.popupMouseReleased(ui, mouseX, mouseY, button);
-		if (!handled) handled = contentPane.mouseReleased(ui, mouseX, mouseY, button);
+		if (!handled) handled = contentPane.mouseReleased(ui, new MouseUp(mouseX, mouseY, button));
 		// 左键释放意味着本次手势结束，无论控件是否消费都要清掉拖拽主体，避免残留吞掉后续点击
 		ui.setDragOwner(null);
 		return handled;
@@ -638,9 +637,10 @@ public class ConfigShell implements UiView, RowContext {
 		mouseX /= zoom;
 		mouseY /= zoom;
 		ui.pointer(mouseX, mouseY);
-		if (ui.dragOwner() instanceof UiControl control) return control.mouseDragged(ui, mouseX, mouseY, button, dragX, dragY);
-		if (sidebar.mouseDragged(ui, mouseX, mouseY, button, dragX, dragY)) return true;
-		return contentPane.mouseDragged(ui, mouseX, mouseY, button, dragX, dragY);
+		var event = new MouseDrag(mouseX, mouseY, button, dragX, dragY);
+		if (ui.dragOwner() instanceof UiControl control) return control.mouseDragged(ui, event);
+		if (sidebar.mouseDragged(ui, event)) return true;
+		return contentPane.mouseDragged(ui, event);
 	}
 	private boolean scroll(double mouseX, double mouseY, double scrollY) {
 		if (dialog.open()) return true;
@@ -652,7 +652,7 @@ public class ConfigShell implements UiView, RowContext {
 			sidebar.wheel(scrollY);
 			return true;
 		}
-		return contentPane.mouseScrolled(ui, mouseX, mouseY, scrollY);
+		return contentPane.mouseScrolled(ui, new Scroll(mouseX, mouseY, 0D, scrollY));
 	}
 	private boolean charType(char codePoint) {
 		if (closing || dialog.open()) return true;

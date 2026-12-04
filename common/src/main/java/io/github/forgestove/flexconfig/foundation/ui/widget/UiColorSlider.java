@@ -1,5 +1,8 @@
 package io.github.forgestove.flexconfig.foundation.ui.widget;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDown;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDrag;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseUp;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiAnim;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
@@ -47,7 +50,9 @@ public class UiColorSlider extends UiControl {
 		);
 	}
 	@Override
-	public boolean mouseClicked(UiContext ctx, double mouseX, double mouseY, int button) {
+	public boolean mouseClicked(UiContext ctx, MouseDown event) {
+		var mouseX = event.x();
+		var button = event.button();
 		if (button != 0 || !focusable() || !hovered(ctx)) return false;
 		ctx.focus.set(this);
 		dragging = true;
@@ -75,13 +80,15 @@ public class UiColorSlider extends UiControl {
 		return bounds().x() + KNOB_W / 2F + (float) Mth.clamp(value.getAsDouble(), 0D, 1D) * Math.max(1, bounds().width() - KNOB_W);
 	}
 	@Override
-	public boolean mouseDragged(UiContext ctx, double mouseX, double mouseY, int button, double dragX, double dragY) {
+	public boolean mouseDragged(UiContext ctx, MouseDrag event) {
+		var mouseX = event.x();
+		var button = event.button();
 		if (!dragging || button != 0) return false;
 		apply(mouseX);
 		return true;
 	}
 	@Override
-	public boolean mouseReleased(UiContext ctx, double mouseX, double mouseY, int button) {
+	public boolean mouseReleased(UiContext ctx, MouseUp event) {
 		if (!dragging) return false;
 		dragging = false;
 		if (value.getAsDouble() != dragStart) UiSound.click(1.6F);

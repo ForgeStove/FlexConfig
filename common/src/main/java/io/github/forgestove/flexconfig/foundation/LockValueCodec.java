@@ -1,35 +1,39 @@
 package io.github.forgestove.flexconfig.foundation;
+import io.github.forgestove.flexconfig.api.registration.ConfigValueRegistry;
 import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
 import org.jetbrains.annotations.Nullable;
 
-import java.awt.Point;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 public class LockValueCodec {
 	public static String format(ValueConfigNode node, Object value) {
 		if (node.isColorValue()) return String.format(node.colorHasAlpha() ? "0x%08X" : "0x%06X", value);
-		if (value instanceof Enum<?> anEnum) return anEnum.name();
-		if (value instanceof Point point) return point.x + ", " + point.y;
-		if (value instanceof Collection<?> collection) return join(collection);
-		return String.valueOf(value);
+		if (value instanceof Collection<?> collection) return join(node, collection);
+		var adapter = ConfigValueRegistry.adapterFor(value.getClass());
+		return adapter == null ? String.valueOf(value) : adapter.format(value.getClass(), value);
 	}
-	private static String join(Collection<?> values) {
+	private static String join(ValueConfigNode node, Collection<?> values) {
 		var parts = new ArrayList<String>(values.size());
-		for (var value : values) if (value != null) parts.add(String.valueOf(value));
+		var shape = node.getElementType();
+		for (var value : values) {
+			if (value == null) continue;
+			var adapter = shape == null ? null : ConfigValueRegistry.adapterFor(shape.raw());
+			parts.add(adapter == null ? String.valueOf(value) : adapter.format(shape.raw(), value));
+		}
 		return String.join(", ", parts);
 	}
 	public static @Nullable Object toToml(ValueConfigNode node, String raw) {
 		if (raw.isEmpty()) return null;
 		var type = node.getValueType();
 		if (node.isColorValue()) return toInt(raw);
-		if (type == String.class) return raw;
+		var adapter = ConfigValueRegistry.adapterFor(type);
+		if (adapter != null) {
+			var parsed = adapter.parse(type, raw);
+			return parsed == null ? null : adapter.encode(parsed);
+		}
 		if (type == List.class) return toList(node.getElementType(), raw);
-		if (type == Point.class) return toPoint(raw);
-		if (type == Boolean.class) return raw.equals("true") ? Boolean.TRUE : raw.equals("false") ? Boolean.FALSE : null;
-		if (type == Character.class) return raw.length() == 1 ? raw.charAt(0) : null;
-		if (type.isEnum()) return toEnum(type, raw);
-		return toNumber(type, raw);
+		return null;
 	}
 	private static @Nullable Integer toInt(String raw) {
 		try {
@@ -38,10 +42,12 @@ public class LockValueCodec {
 			return null;
 		}
 	}
-	/** 接受逗号分隔与 {@code [a, b]} 两种写法，元素按 {@code List<T>} 的声明类型转换；嵌套集合不支持锁定。 */
+	/** 接受逗号分隔与 {@code [a, b]} 两种写法；嵌套集合不支持锁定。 */
 	private static @Nullable Object toList(@Nullable ElementType shape, String raw) {
 		if (shape == null || shape.isCollection()) return null;
 		var elementType = shape.raw();
+		var adapter = ConfigValueRegistry.adapterFor(elementType);
+		if (adapter == null) return null;
 		var body = raw.trim();
 		if (body.startsWith("[") && body.endsWith("]")) body = body.substring(1, body.length() - 1).trim();
 		if (body.isEmpty()) return List.of();
@@ -49,45 +55,12 @@ public class LockValueCodec {
 		for (var part : body.split(",")) {
 			var token = part.trim();
 			if (token.isEmpty()) continue;
-			var element = elementType == String.class ? token : toElement(elementType, token);
+			var element = adapter.parse(elementType, token);
 			if (element == null) return null;
-			result.add(element);
+			var encoded = adapter.encode(element);
+			if (encoded == null) return null;
+			result.add(encoded);
 		}
 		return result;
-	}
-	/** {@code "x, y"} → 数组 {@code [x, y]}：点字段在 TOML 中即以此形式存储。 */
-	private static @Nullable Object toPoint(String raw) {
-		var parts = raw.split(",");
-		if (parts.length != 2) return null;
-		try {
-			return List.of(Integer.parseInt(parts[0].trim()), Integer.parseInt(parts[1].trim()));
-		} catch (NumberFormatException e) {
-			return null;
-		}
-	}
-	@SuppressWarnings({"unchecked", "rawtypes"})
-	private static @Nullable Object toEnum(Class<?> type, String raw) {
-		try {
-			return Enum.valueOf((Class<? extends Enum>) type, raw);
-		} catch (IllegalArgumentException e) {
-			return null;
-		}
-	}
-	private static @Nullable Object toNumber(Class<?> type, String raw) {
-		try {
-			if (type == Integer.class) return Integer.decode(raw);
-			if (type == Long.class) return Long.decode(raw);
-			if (type == Byte.class) return Byte.parseByte(raw);
-			if (type == Short.class) return Short.parseShort(raw);
-			if (type == Float.class) return Float.parseFloat(raw);
-			if (type == Double.class) return Double.parseDouble(raw);
-		} catch (NumberFormatException ignored) {}
-		return null;
-	}
-	private static @Nullable Object toElement(Class<?> elementType, String token) {
-		if (elementType == Boolean.class) return token.equals("true") ? Boolean.TRUE : token.equals("false") ? Boolean.FALSE : null;
-		if (elementType == Character.class) return token.length() == 1 ? token.charAt(0) : null;
-		if (elementType.isEnum()) return toEnum(elementType, token);
-		return toNumber(elementType, token);
 	}
 }

@@ -1,6 +1,9 @@
 package io.github.forgestove.flexconfig.foundation.ui.screen;
 import io.github.forgestove.flexconfig.foundation.ui.ConfigHost;
 import io.github.forgestove.flexconfig.foundation.ui.UiView;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDown;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDrag;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseUp;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiPainter;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiPrefs;
@@ -55,8 +58,9 @@ public abstract class UiScreenView implements UiView {
 		ui.setFocusVisible(false);
 		ui.pointer(x, y);
 		if (button != 0) return false;
+		var event = new MouseDown(x, y, button);
 		for (var control : controls)
-			if (control.mouseClicked(ui, x, y, button)) {
+			if (control.mouseClicked(ui, event)) {
 				if (control.down()) pressedControl = control;
 				return true;
 			}
@@ -69,11 +73,11 @@ public abstract class UiScreenView implements UiView {
 		if (pressedControl != null) {
 			var control = pressedControl;
 			pressedControl = null;
-			control.mouseReleased(ui, x, y, button);
+			control.mouseReleased(ui, new MouseUp(x, y, button));
 			return true;
 		}
 		if (ui.dragOwner() instanceof UiControl control) {
-			var handled = control.mouseReleased(ui, x, y, button);
+			var handled = control.mouseReleased(ui, new MouseUp(x, y, button));
 			ui.setDragOwner(null);
 			return handled;
 		}
@@ -83,7 +87,7 @@ public abstract class UiScreenView implements UiView {
 		var x = logicalX(mouseX);
 		var y = logicalY(mouseY);
 		ui.pointer(x, y);
-		return ui.dragOwner() instanceof UiControl control && control.mouseDragged(ui, x, y, button, dragX, dragY);
+		return ui.dragOwner() instanceof UiControl control && control.mouseDragged(ui, new MouseDrag(x, y, button, dragX, dragY));
 	}
 	protected final void renderFocusRing(UiPainter painter, Predicate<UiControl> filter) {
 		var current = ui.focus.current();

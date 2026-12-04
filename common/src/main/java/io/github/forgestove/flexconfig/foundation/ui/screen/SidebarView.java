@@ -1,4 +1,7 @@
 package io.github.forgestove.flexconfig.foundation.ui.screen;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDown;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDrag;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseUp;
 import io.github.forgestove.flexconfig.foundation.ui.core.FlexGuiTextures;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiAnim;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
@@ -77,9 +80,12 @@ public class SidebarView extends UiScrollPane {
 		super.render(ui);
 	}
 	@Override
-	public boolean mouseClicked(UiContext ui, double mouseX, double mouseY, int button) {
+	public boolean mouseClicked(UiContext ui, MouseDown event) {
+		var mouseX = event.x();
+		var mouseY = event.y();
+		var button = event.button();
 		if (button != 0 || !bounds().contains(mouseX, mouseY)) return false;
-		if (super.mouseClicked(ui, mouseX, mouseY, button)) return true;
+		if (super.mouseClicked(ui, event)) return true;
 		var tabs = model.tabs();
 		var index = (int) ((mouseY - bounds().y() + scroll()) / UiTheme.TAB_PITCH);
 		if (index >= 0 && index < tabs.size() && index != model.activeIndex()) {
@@ -89,12 +95,15 @@ public class SidebarView extends UiScrollPane {
 		return true;
 	}
 	@Override
-	public boolean mouseDragged(UiContext ui, double mouseX, double mouseY, int button, double dragX, double dragY) {
-		return super.mouseDragged(ui, mouseX, mouseY, button, dragX, dragY);
+	public boolean mouseDragged(UiContext ui, MouseDrag event) {
+		return super.mouseDragged(ui, event);
 	}
 	@Override
-	public boolean mouseReleased(UiContext ui, double mouseX, double mouseY, int button) {
-		super.mouseReleased(ui, mouseX, mouseY, button);
+	public boolean mouseReleased(UiContext ui, MouseUp event) {
+		super.mouseReleased(ui, event);
+		var mouseX = event.x();
+		var mouseY = event.y();
+		var button = event.button();
 		if (pressedIndex < 0) return false;
 		var index = pressedIndex;
 		pressedIndex = -1;

@@ -1,5 +1,7 @@
 package io.github.forgestove.flexconfig.foundation.ui.widget;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDown;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseUp;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 
@@ -34,12 +36,12 @@ public class UiActionBar {
 	public void render(UiContext ctx) {
 		for (var entry : entries) entry.control().render(ctx);
 	}
-	public boolean mouseClicked(UiContext ctx, double mouseX, double mouseY, int button) {
-		for (var entry : entries) if (entry.control().mouseClicked(ctx, mouseX, mouseY, button)) return true;
+	public boolean mouseClicked(UiContext ctx, MouseDown event) {
+		for (var entry : entries) if (entry.control().mouseClicked(ctx, event)) return true;
 		return false;
 	}
-	public boolean mouseReleased(UiContext ctx, double mouseX, double mouseY, int button) {
-		for (var entry : entries) if (entry.control().mouseReleased(ctx, mouseX, mouseY, button)) return true;
+	public boolean mouseReleased(UiContext ctx, MouseUp event) {
+		for (var entry : entries) if (entry.control().mouseReleased(ctx, event)) return true;
 		return false;
 	}
 	private record Entry(UiControl control, int width) {}

@@ -4,6 +4,7 @@ import io.github.forgestove.flexconfig.api.ConfigTranslationKeys;
 import io.github.forgestove.flexconfig.api.annotation.Category;
 import io.github.forgestove.flexconfig.api.annotation.ColorValue;
 import io.github.forgestove.flexconfig.api.registration.ConfigHandler;
+import io.github.forgestove.flexconfig.api.registration.ConfigValueRegistry;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
 import io.github.forgestove.flexconfig.foundation.toml.TomlParser;
 import io.github.forgestove.flexconfig.foundation.toml.TomlTable;
@@ -12,7 +13,6 @@ import io.github.forgestove.flexconfig.platform.FlexConfigServices;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
-import java.awt.Point;
 import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -23,7 +23,6 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 public class ConfigSerializer<C> {
 	private static final String KEYBINDS_SECTION = "-keybinds-";
@@ -58,7 +57,7 @@ public class ConfigSerializer<C> {
 	}
 	private static void validateInstantiable(Class<?> type, Field field, Set<Class<?>> visited) {
 		type = FieldAccess.boxed(type);
-		if (type == Point.class || FieldAccess.isSimpleType(type) || !isConfigObject(type)) return;
+		if (ConfigValueRegistry.adapterFor(type) != null || FieldAccess.isSimpleType(type) || !isConfigObject(type)) return;
 		try {
 			var constructor = type.getDeclaredConstructor();
 			if (!constructor.trySetAccessible())
@@ -87,10 +86,12 @@ public class ConfigSerializer<C> {
 	@Nullable
 	private static Object toTomlElement(Field field, @Nullable Object value) {
 		if (value == null) return warnNull(field, "value is null");
-		if (value instanceof Point point) return List.of(point.x, point.y);
+		if (value instanceof Double number && !Double.isFinite(number)) return warnNull(field, "value is not a finite number");
+		if (value instanceof Float number && !Float.isFinite(number)) return warnNull(field, "value is not a finite number");
+		var adapter = ConfigValueRegistry.adapterFor(value.getClass());
+		if (adapter != null) return adapter.encode(value);
 		if (value.getClass().isArray()) return toTomlList(field, FieldAccess.arrayToList(value));
 		if (value instanceof List<?> list) return toTomlList(field, list);
-		if (FieldAccess.isSimpleType(value.getClass())) return scalar(field, value);
 		if (!isConfigObject(value.getClass())) return warnNull(field, "unsupported type " + value.getClass().getName());
 		return objectConfig(value);
 	}
@@ -123,44 +124,6 @@ public class ConfigSerializer<C> {
 			if (subValue != null) config.set(subField.getName(), subValue);
 		}
 		return config;
-	}
-	@Nullable
-	private static Object scalar(Field field, Object value) {
-		return switch (value) {
-			case Boolean bool -> bool;
-			case Integer intValue -> intValue;
-			case Long longValue -> longValue;
-			case Short shortValue -> shortValue;
-			case Byte byteValue -> byteValue;
-			case Double doubleValue -> finite(field, doubleValue);
-			case Float floatValue -> finite(field, floatValue);
-			case Enum<?> anEnum -> anEnum.name();
-			case String string -> string;
-			case Character character -> String.valueOf(character);
-			case null, default -> warnNull(field, "unsupported type " + Objects.requireNonNull(value).getClass().getName());
-		};
-	}
-	/** NaN 与 Infinity 不是合法的 TOML 浮点，跳过并告警。 */
-	@Nullable
-	private static Double finite(Field field, double value) {
-		if (Double.isNaN(value) || Double.isInfinite(value)) {
-			warnNull(field, "value is not a finite number");
-			return null;
-		}
-		return value;
-	}
-	@Nullable
-	private static Float finite(Field field, float value) {
-		if (Float.isNaN(value) || Float.isInfinite(value)) {
-			warnNull(field, "value is not a finite number");
-			return null;
-		}
-		return value;
-	}
-	/** 点写成数组 {@code [x, y]}，读侧按同样的数组结构取值。 */
-	private static @Nullable Point toPoint(List<?> values) {
-		if (values.size() != 2 || !(values.get(0) instanceof Number x) || !(values.get(1) instanceof Number y)) return null;
-		return new Point(x.intValue(), y.intValue());
 	}
 	@Nullable
 	private static Object warnNull(Field field, String reason) {
@@ -199,26 +162,18 @@ public class ConfigSerializer<C> {
 	}
 	/** 字段与列表元素共用的转换；列表元素不做范围校正。 */
 	private static @Nullable Object convert(Field field, Class<?> type, Object value, boolean validate) {
-		if (!validate && type.isInstance(value)) return value;
+		var adapter = ConfigValueRegistry.adapterFor(type);
+		if (adapter != null) {
+			var converted = adapter.decode(type, value);
+			if (converted == null) return null;
+			return validate ? correct(field, type, converted) : converted;
+		}
 		if (type.isArray()) {
 			if (!(value instanceof List<?> raw)) return null;
 			var shape = FieldAccess.elementShape(field);
 			if (shape == null) return null;
 			var list = toList(field, shape, raw);
 			return list == null ? null : FieldAccess.listToArray(type.getComponentType(), list);
-		}
-		if (type == Point.class) {
-			if (!(value instanceof List<?> raw)) return null;
-			return toPoint(raw);
-		}
-		if (value instanceof String name) {
-			var constant = enumValue(type, name);
-			if (constant != null) return constant;
-		}
-		if (value instanceof Number num) {
-			var number = number(num, type);
-			if (number != null) return validate ? correct(field, type, number) : number;
-			return type == String.class ? string(field, num.toString(), validate) : null;
 		}
 		if (List.class.isAssignableFrom(type)) {
 			if (!(value instanceof List<?> raw)) return null;
@@ -230,38 +185,15 @@ public class ConfigSerializer<C> {
 			return toList(field, shape, raw);
 		}
 		if (value instanceof TomlTable config && !FieldAccess.isSimpleType(type) && isConfigObject(type)) return readObject(field, type, config);
-		if (value instanceof Boolean bool && (type == boolean.class || type == Boolean.class)) return bool;
-		if (value instanceof String string && (type == char.class || type == Character.class))
-			return string.length() == 1 ? string.charAt(0) : null;
-		if (value instanceof String string) return type == String.class ? string(field, string, validate) : null;
 		return type.isInstance(value) ? value : null;
 	}
-	private static @Nullable Object number(Number num, Class<?> type) {
-		if (type == int.class || type == Integer.class) return num.intValue();
-		if (type == long.class || type == Long.class) return num.longValue();
-		if (type == double.class || type == Double.class) return num.doubleValue();
-		if (type == float.class || type == Float.class) return num.floatValue();
-		if (type == byte.class || type == Byte.class) return num.byteValue();
-		if (type == short.class || type == Short.class) return num.shortValue();
-		return null;
-	}
-	private static Object correct(Field field, Class<?> type, Object value) {
+	private static @Nullable Object correct(Field field, Class<?> type, Object value) {
 		if (type == int.class || type == Integer.class) return FieldValidators.correct(field, (Integer) value);
 		if (type == long.class || type == Long.class) return FieldValidators.correct(field, (Long) value);
 		if (type == double.class || type == Double.class) return FieldValidators.correct(field, (Double) value);
 		if (type == float.class || type == Float.class) return FieldValidators.correct(field, (Float) value);
+		if (type == String.class) return FieldValidators.correct(field, (String) value);
 		return value;
-	}
-	private static @Nullable String string(Field field, String value, boolean validate) {
-		return validate ? FieldValidators.correct(field, value) : value;
-	}
-	/** 不是枚举类型时返回 {@code null}，由调用方按普通值继续处理。 */
-	@Nullable
-	private static Object enumValue(Class<?> type, String name) {
-		var constants = type.getEnumConstants();
-		if (constants == null) return null;
-		for (var constant : constants) if (((Enum<?>) constant).name().equals(name)) return constant;
-		throw new IllegalArgumentException("No enum constant %s.%s".formatted(type.getCanonicalName(), name));
 	}
 	/** 列表元素是普通对象时按字段名反序列化。 */
 	@Nullable
