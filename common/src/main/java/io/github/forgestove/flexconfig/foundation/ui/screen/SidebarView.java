@@ -1,6 +1,5 @@
 package io.github.forgestove.flexconfig.foundation.ui.screen;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDown;
-import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDrag;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseUp;
 import io.github.forgestove.flexconfig.foundation.ui.core.FlexGuiTextures;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiAnim;
@@ -93,10 +92,6 @@ public class SidebarView extends UiScrollPane {
 			return true;
 		}
 		return true;
-	}
-	@Override
-	public boolean mouseDragged(UiContext ui, MouseDrag event) {
-		return super.mouseDragged(ui, event);
 	}
 	@Override
 	public boolean mouseReleased(UiContext ui, MouseUp event) {

@@ -1,24 +1,17 @@
 package io.github.forgestove.flexconfig.foundation.ui.widget;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Scroll;
 import io.github.forgestove.flexconfig.foundation.ui.core.ScrollMotion;
 import io.github.forgestove.flexconfig.foundation.ui.core.SpringScrollMotion;
-import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Scroll;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiMotion;
 import net.minecraft.Util;
 import net.minecraft.util.Mth;
-import org.jetbrains.annotations.NotNull;
 public class UiScrollView extends UiControl {
 	protected static final double[] WHEEL_ACCEL = {1, 1.2, 1.6, 2.2, 3};
-	private ScrollMotion motion = new SpringScrollMotion(UiMotion.SCROLL);
+	protected ScrollMotion motion = new SpringScrollMotion(UiMotion.SCROLL);
 	private int contentHeight, pitch = 30;
 	private long lastWheelMs = -1_000_000_000L;
 	private int wheelRun;
-	public ScrollMotion motion() {
-		return motion;
-	}
-	public void setMotion(@NotNull ScrollMotion motion) {
-		this.motion = motion;
-	}
 	public void setPitch(int pitch) {
 		this.pitch = Math.max(1, pitch);
 	}
