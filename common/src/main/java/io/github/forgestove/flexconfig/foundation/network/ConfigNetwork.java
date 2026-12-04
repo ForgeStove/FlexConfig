@@ -64,7 +64,7 @@ public class ConfigNetwork {
 			lockStore.lockEntry(payload.configId(), typed);
 		}
 		ServerLockApplier.applyAll(key, lockStore);
-		broadcastLocks(player.server);
+		broadcastLocks(player.server, key, lockStore);
 	}
 	private static void handleConfigSyncClient(ConfigSyncPayload payload, PayloadContext context) {
 		ClientLockManager.setLocks(payload.modId(), payload.fileName(), payload.tomlContent());
@@ -73,12 +73,9 @@ public class ConfigNetwork {
 	private static void handleServerConfigClient(ServerConfigPayload payload, PayloadContext context) {
 		ClientServerConfigCache.accept(payload.modId(), payload.fileName(), payload.tomlContent());
 	}
-	private static void broadcastLocks(MinecraftServer server) {
-		if (lockStores.isEmpty()) return;
-		lockStores.forEach((key, value) -> {
-			var payload = new ConfigSyncPayload(key.modId(), key.fileName(), value.toTomlString());
-			FlexConfigServices.NETWORK.sendToAllPlayers(server, payload);
-		});
+	private static void broadcastLocks(MinecraftServer server, FileKey key, ServerConfigLockStore store) {
+		var payload = new ConfigSyncPayload(key.modId(), key.fileName(), store.toTomlString());
+		FlexConfigServices.NETWORK.sendToAllPlayers(server, payload);
 	}
 	public static void setLockStore(FileKey key, ServerConfigLockStore store) {
 		lockStores.put(key, store);
@@ -94,10 +91,10 @@ public class ConfigNetwork {
 		lockStores.clear();
 	}
 	public static void sendLocksToPlayer(ServerPlayer player) {
-		lockStores.forEach((key, value) -> FlexConfigServices.NETWORK.sendToPlayer(
-			player,
-			new ConfigSyncPayload(key.modId(), key.fileName(), value.toTomlString())
-		));
+		lockStores.forEach((key, value) -> {
+			if (value.toConfig().isEmpty()) return;
+			FlexConfigServices.NETWORK.sendToPlayer(player, new ConfigSyncPayload(key.modId(), key.fileName(), value.toTomlString()));
+		});
 	}
 	public static void sendServerConfigsToPlayer(ServerPlayer player) {
 		ConfigStore.getRegisteredFileKeys().forEach(key -> {

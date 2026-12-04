@@ -17,7 +17,7 @@ import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 @EventBusSubscriber
-public class ConfigEvents {
+public class NeoForgeEvents {
 	@SubscribeEvent
 	public static void register(RegisterPayloadHandlersEvent event) {
 		ConfigNetwork.register(NeoForgePayloads.create(event));
