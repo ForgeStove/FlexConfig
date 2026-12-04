@@ -19,10 +19,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 public class ConfigSerializer<C> {
 	private static final String KEYBINDS_SECTION = "-keybinds-";
 	private static final Logger LOGGER = LogUtils.getLogger();
@@ -32,10 +34,47 @@ public class ConfigSerializer<C> {
 	private Path targetPath;
 	private ConfigSerializer(Builder<C> builder) {
 		configClass = builder.configClass;
+		validateTypes(configClass);
 		translationPrefix = ConfigStore.getModId(configClass) + ".config";
 	}
 	public static <C> Builder<C> builder(Class<C> configClass) {
 		return new Builder<>(configClass);
+	}
+	/** 嵌套配置类型必须有无参构造器，否则读取时只能静默保留默认值；在注册阶段直接失败。 */
+	public static void validateTypes(Class<?> configClass) {
+		validateType(configClass, new HashSet<>());
+	}
+	private static void validateType(Class<?> type, Set<Class<?>> visited) {
+		if (!visited.add(type)) return;
+		for (var field : FieldAccess.collectOrderedFields(type)) {
+			var shape = FieldAccess.elementShape(field);
+			if (shape == null) validateInstantiable(field.getType(), field, visited);
+			else validateShape(shape, field, visited);
+		}
+	}
+	private static void validateShape(ElementType shape, Field field, Set<Class<?>> visited) {
+		validateInstantiable(shape.raw(), field, visited);
+		if (shape.element() != null) validateShape(shape.element(), field, visited);
+	}
+	private static void validateInstantiable(Class<?> type, Field field, Set<Class<?>> visited) {
+		type = FieldAccess.boxed(type);
+		if (type == Point.class || FieldAccess.isSimpleType(type) || !isConfigObject(type)) return;
+		try {
+			var constructor = type.getDeclaredConstructor();
+			if (!constructor.trySetAccessible())
+				throw new IllegalArgumentException("Config type %s used by field '%s' must have an accessible no-arg constructor".formatted(
+					type.getName(),
+					field.getName()
+				));
+		} catch (NoSuchMethodException e) {
+			throw new IllegalArgumentException(
+				"Config type %s used by field '%s' must declare a no-arg constructor".formatted(
+					type.getName(),
+					field.getName()
+			), e
+			);
+		}
+		validateType(type, visited);
 	}
 	/** 不支持或非法的值返回 {@code null}，由调用方跳过该条。 */
 	private static @Nullable Object toTomlValue(Field field, @Nullable Object value) {
