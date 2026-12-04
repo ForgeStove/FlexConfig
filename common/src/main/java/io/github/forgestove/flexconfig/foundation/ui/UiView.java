@@ -9,5 +9,4 @@ public interface UiView {
 	void onClose();
 	void onRemoved();
 	void refresh();
-	boolean closed();
 }

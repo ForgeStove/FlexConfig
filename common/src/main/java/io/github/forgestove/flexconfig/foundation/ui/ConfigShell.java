@@ -99,7 +99,6 @@ public class ConfigShell implements UiView, RowContext {
 	private @Nullable CaptureTarget capture;
 	private boolean suppressRebuildFx;
 	private boolean ready;
-	private boolean closed;
 	public ConfigShell(ConfigActions host, ConfigHandler<?, ?> handler) {
 		this.host = host;
 		session = new EditingSession<>(handler);
@@ -343,7 +342,6 @@ public class ConfigShell implements UiView, RowContext {
 			riseAnim.start(UiMotion.RISE, 0, UiMotion.ENTER);
 		} else {
 			closing = false;
-			closed = false;
 			closeAction = null;
 			backdropAnim.snap(1);
 			closeAnim.snap(1);
@@ -418,7 +416,6 @@ public class ConfigShell implements UiView, RowContext {
 			var action = closeAction;
 			closing = false;
 			closeAction = null;
-			closed = true;
 			if (action != null) action.run();
 			return;
 		}
@@ -535,10 +532,6 @@ public class ConfigShell implements UiView, RowContext {
 		var changed = model.changedCount();
 		header.setUndo(changed, session.editable());
 		header.setChanged(model.defaultChangedCount(), search.changedOnly());
-	}
-	@Override
-	public boolean closed() {
-		return closed;
 	}
 	private UiBounds contentPaneBounds() {
 		var content = layout.content;

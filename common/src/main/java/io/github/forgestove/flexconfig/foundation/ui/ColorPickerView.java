@@ -126,10 +126,6 @@ public class ColorPickerView extends UiScreenView {
 	public void onRemoved() {}
 	@Override
 	public void refresh() {}
-	@Override
-	public boolean closed() {
-		return false;
-	}
 	private void updateHSBFromColor(int color) {
 		if (hasAlpha) alpha = alphaOf(color);
 		var hsb = Color.RGBtoHSB(redOf(color), greenOf(color), blueOf(color), null);

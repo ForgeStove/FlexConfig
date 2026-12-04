@@ -100,10 +100,6 @@ public class ConfigFileView extends UiScreenView {
 	public void onRemoved() {}
 	@Override
 	public void refresh() {}
-	@Override
-	public boolean closed() {
-		return closing;
-	}
 	private void updatePanel() {
 		var width = 300;
 		var height = 22 + 12 + Math.max(1, fileButtons.size()) * (BUTTON_HEIGHT + SPACING) + BUTTON_HEIGHT + 16;
