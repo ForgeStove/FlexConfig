@@ -6,6 +6,7 @@ import io.github.forgestove.flexconfig.api.annotation.ColorValue;
 import io.github.forgestove.flexconfig.api.registration.ConfigHandler;
 import io.github.forgestove.flexconfig.api.registration.ConfigValueRegistry;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
+import io.github.forgestove.flexconfig.foundation.toml.TomlHexInt;
 import io.github.forgestove.flexconfig.foundation.toml.TomlParser;
 import io.github.forgestove.flexconfig.foundation.toml.TomlTable;
 import io.github.forgestove.flexconfig.foundation.toml.TomlWriter;
@@ -78,14 +79,16 @@ public class ConfigSerializer<C> {
 	/** 不支持或非法的值返回 {@code null}，由调用方跳过该条。 */
 	private static @Nullable Object toTomlValue(Field field, @Nullable Object value) {
 		if (value == null) return warnNull(field, "value is null");
-		if (field.isAnnotationPresent(ColorValue.class) && !(value instanceof Integer))
-			return warnNull(field, "color value is not an integer");
 		return toTomlElement(field, value);
 	}
 	/** 标量、点、集合与普通对象统一转换；任意一层失败则整条放弃。 */
 	@Nullable
 	private static Object toTomlElement(Field field, @Nullable Object value) {
 		if (value == null) return warnNull(field, "value is null");
+		if ((field.getType() == int.class || field.getType() == Integer.class) && field.isAnnotationPresent(ColorValue.class)) {
+			if (!(value instanceof Integer color)) return warnNull(field, "color value is not an integer");
+			return new TomlHexInt(color, field.getAnnotation(ColorValue.class).value());
+		}
 		if (value instanceof Double number && !Double.isFinite(number)) return warnNull(field, "value is not a finite number");
 		if (value instanceof Float number && !Float.isFinite(number)) return warnNull(field, "value is not a finite number");
 		var adapter = ConfigValueRegistry.adapterFor(value.getClass());
@@ -162,6 +165,11 @@ public class ConfigSerializer<C> {
 	}
 	/** 字段与列表元素共用的转换；列表元素不做范围校正。 */
 	private static @Nullable Object convert(Field field, Class<?> type, Object value, boolean validate) {
+		if ((field.getType() == int.class || field.getType() == Integer.class) && field.isAnnotationPresent(ColorValue.class)) {
+			var color = parseColor(value, field.getAnnotation(ColorValue.class).value());
+			if (color == null) return null;
+			return validate ? correct(field, type, color) : color;
+		}
 		var adapter = ConfigValueRegistry.adapterFor(type);
 		if (adapter != null) {
 			var converted = adapter.decode(type, value);
@@ -194,6 +202,33 @@ public class ConfigSerializer<C> {
 		if (type == float.class || type == Float.class) return FieldValidators.correct(field, (Float) value);
 		if (type == String.class) return FieldValidators.correct(field, (String) value);
 		return value;
+	}
+	/** 颜色写成 {@code "#RRGGBB"} 或 {@code "#AARRGGBB"}；读取也接受 {@code [r, g, b]} 和 {@code [r, g, b, a]}。 */
+	private static @Nullable Integer parseColor(Object value, boolean hasAlpha) {
+		if (value instanceof Number number) return number.intValue();
+		if (value instanceof String text) {
+			var hex = text.startsWith("#") ? text.substring(1) : text;
+			if (hex.startsWith("0x") || hex.startsWith("0X")) hex = hex.substring(2);
+			if (hex.length() != 6 && hex.length() != 8) return null;
+			try {
+				var color = (int) Long.parseLong(hex, 16);
+				return hex.length() == 6 && hasAlpha ? color | 0xFF000000 : color;
+			} catch (NumberFormatException exception) {
+				return null;
+			}
+		}
+		if (value instanceof List<?> list && (list.size() == 3 || list.size() == 4)) {
+			var red = channel(list.get(0));
+			var green = channel(list.get(1));
+			var blue = channel(list.get(2));
+			var alpha = list.size() == 4 ? channel(list.get(3)) : Integer.valueOf(hasAlpha ? 255 : 0);
+			if (red == null || green == null || blue == null || alpha == null) return null;
+			return alpha << 24 | red << 16 | green << 8 | blue;
+		}
+		return null;
+	}
+	private static @Nullable Integer channel(Object value) {
+		return value instanceof Number number ? Math.clamp(number.intValue(), 0, 255) : null;
 	}
 	/** 列表元素是普通对象时按字段名反序列化。 */
 	@Nullable

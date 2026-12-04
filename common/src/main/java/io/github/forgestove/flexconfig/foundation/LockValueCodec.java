@@ -1,5 +1,6 @@
 package io.github.forgestove.flexconfig.foundation;
 import io.github.forgestove.flexconfig.api.registration.ConfigValueRegistry;
+import io.github.forgestove.flexconfig.foundation.toml.TomlHexInt;
 import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
 import org.jetbrains.annotations.Nullable;
 
@@ -26,7 +27,10 @@ public class LockValueCodec {
 	public static @Nullable Object toToml(ValueConfigNode node, String raw) {
 		if (raw.isEmpty()) return null;
 		var type = node.getValueType();
-		if (node.isColorValue()) return toInt(raw);
+		if (node.isColorValue()) {
+			var color = toInt(raw);
+			return color == null ? null : new TomlHexInt(color, node.colorHasAlpha());
+		}
 		var adapter = ConfigValueRegistry.adapterFor(type);
 		if (adapter != null) {
 			var parsed = adapter.parse(type, raw);

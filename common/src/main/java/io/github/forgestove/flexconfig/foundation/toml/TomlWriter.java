@@ -75,7 +75,7 @@ public class TomlWriter {
 		for (var line : comment.split("\n")) builder.append(indent).append('#').append(line).append('\n');
 	}
 	private void appendBlankLine(StringBuilder builder) {
-		if (builder.length() == 0) return;
+		if (builder.isEmpty()) return;
 		if (builder.charAt(builder.length() - 1) != '\n') builder.append('\n');
 		if (builder.length() < 2 || builder.charAt(builder.length() - 2) != '\n') builder.append('\n');
 	}
@@ -103,18 +103,22 @@ public class TomlWriter {
 		return quote(key);
 	}
 	private String formatValue(Object value) {
-		if (value == null) throw new IllegalArgumentException("null value");
-		if (value instanceof Boolean bool) return bool.toString();
-		if (value instanceof Integer || value instanceof Long) return value.toString();
-		if (value instanceof Double number) return formatDouble(number);
-		if (value instanceof Float number) return formatFloat(number);
-		if (value instanceof String text) return quote(text);
-		if (value instanceof Character character) return quote(character.toString());
-		if (value instanceof Enum<?> constant) return quote(constant.name());
-		if (value instanceof TomlTemporal(String text)) return text;
-		if (value instanceof TomlTable table) return formatInlineTable(table);
-		if (value instanceof List<?> list) return formatInlineArray(list);
-		throw new IllegalArgumentException("unsupported value type: " + value.getClass().getName());
+		return switch (value) {
+			case null -> throw new IllegalArgumentException("null value");
+			case Boolean bool -> bool.toString();
+			case Integer ignored -> value.toString();
+			case Long ignored -> value.toString();
+			case Double number -> formatDouble(number);
+			case Float number -> formatFloat(number);
+			case String text -> quote(text);
+			case Character character -> quote(character.toString());
+			case Enum<?> constant -> quote(constant.name());
+			case TomlHexInt(int number, boolean alpha) -> alpha ? "0x%08X".formatted(number) : "0x%06X".formatted(number & 0xFFFFFF);
+			case TomlTemporal(String text) -> text;
+			case TomlTable table -> formatInlineTable(table);
+			case List<?> list -> formatInlineArray(list);
+			default -> throw new IllegalArgumentException("unsupported value type: " + value.getClass().getName());
+		};
 	}
 	private String formatDouble(double value) {
 		if (Double.isNaN(value)) return "nan";
