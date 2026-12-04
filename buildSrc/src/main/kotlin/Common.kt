@@ -50,7 +50,7 @@ fun Project.configure(loader: String) {
 		modLoaders.add(loader)
 		github {
 			repository.set("ForgeStove/FlexConfig")
-			commitish.set(providers.environmentVariable("GITHUB_REF_NAME").orElse(p("mcVersion")))
+			commitish.set(providers.environmentVariable("GITHUB_REF_NAME"))
 			accessToken.set(providers.environmentVariable("GITHUB_TOKEN"))
 		}
 	}
