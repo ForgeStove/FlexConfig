@@ -1,5 +1,3 @@
-import org.gradle.jvm.tasks.Jar
-
 allprojects {
 	group = p("modGroupId")
 }
