@@ -13,18 +13,20 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntConsumer;
 public class SidebarView extends UiScrollPane {
+	private static final int ICON_SIZE = 12, ICON_GAP = 4, LABEL_INSET = 6;
 	private final ConfigUiModel model;
 	private final IntConsumer onSelect;
-	private final UiAnim indicatorTop = new UiAnim(0, UiMotion.INDICATOR_LEAD);
-	private final UiAnim indicatorBottom = new UiAnim(UiTheme.TAB_PITCH, UiMotion.INDICATOR_LEAD);
 	private final List<UiAnim> hovers = new ArrayList<>();
 	private int pressedIndex = -1;
-	private int lastActive = -1;
-	private boolean indicatorInit;
 	public SidebarView(ConfigUiModel model, IntConsumer onSelect) {
 		this.model = model;
 		this.onSelect = onSelect;
 		setPitch(UiTheme.TAB_PITCH);
+	}
+	private static void paintTab(UiContext ui, UiBounds item, int fill) {
+		ui.painter.rect(item.x(), item.y(), item.width(), 1, UiTheme.BORDER);
+		ui.painter.rect(item.x(), item.y() + 1, item.width(), item.height() - 2, fill);
+		ui.painter.rect(item.x(), item.bottom() - 1, item.width(), 1, UiTheme.GROOVE_LIGHT);
 	}
 	public UiBounds tabBounds(int index) {
 		var width = bounds().width() - (shown() ? UiTheme.SCROLLBAR_WIDTH + 2 : 0);
@@ -43,17 +45,20 @@ public class SidebarView extends UiScrollPane {
 			hover.retune(hot ? UiMotion.HOVER_IN : UiMotion.HOVER_OUT);
 			hover.target(hot ? 1 : 0);
 			hover.update(ui.delta);
-			if (active) {
-				ui.painter.rect(item.x(), item.y(), item.width(), 1, UiTheme.GROOVE_LIGHT);
-				ui.painter.rect(item.x(), item.y() + 1, item.width(), item.height() - 2, UiTheme.PANEL);
-				ui.painter.rect(item.x(), item.bottom() - 1, item.width(), 1, UiTheme.SEP_DARK);
-			} else if (hover.get() > 0.01) ui.painter.rect(item, UiTheme.mulAlpha(UiTheme.ROW_HOVER, 0.6F * (float) hover.get()));
-			if (pressedIndex == i) ui.painter.rect(item, UiTheme.ROW_PRESS);
-			var nudge = active ? 0F : (float) hover.get();
-			if (nudge != 0F) ui.painter.pushTranslate(nudge, 0F);
+			if (pressedIndex == i) paintTab(ui, item, UiTheme.ROW_PRESS);
+			else if (active) paintTab(ui, item, UiTheme.PANEL);
+			else if (hover.get() > 0.01) {
+				var amount = (float) hover.get();
+				ui.painter.rect(item.x(), item.y(), item.width(), 1, UiTheme.mulAlpha(UiTheme.GROOVE_LIGHT, amount));
+				ui.painter.rect(item.x(), item.y() + 1, item.width(), item.height() - 2, UiTheme.mulAlpha(UiTheme.PANEL, amount));
+				ui.painter.rect(item.x(), item.bottom() - 1, item.width(), 1, UiTheme.mulAlpha(UiTheme.BORDER, amount));
+			}
 			var icon = FlexGuiTextures.of(tab.node.getIcon());
-			if (icon != null) ui.painter.sprite(icon.id, new UiBounds(item.x() + 6, item.y() + (item.height() - 16) / 2, 16, 16));
-			var textInset = icon == null ? 10 : 26;
+			if (icon != null) ui.painter.sprite(
+				icon.id,
+				new UiBounds(item.x() + LABEL_INSET, item.y() + (item.height() - ICON_SIZE) / 2, ICON_SIZE, ICON_SIZE)
+			);
+			var textInset = icon == null ? 10 : LABEL_INSET + ICON_SIZE + ICON_GAP;
 			var label = ui.painter.trim(tab.title.getString(), item.width() - textInset - 16);
 			ui.painter.text(
 				label,
@@ -64,28 +69,6 @@ public class SidebarView extends UiScrollPane {
 			var dotY = item.y() + item.height() / 2 - 1;
 			if (tab.hasError()) ui.painter.rect(item.right() - 9, dotY, 2, 2, UiTheme.DANGER);
 			else if (tab.isChanged()) ui.painter.rect(item.right() - 9, dotY, 2, 2, ui.accent().bright());
-			if (nudge != 0F) ui.painter.popTranslate();
-		}
-		var activeIndex = model.activeIndex();
-		if (activeIndex >= 0 && activeIndex < tabs.size()) {
-			var activeItem = tabBounds(activeIndex);
-			if (!indicatorInit) {
-				indicatorTop.jumpTo(activeItem.y());
-				indicatorBottom.jumpTo(activeItem.bottom());
-				indicatorInit = true;
-			} else if (activeIndex != lastActive && lastActive >= 0) {
-				var down = activeItem.y() > indicatorTop.target();
-				indicatorTop.retune(down ? UiMotion.INDICATOR_LEAD : UiMotion.INDICATOR_TRAIL);
-				indicatorBottom.retune(down ? UiMotion.INDICATOR_TRAIL : UiMotion.INDICATOR_LEAD);
-			}
-			lastActive = activeIndex;
-			indicatorTop.target(activeItem.y());
-			indicatorBottom.target(activeItem.bottom());
-			indicatorTop.update(ui.delta);
-			indicatorBottom.update(ui.delta);
-			var top = (int) Math.round(indicatorTop.get());
-			var bottom = (int) Math.round(indicatorBottom.get());
-			ui.painter.rect(bounds().x(), top + 1, 3, Math.max(0, bottom - top - 2), ui.accent().base());
 		}
 	}
 	@Override
@@ -99,7 +82,7 @@ public class SidebarView extends UiScrollPane {
 		if (super.mouseClicked(ui, mouseX, mouseY, button)) return true;
 		var tabs = model.tabs();
 		var index = (int) ((mouseY - bounds().y() + scroll()) / UiTheme.TAB_PITCH);
-		if (index >= 0 && index < tabs.size()) {
+		if (index >= 0 && index < tabs.size() && index != model.activeIndex()) {
 			pressedIndex = index;
 			return true;
 		}
@@ -115,7 +98,7 @@ public class SidebarView extends UiScrollPane {
 		if (pressedIndex < 0) return false;
 		var index = pressedIndex;
 		pressedIndex = -1;
-		if (button != 0 || !tabBounds(index).contains(mouseX, mouseY)) return true;
+		if (button != 0 || !tabBounds(index).contains(mouseX, mouseY) || index == model.activeIndex()) return true;
 		onSelect.accept(index);
 		UiSound.click();
 		return true;
