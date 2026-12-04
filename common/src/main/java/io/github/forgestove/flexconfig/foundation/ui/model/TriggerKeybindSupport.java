@@ -3,7 +3,7 @@ import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
 import io.github.forgestove.flexconfig.foundation.ui.factory.EntryKeybind;
 import io.github.forgestove.flexconfig.foundation.ui.factory.Keybinds;
 import org.jetbrains.annotations.Nullable;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import java.util.Objects;
 public class TriggerKeybindSupport implements CaptureTarget {
@@ -59,7 +59,7 @@ public class TriggerKeybindSupport implements CaptureTarget {
 		if (!capturing) return false;
 		if (Keybinds.support().isModifier(keyCode)) return true;
 		var handler = ctx.handler();
-		if (keyCode == GLFW.GLFW_KEY_ESCAPE) handler.setTriggerKeybind(node.getPath(), null, null);
+		if (keyCode == InputConstants.KEY_ESCAPE) handler.setTriggerKeybind(node.getPath(), null, null);
 		else handler.setTriggerKeybind(node.getPath(), Keybinds.support().captureKey(keyCode).serialize(), null);
 		finishCapture();
 		return true;

@@ -51,7 +51,7 @@ import io.github.forgestove.flexconfig.foundation.ui.widget.UiTextField;
 import net.minecraft.client.gui.GuiGraphics;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -279,7 +279,7 @@ public class ConfigShell implements UiView, RowContext {
 		if (capture != null && capture.captureKey(keyCode)) return true;
 		var popup = activePopup();
 		if (popup != null && popup.popupKeyPressed(ui, key)) return true;
-		if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+		if (keyCode == InputConstants.KEY_ESCAPE) {
 			var focused = ui.focus.current();
 			if (focused instanceof UiTextField field) {
 				if (field != header.searchField()) {
@@ -296,27 +296,27 @@ public class ConfigShell implements UiView, RowContext {
 			onClose();
 			return true;
 		}
-		if (keyCode == GLFW.GLFW_KEY_TAB) {
+		if (keyCode == InputConstants.KEY_TAB) {
 			ui.setFocusVisible(true);
 			ui.focus.move(host.shiftDown() ? -1 : 1);
 			return true;
 		}
 		if (header.keyPressed(ui, key)) return true;
 		switch (keyCode) {
-			case GLFW.GLFW_KEY_UP, GLFW.GLFW_KEY_DOWN, GLFW.GLFW_KEY_HOME, GLFW.GLFW_KEY_END -> {
+			case InputConstants.KEY_UP, InputConstants.KEY_DOWN, InputConstants.KEY_HOME, InputConstants.KEY_END -> {
 				if (navigateRow(keyCode)) return true;
 			}
 			default -> {}
 		}
-		if (keyCode == GLFW.GLFW_KEY_PAGE_UP || keyCode == GLFW.GLFW_KEY_PAGE_DOWN) {
-			var delta = keyCode == GLFW.GLFW_KEY_PAGE_UP ? -layout.content.height() : layout.content.height();
+		if (keyCode == InputConstants.KEY_PAGEUP || keyCode == InputConstants.KEY_PAGEDOWN) {
+			var delta = keyCode == InputConstants.KEY_PAGEUP ? -layout.content.height() : layout.content.height();
 			contentPane.scrollBy(delta);
 			return true;
 		}
 		if (header.closeKeyPressed(ui, key)) return true;
 		for (var row : activeRows()) if (row.keyPressed(ui, key)) return true;
 		for (var control : footer.controls()) if (control.keyPressed(ui, key)) return true;
-		if (keyCode == GLFW.GLFW_KEY_BACKSPACE) {
+		if (keyCode == InputConstants.KEY_BACKSPACE) {
 			onClose();
 			return true;
 		}
@@ -490,7 +490,7 @@ public class ConfigShell implements UiView, RowContext {
 	@Override
 	public boolean input(UiInputEvent event) {
 		if (!ready) {
-			if (event instanceof Key key && key.keyCode() == GLFW.GLFW_KEY_ESCAPE) host.close();
+			if (event instanceof Key key && key.keyCode() == InputConstants.KEY_ESCAPE) host.close();
 			return true;
 		}
 		return switch (event) {
@@ -665,10 +665,10 @@ public class ConfigShell implements UiView, RowContext {
 		var index = current instanceof UiControl control ? controls.indexOf(control) : -1;
 		int next;
 		switch (keyCode) {
-			case GLFW.GLFW_KEY_UP -> next = index <= 0 ? controls.size() - 1 : index - 1;
-			case GLFW.GLFW_KEY_DOWN -> next = index < 0 || index >= controls.size() - 1 ? 0 : index + 1;
-			case GLFW.GLFW_KEY_HOME -> next = 0;
-			case GLFW.GLFW_KEY_END -> next = controls.size() - 1;
+			case InputConstants.KEY_UP -> next = index <= 0 ? controls.size() - 1 : index - 1;
+			case InputConstants.KEY_DOWN -> next = index < 0 || index >= controls.size() - 1 ? 0 : index + 1;
+			case InputConstants.KEY_HOME -> next = 0;
+			case InputConstants.KEY_END -> next = controls.size() - 1;
 			default -> {
 				return false;
 			}

@@ -19,7 +19,7 @@ import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton.Style;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiColorSlider;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiControl;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiTextField;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import java.awt.Color;
 import java.util.ArrayList;
@@ -245,11 +245,11 @@ public class ColorPickerView extends UiScreenView {
 	}
 	private boolean key(Key key) {
 		var keyCode = key.keyCode();
-		if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+		if (keyCode == InputConstants.KEY_ESCAPE) {
 			host.close();
 			return true;
 		}
-		if (keyCode == GLFW.GLFW_KEY_TAB) {
+		if (keyCode == InputConstants.KEY_TAB) {
 			ui.setFocusVisible(true);
 			ui.focus.move(host.shiftDown() ? -1 : 1);
 			return true;

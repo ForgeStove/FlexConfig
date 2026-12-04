@@ -38,7 +38,7 @@ public class UiEasing {
 		s = x;
 		for (var i = 0; i < 40; i++) {
 			var v = bezier(s, x1, x2);
-			if (Math.abs(v - x) < 1.0E-7) break;
+			if (Math.abs(v - x) < 1.0E-7) return s;
 			if (v < x) lo = s;
 			else hi = s;
 			s = (lo + hi) / 2D;

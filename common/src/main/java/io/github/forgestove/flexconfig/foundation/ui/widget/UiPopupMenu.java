@@ -9,7 +9,7 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTween;
 import net.minecraft.util.Mth;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import java.util.List;
 import java.util.function.IntConsumer;
@@ -127,12 +127,12 @@ public class UiPopupMenu implements UiPopup {
 	public boolean popupKeyPressed(UiContext ui, Key key) {
 		if (!open) return false;
 		var keyCode = key.keyCode();
-		if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+		if (keyCode == InputConstants.KEY_ESCAPE) {
 			close();
 			return true;
 		}
-		if (keyCode == GLFW.GLFW_KEY_UP || keyCode == GLFW.GLFW_KEY_DOWN) {
-			var direction = keyCode == GLFW.GLFW_KEY_UP ? -1 : 1;
+		if (keyCode == InputConstants.KEY_UP || keyCode == InputConstants.KEY_DOWN) {
+			var direction = keyCode == InputConstants.KEY_UP ? -1 : 1;
 			for (var i = 0; i < items.size(); i++) {
 				highlighted = Math.floorMod(highlighted + direction, items.size());
 				if (items.get(highlighted).enabled()) break;
@@ -140,7 +140,7 @@ public class UiPopupMenu implements UiPopup {
 			adjustScroll();
 			return true;
 		}
-		if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
+		if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER) {
 			if (highlighted >= 0 && items.get(highlighted).enabled()) {
 				UiSound.click();
 				close();

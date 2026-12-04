@@ -16,7 +16,7 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiTween;
 import net.minecraft.Util;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -181,13 +181,13 @@ public class UiSlider extends UiControl {
 		if (editor != null) return editorKeyPressed(ctx, key);
 		if (!focusable() || !ctx.focus.is(this)) return false;
 		var keyCode = key.keyCode();
-		if (keyCode == GLFW.GLFW_KEY_LEFT) {
+		if (keyCode == InputConstants.KEY_LEFT) {
 			double value1 = value.getAsDouble() - step;
 			onDrag.accept(Mth.clamp(value1, min, max));
 			onCommit.run();
 			return true;
 		}
-		if (keyCode == GLFW.GLFW_KEY_RIGHT) {
+		if (keyCode == InputConstants.KEY_RIGHT) {
 			double value1 = value.getAsDouble() + step;
 			onDrag.accept(Mth.clamp(value1, min, max));
 			onCommit.run();
@@ -253,7 +253,7 @@ public class UiSlider extends UiControl {
 			closeEditor();
 			return false;
 		}
-		if (key.keyCode() == GLFW.GLFW_KEY_ESCAPE) {
+		if (key.keyCode() == InputConstants.KEY_ESCAPE) {
 			closeEditor();
 			return true;
 		}

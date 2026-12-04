@@ -11,7 +11,7 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTween;
 import net.minecraft.util.Mth;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -132,9 +132,9 @@ public class UiSegmented extends UiControl {
 		if (!focusable() || !ctx.focus.is(this) || labels.isEmpty()) return false;
 		var keyCode = key.keyCode();
 		Integer next = null;
-		if (keyCode == GLFW.GLFW_KEY_LEFT) next = Math.max(0, selected - 1);
-		if (keyCode == GLFW.GLFW_KEY_RIGHT) next = Math.min(labels.size() - 1, selected + 1);
-		if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_SPACE) next = selected;
+		if (keyCode == InputConstants.KEY_LEFT) next = Math.max(0, selected - 1);
+		if (keyCode == InputConstants.KEY_RIGHT) next = Math.min(labels.size() - 1, selected + 1);
+		if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_SPACE) next = selected;
 		if (next == null) return false;
 		if (next != selected) onSelect.accept(next);
 		UiSound.click();

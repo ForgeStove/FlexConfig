@@ -15,7 +15,6 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import net.minecraft.Util;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -156,24 +155,24 @@ public class UiTextField extends UiControl {
 			case InputConstants.KEY_END -> moveTo(value.length());
 			case InputConstants.KEY_BACKSPACE -> delete(-1, control);
 			case InputConstants.KEY_DELETE -> delete(1, control);
-			case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> {
+			case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> {
 				if (onEnter != null) onEnter.run();
 			}
-			case GLFW.GLFW_KEY_ESCAPE -> {
+			case InputConstants.KEY_ESCAPE -> {
 				anchor = -1;
 				ctx.focus.clear();
 			}
 			default -> {
 				if (!control) return false;
 				switch (keyCode) {
-					case 65 -> {   // A
+					case InputConstants.KEY_A -> {
 						anchor = 0;
 						cursor = value.length();
 					}
-					case 67 -> copy();
-					case 88 -> cut();
-					case 86 -> paste();
-					case 90 -> {
+					case InputConstants.KEY_C -> copy();
+					case InputConstants.KEY_X -> cut();
+					case InputConstants.KEY_V -> paste();
+					case InputConstants.KEY_Z -> {
 						undo();
 						return true;
 					}

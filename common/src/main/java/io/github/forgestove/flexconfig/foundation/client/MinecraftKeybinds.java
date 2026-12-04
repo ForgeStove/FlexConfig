@@ -37,16 +37,16 @@ public final class MinecraftKeybinds implements KeybindSupport {
 		return flags;
 	}
 	private static boolean shiftDown(long window) {
-		return InputConstants.isKeyDown(window, GLFW.GLFW_KEY_LEFT_SHIFT) || InputConstants.isKeyDown(window, GLFW.GLFW_KEY_RIGHT_SHIFT);
+		return InputConstants.isKeyDown(window, InputConstants.KEY_LSHIFT) || InputConstants.isKeyDown(window, InputConstants.KEY_RSHIFT);
 	}
 	private static boolean controlDown(long window) {
-		return InputConstants.isKeyDown(window, GLFW.GLFW_KEY_LEFT_CONTROL) || InputConstants.isKeyDown(
+		return InputConstants.isKeyDown(window, InputConstants.KEY_LCONTROL) || InputConstants.isKeyDown(
 			window,
-			GLFW.GLFW_KEY_RIGHT_CONTROL
+			InputConstants.KEY_RCONTROL
 		);
 	}
 	private static boolean altDown(long window) {
-		return InputConstants.isKeyDown(window, GLFW.GLFW_KEY_LEFT_ALT) || InputConstants.isKeyDown(window, GLFW.GLFW_KEY_RIGHT_ALT);
+		return InputConstants.isKeyDown(window, InputConstants.KEY_LALT) || InputConstants.isKeyDown(window, InputConstants.KEY_RALT);
 	}
 	private static boolean isAnyModifierDown(long window) {
 		return shiftDown(window) || controlDown(window) || altDown(window);

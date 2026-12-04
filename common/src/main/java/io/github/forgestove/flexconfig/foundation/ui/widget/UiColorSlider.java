@@ -10,7 +10,7 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiPainter;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiSound;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import net.minecraft.util.Mth;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import java.util.function.DoubleConsumer;
 import java.util.function.DoubleSupplier;
@@ -65,8 +65,8 @@ public class UiColorSlider extends UiControl {
 	public boolean keyPressed(UiContext ctx, Key key) {
 		if (!focusable() || !ctx.focus.is(this)) return false;
 		var delta = switch (key.keyCode()) {
-			case GLFW.GLFW_KEY_LEFT, GLFW.GLFW_KEY_DOWN -> -0.01;
-			case GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_KEY_UP -> 0.01;
+			case InputConstants.KEY_LEFT, InputConstants.KEY_DOWN -> -0.01;
+			case InputConstants.KEY_RIGHT, InputConstants.KEY_UP -> 0.01;
 			default -> 0D;
 		};
 		if (delta == 0) return false;
