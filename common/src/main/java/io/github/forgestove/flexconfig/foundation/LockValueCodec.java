@@ -1,5 +1,4 @@
 package io.github.forgestove.flexconfig.foundation;
-import io.github.forgestove.flexconfig.foundation.toml.TomlTable;
 import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
 import org.jetbrains.annotations.Nullable;
 
@@ -56,15 +55,12 @@ public class LockValueCodec {
 		}
 		return result;
 	}
-	/** {@code "x, y"} → 子表 {@code {x, y}}：点字段在 TOML 中即以此形式存储，读侧 {@code ConfigSerializer} 按子表读取。 */
+	/** {@code "x, y"} → 数组 {@code [x, y]}：点字段在 TOML 中即以此形式存储。 */
 	private static @Nullable Object toPoint(String raw) {
 		var parts = raw.split(",");
 		if (parts.length != 2) return null;
 		try {
-			var point = TomlTable.create();
-			point.set("x", Integer.parseInt(parts[0].trim()));
-			point.set("y", Integer.parseInt(parts[1].trim()));
-			return point;
+			return List.of(Integer.parseInt(parts[0].trim()), Integer.parseInt(parts[1].trim()));
 		} catch (NumberFormatException e) {
 			return null;
 		}

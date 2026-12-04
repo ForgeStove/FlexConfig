@@ -87,7 +87,7 @@ public class ConfigSerializer<C> {
 	@Nullable
 	private static Object toTomlElement(Field field, @Nullable Object value) {
 		if (value == null) return warnNull(field, "value is null");
-		if (value instanceof Point point) return pointConfig(point);
+		if (value instanceof Point point) return List.of(point.x, point.y);
 		if (value.getClass().isArray()) return toTomlList(field, FieldAccess.arrayToList(value));
 		if (value instanceof List<?> list) return toTomlList(field, list);
 		if (FieldAccess.isSimpleType(value.getClass())) return scalar(field, value);
@@ -157,30 +157,15 @@ public class ConfigSerializer<C> {
 		}
 		return value;
 	}
-	/** 点写成子表 {@code {x, y}}，读侧按同样的子表结构取值。 */
-	private static TomlTable pointConfig(Point point) {
-		var config = inMemory();
-		config.set("x", point.x);
-		config.set("y", point.y);
-		return config;
-	}
-	private static @Nullable Point toPoint(TomlTable table) {
-		var x = table.getNumber("x");
-		var y = table.getNumber("y");
-		return x == null || y == null ? null : new Point(x.intValue(), y.intValue());
+	/** 点写成数组 {@code [x, y]}，读侧按同样的数组结构取值。 */
+	private static @Nullable Point toPoint(List<?> values) {
+		if (values.size() != 2 || !(values.get(0) instanceof Number x) || !(values.get(1) instanceof Number y)) return null;
+		return new Point(x.intValue(), y.intValue());
 	}
 	@Nullable
 	private static Object warnNull(Field field, String reason) {
 		LOGGER.warn("Skipping option '{}': {}", field.getName(), reason);
 		return null;
-	}
-	/** 含长度校正；字段类型不符或字符串过短无法修正时返回 {@code false}。 */
-	private static boolean setString(Object category, Field field, String value) throws IllegalAccessException {
-		if (field.getType() != String.class) return false;
-		var corrected = FieldValidators.correct(field, value);
-		if (corrected == null) return false;
-		field.set(category, corrected);
-		return true;
 	}
 	/** 出现不支持的元素时整条放弃，返回 {@code null}。 */
 	@Nullable
@@ -209,37 +194,66 @@ public class ConfigSerializer<C> {
 			var list = toList(field, shape.element(), nested);
 			return list == null ? null : FieldAccess.listToArray(shape.raw().getComponentType(), list);
 		}
-		var elementType = shape.raw();
-		if (elementType.isInstance(element)) return element;
-		if (element instanceof String name) {
-			var constant = enumValue(elementType, name);
+		var converted = convert(field, shape.raw(), element, false);
+		return converted == null ? warnNull(field, "list element does not match " + shape.raw().getSimpleName()) : converted;
+	}
+	/** 字段与列表元素共用的转换；列表元素不做范围校正。 */
+	private static @Nullable Object convert(Field field, Class<?> type, Object value, boolean validate) {
+		if (!validate && type.isInstance(value)) return value;
+		if (type.isArray()) {
+			if (!(value instanceof List<?> raw)) return null;
+			var shape = FieldAccess.elementShape(field);
+			if (shape == null) return null;
+			var list = toList(field, shape, raw);
+			return list == null ? null : FieldAccess.listToArray(type.getComponentType(), list);
+		}
+		if (type == Point.class) {
+			if (!(value instanceof List<?> raw)) return null;
+			return toPoint(raw);
+		}
+		if (value instanceof String name) {
+			var constant = enumValue(type, name);
 			if (constant != null) return constant;
 		}
-		switch (element) {
-			case TomlTable pointConfig when elementType == Point.class -> {
-				var point = toPoint(pointConfig);
-				return point == null ? warnNull(field, "point is missing coordinates") : point;
-			}
-			case String string when elementType == Character.class || elementType == char.class -> {
-				return string.length() == 1 ? string.charAt(0) : warnNull(field, "character element is not a single character");
-			}
-			case TomlTable config when !FieldAccess.isSimpleType(elementType) && isConfigObject(elementType) -> {
-				return readObject(field, elementType, config);
-			}
-			case Number num -> {
-				if (elementType == Integer.class || elementType == int.class) return num.intValue();
-				if (elementType == Long.class || elementType == long.class) return num.longValue();
-				if (elementType == Double.class || elementType == double.class) return num.doubleValue();
-				if (elementType == Float.class || elementType == float.class) return num.floatValue();
-				if (elementType == Short.class || elementType == short.class) return num.shortValue();
-				if (elementType == Byte.class || elementType == byte.class) return num.byteValue();
-				if (elementType == String.class) return num.toString();
-				return warnNull(field, "unsupported list element type " + elementType.getSimpleName());
-			}
-			default -> {
-			}
+		if (value instanceof Number num) {
+			var number = number(num, type);
+			if (number != null) return validate ? correct(field, type, number) : number;
+			return type == String.class ? string(field, num.toString(), validate) : null;
 		}
-		return warnNull(field, "list element does not match " + elementType.getSimpleName());
+		if (List.class.isAssignableFrom(type)) {
+			if (!(value instanceof List<?> raw)) return null;
+			var shape = FieldAccess.elementShape(field);
+			if (shape == null) {
+				LOGGER.warn("Option '{}' uses a raw List; declare a generic element type", field.getName());
+				return null;
+			}
+			return toList(field, shape, raw);
+		}
+		if (value instanceof TomlTable config && !FieldAccess.isSimpleType(type) && isConfigObject(type)) return readObject(field, type, config);
+		if (value instanceof Boolean bool && (type == boolean.class || type == Boolean.class)) return bool;
+		if (value instanceof String string && (type == char.class || type == Character.class))
+			return string.length() == 1 ? string.charAt(0) : null;
+		if (value instanceof String string) return type == String.class ? string(field, string, validate) : null;
+		return type.isInstance(value) ? value : null;
+	}
+	private static @Nullable Object number(Number num, Class<?> type) {
+		if (type == int.class || type == Integer.class) return num.intValue();
+		if (type == long.class || type == Long.class) return num.longValue();
+		if (type == double.class || type == Double.class) return num.doubleValue();
+		if (type == float.class || type == Float.class) return num.floatValue();
+		if (type == byte.class || type == Byte.class) return num.byteValue();
+		if (type == short.class || type == Short.class) return num.shortValue();
+		return null;
+	}
+	private static Object correct(Field field, Class<?> type, Object value) {
+		if (type == int.class || type == Integer.class) return FieldValidators.correct(field, (Integer) value);
+		if (type == long.class || type == Long.class) return FieldValidators.correct(field, (Long) value);
+		if (type == double.class || type == Double.class) return FieldValidators.correct(field, (Double) value);
+		if (type == float.class || type == Float.class) return FieldValidators.correct(field, (Float) value);
+		return value;
+	}
+	private static @Nullable String string(Field field, String value, boolean validate) {
+		return validate ? FieldValidators.correct(field, value) : value;
 	}
 	/** 不是枚举类型时返回 {@code null}，由调用方按普通值继续处理。 */
 	@Nullable
@@ -306,73 +320,9 @@ public class ConfigSerializer<C> {
 	/** 含范围校正；类型不匹配或不受支持时返回 {@code false}，由调用方保留默认值。 */
 	private static boolean applyValue(Object category, Field field, Object value) throws IllegalAccessException {
 		field.setAccessible(true);
-		var type = field.getType();
-		if (type.isArray()) {
-			if (!(value instanceof List<?> raw)) return false;
-			var elementType = FieldAccess.elementShape(field);
-			if (elementType == null) return false;
-			var list = toList(field, elementType, raw);
-			if (list == null) return false;
-			field.set(category, FieldAccess.listToArray(type.getComponentType(), list));
-			return true;
-		}
-		if (type == Point.class) {
-			if (!(value instanceof TomlTable table)) return false;
-			var point = toPoint(table);
-			if (point == null) return false;
-			field.set(category, point);
-			return true;
-		}
-		if (value instanceof String name) {
-			var constant = enumValue(type, name);
-			if (constant != null) {
-				field.set(category, constant);
-				return true;
-			}
-		}
-		if (value instanceof Number num) {
-			if (type == int.class || type == Integer.class) field.setInt(category, FieldValidators.correct(field, num.intValue()));
-			else if (type == long.class || type == Long.class) field.setLong(category, FieldValidators.correct(field, num.longValue()));
-			else if (type == double.class || type == Double.class)
-				field.setDouble(category, FieldValidators.correct(field, num.doubleValue()));
-			else if (type == float.class || type == Float.class) field.setFloat(category, FieldValidators.correct(field,
-				num.floatValue()));
-			else if (type == byte.class || type == Byte.class) field.setByte(category, num.byteValue());
-			else if (type == short.class || type == Short.class) field.setShort(category, num.shortValue());
-			else return setString(category, field, num.toString());
-			return true;
-		}
-		if (List.class.isAssignableFrom(type)) {
-			if (!(value instanceof List<?> raw)) return false;
-			var elementType = FieldAccess.elementShape(field);
-			if (elementType == null) {
-				LOGGER.warn("Option '{}' uses a raw List; declare a generic element type", field.getName());
-				return false;
-			}
-			var list = toList(field, elementType, raw);
-			if (list == null) return false;
-			field.set(category, list);
-			return true;
-		}
-		if (value instanceof TomlTable config && !FieldAccess.isSimpleType(type) && isConfigObject(type)) {
-			var object = readObject(field, type, config);
-			if (object == null) return false;
-			field.set(category, object);
-			return true;
-		}
-		// 原始 boolean 的 isInstance 恒为 false，要单独处理
-		if (value instanceof Boolean bool && (type == boolean.class || type == Boolean.class)) {
-			field.set(category, bool);
-			return true;
-		}
-		if (value instanceof String string && (type == char.class || type == Character.class)) {
-			if (string.length() != 1) return false;
-			field.set(category, string.charAt(0));
-			return true;
-		}
-		if (value instanceof String string) return setString(category, field, string);
-		if (!type.isInstance(value)) return false;
-		field.set(category, value);
+		var converted = convert(field, field.getType(), value, true);
+		if (converted == null) return false;
+		field.set(category, converted);
 		return true;
 	}
 	public void setTargetPath(Path targetPath) {
