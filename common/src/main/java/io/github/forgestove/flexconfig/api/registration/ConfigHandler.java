@@ -1,5 +1,4 @@
 package io.github.forgestove.flexconfig.api.registration;
-import com.electronwill.nightconfig.core.CommentedConfig;
 import com.mojang.logging.LogUtils;
 import io.github.forgestove.flexconfig.api.ConfigType;
 import io.github.forgestove.flexconfig.api.FileKey;
@@ -11,6 +10,8 @@ import io.github.forgestove.flexconfig.foundation.ConfigSerializer;
 import io.github.forgestove.flexconfig.foundation.ConfigStore;
 import io.github.forgestove.flexconfig.foundation.ConfigWatchService;
 import io.github.forgestove.flexconfig.foundation.SerializationException;
+import io.github.forgestove.flexconfig.foundation.toml.TomlParser;
+import io.github.forgestove.flexconfig.foundation.toml.TomlTable;
 import io.github.forgestove.flexconfig.foundation.tree.RootConfigNode;
 import io.github.forgestove.flexconfig.foundation.ui.factory.EntryKeybind;
 import io.github.forgestove.flexconfig.foundation.ui.factory.Keybinds;
@@ -86,7 +87,7 @@ public class ConfigHandler<C, V> {
 	}
 	public void reloadAndCopy() {
 		if (resolvedPath == null) return;
-		CommentedConfig toml;
+		TomlTable toml;
 		try {
 			toml = serializer.read();
 		} catch (SerializationException e) {
@@ -100,7 +101,7 @@ public class ConfigHandler<C, V> {
 		if (toml != null) triggerKeybinds.putAll(ConfigSerializer.readKeybinds(toml));
 		ConfigWatchService.markCurrent(new FileKey(modId, fileName));
 	}
-	private C deserialize(CommentedConfig toml) {
+	private C deserialize(TomlTable toml) {
 		try {
 			return serializer.deserializeFrom(toml);
 		} catch (SerializationException e) {
@@ -108,10 +109,18 @@ public class ConfigHandler<C, V> {
 			return newInstance();
 		}
 	}
-	public void applySynced(CommentedConfig toml) {
-		var fresh = acceptLoaded(deserialize(toml));
+	public boolean applySynced(String toml) {
+		TomlTable parsed;
+		try {
+			parsed = TomlParser.parse(toml);
+		} catch (Exception e) {
+			LOGGER.error("Failed to parse synced configuration", e);
+			return false;
+		}
+		var fresh = acceptLoaded(deserialize(parsed));
 		configTree.copy(fresh, savedConfig);
 		configTree.copy(fresh, activeConfig);
+		return true;
 	}
 	public void unload() {
 		resolvedPath = null;

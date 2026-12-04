@@ -1,10 +1,8 @@
 package io.github.forgestove.flexconfig.foundation.server;
-import com.electronwill.nightconfig.core.CommentedConfig;
-import com.electronwill.nightconfig.core.UnmodifiableConfig;
-import com.electronwill.nightconfig.core.io.WritingMode;
-import com.electronwill.nightconfig.toml.TomlWriter;
 import com.mojang.logging.LogUtils;
 import io.github.forgestove.flexconfig.foundation.ConfigSerializer;
+import io.github.forgestove.flexconfig.foundation.toml.TomlTable;
+import io.github.forgestove.flexconfig.foundation.toml.TomlWriter;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.storage.LevelResource;
 import org.slf4j.Logger;
@@ -18,15 +16,15 @@ import java.util.Set;
 public class ServerConfigLockStore {
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private final Path lockFilePath;
-	private CommentedConfig locks = ConfigSerializer.inMemory();
+	private TomlTable locks = ConfigSerializer.inMemory();
 	public ServerConfigLockStore(MinecraftServer server, String modId) {
 		lockFilePath = server.getWorldPath(LevelResource.ROOT).resolve("serverconfig/flexconfig/" + modId + "_locks.toml");
 	}
-	private static void collectPaths(UnmodifiableConfig config, String prefix, Set<String> out) {
+	private static void collectPaths(TomlTable config, String prefix, Set<String> out) {
 		for (var entry : config.entrySet()) {
 			var path = prefix.isEmpty() ? entry.getKey() : prefix + "." + entry.getKey();
 			var value = entry.getValue();
-			if (value instanceof UnmodifiableConfig sub) collectPaths(sub, path, out);
+			if (value instanceof TomlTable sub) collectPaths(sub, path, out);
 			else out.add(path);
 		}
 	}
@@ -49,19 +47,19 @@ public class ServerConfigLockStore {
 		}
 	}
 	public void lockEntry(String configId, Object value) {
-		locks.set(splitPath(configId), value);
+		locks.setPath(splitPath(configId), value);
 		save();
 	}
 	public void save() {
 		try {
 			Files.createDirectories(lockFilePath.getParent());
-			new TomlWriter().write(locks, lockFilePath, WritingMode.REPLACE_ATOMIC);
+			new TomlWriter().write(locks, lockFilePath);
 		} catch (Exception e) {
 			LOGGER.error("Failed to save config locks to {}", lockFilePath, e);
 		}
 	}
 	public void unlockEntry(String configId) {
-		locks.remove(splitPath(configId));
+		locks.removePath(splitPath(configId));
 		save();
 	}
 	public Set<String> lockedPaths() {
@@ -69,7 +67,7 @@ public class ServerConfigLockStore {
 		collectPaths(locks, "", result);
 		return Collections.unmodifiableSet(result);
 	}
-	public CommentedConfig toConfig() {
+	public TomlTable toConfig() {
 		return locks;
 	}
 	public String toTomlString() {

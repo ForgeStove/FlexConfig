@@ -11,8 +11,6 @@ neoForge {
 	}
 }
 dependencies {
-	compileOnly("com.electronwill.night-config:core:${p("nightConfigVersion")}")
-	compileOnly("com.electronwill.night-config:toml:${p("nightConfigVersion")}")
 	compileOnly("maven.modrinth:justenoughcharacters:${p("jecharactersNeoForgeVersion")}")
 }
 configurations {

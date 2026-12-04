@@ -35,9 +35,6 @@ dependencies {
 	})
 	modImplementation("net.fabricmc:fabric-loader:${p("fabricLoaderVersion")}")
 	modImplementation("net.fabricmc.fabric-api:fabric-api:${p("fabricApiVersion")}+${p("mcVersion")}")
-	fun impleclude(string: String) { implementation(string)?.let { include(it) } }
-	impleclude("com.electronwill.night-config:core:${p("nightConfigVersion")}")
-	impleclude("com.electronwill.night-config:toml:${p("nightConfigVersion")}")
 	modImplementation("com.terraformersmc:modmenu:${p("modmenuVersion")}")
 	compileOnly("maven.modrinth:justenoughcharacters:${p("jecharactersFabricVersion")}")
 }

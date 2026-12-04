@@ -1,4 +1,5 @@
 package io.github.forgestove.flexconfig.foundation;
+import io.github.forgestove.flexconfig.foundation.toml.TomlTable;
 import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
 import org.jetbrains.annotations.Nullable;
 
@@ -60,7 +61,7 @@ public class LockValueCodec {
 		var parts = raw.split(",");
 		if (parts.length != 2) return null;
 		try {
-			var point = ConfigSerializer.inMemory();
+			var point = TomlTable.create();
 			point.set("x", Integer.parseInt(parts[0].trim()));
 			point.set("y", Integer.parseInt(parts[1].trim()));
 			return point;

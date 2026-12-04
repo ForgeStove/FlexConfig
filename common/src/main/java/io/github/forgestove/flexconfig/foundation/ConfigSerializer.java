@@ -1,23 +1,20 @@
 package io.github.forgestove.flexconfig.foundation;
-import com.electronwill.nightconfig.core.CommentedConfig;
-import com.electronwill.nightconfig.core.InMemoryCommentedFormat;
-import com.electronwill.nightconfig.core.UnmodifiableConfig;
-import com.electronwill.nightconfig.core.io.ParsingMode;
-import com.electronwill.nightconfig.core.io.WritingMode;
-import com.electronwill.nightconfig.toml.TomlParser;
-import com.electronwill.nightconfig.toml.TomlWriter;
 import com.mojang.logging.LogUtils;
 import io.github.forgestove.flexconfig.api.ConfigTranslationKeys;
 import io.github.forgestove.flexconfig.api.annotation.Category;
 import io.github.forgestove.flexconfig.api.annotation.ColorValue;
 import io.github.forgestove.flexconfig.api.registration.ConfigHandler;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
+import io.github.forgestove.flexconfig.foundation.toml.TomlParser;
+import io.github.forgestove.flexconfig.foundation.toml.TomlTable;
+import io.github.forgestove.flexconfig.foundation.toml.TomlWriter;
 import io.github.forgestove.flexconfig.platform.FlexConfigServices;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.awt.Point;
 import java.lang.reflect.Field;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -80,7 +77,7 @@ public class ConfigSerializer<C> {
 		return result;
 	}
 	/** 普通对象写成子表；{@code @Category} 字段同样递归成子表。 */
-	private static CommentedConfig objectConfig(Object value) {
+	private static TomlTable objectConfig(Object value) {
 		var config = inMemory();
 		for (var subField : FieldAccess.collectOrderedFields(value.getClass())) {
 			var subValue = toTomlElement(subField, FieldAccess.getFieldValue(subField, value));
@@ -122,11 +119,16 @@ public class ConfigSerializer<C> {
 		return value;
 	}
 	/** 点写成子表 {@code {x, y}}，读侧按同样的子表结构取值。 */
-	private static CommentedConfig pointConfig(Point point) {
+	private static TomlTable pointConfig(Point point) {
 		var config = inMemory();
 		config.set("x", point.x);
 		config.set("y", point.y);
 		return config;
+	}
+	private static @Nullable Point toPoint(TomlTable table) {
+		var x = table.getNumber("x");
+		var y = table.getNumber("y");
+		return x == null || y == null ? null : new Point(x.intValue(), y.intValue());
 	}
 	@Nullable
 	private static Object warnNull(Field field, String reason) {
@@ -175,13 +177,14 @@ public class ConfigSerializer<C> {
 			if (constant != null) return constant;
 		}
 		switch (element) {
-			case CommentedConfig pointConfig when elementType == Point.class -> {
-				return new Point(pointConfig.getInt("x"), pointConfig.getInt("y"));
+			case TomlTable pointConfig when elementType == Point.class -> {
+				var point = toPoint(pointConfig);
+				return point == null ? warnNull(field, "point is missing coordinates") : point;
 			}
 			case String string when elementType == Character.class || elementType == char.class -> {
 				return string.length() == 1 ? string.charAt(0) : warnNull(field, "character element is not a single character");
 			}
-			case CommentedConfig config when !FieldAccess.isSimpleType(elementType) && isConfigObject(elementType) -> {
+			case TomlTable config when !FieldAccess.isSimpleType(elementType) && isConfigObject(elementType) -> {
 				return readObject(field, elementType, config);
 			}
 			case Number num -> {
@@ -209,7 +212,7 @@ public class ConfigSerializer<C> {
 	}
 	/** 列表元素是普通对象时按字段名反序列化。 */
 	@Nullable
-	private static Object readObject(Field field, Class<?> type, CommentedConfig config) {
+	private static Object readObject(Field field, Class<?> type, TomlTable config) {
 		var instance = FieldAccess.newInstance(type);
 		if (instance == null) return warnNull(field, "cannot instantiate nested object type " + type.getSimpleName());
 		for (var subField : FieldAccess.collectOrderedFields(type)) {
@@ -229,39 +232,37 @@ public class ConfigSerializer<C> {
 		return instance;
 	}
 	/** 快捷键段：键是配置路径（含点号），必须按字面键写入，否则点号会被解析成层级。 */
-	private static void writeKeybinds(CommentedConfig toml, Map<String, String> keybinds) {
+	private static void writeKeybinds(TomlTable toml, Map<String, String> keybinds) {
 		if (keybinds.isEmpty()) return;
-		var section = toml.createSubConfig();
-		keybinds.forEach((path, value) -> section.set(List.of(path), value));
+		var section = inMemory();
+		keybinds.forEach(section::set);
 		toml.set(KEYBINDS_SECTION, section);
 	}
 	/** 读取快捷键段；兼容旧的、点号被解析成层级的写法。 */
-	public static Map<String, String> readKeybinds(@Nullable CommentedConfig toml) {
+	public static Map<String, String> readKeybinds(@Nullable TomlTable toml) {
 		var result = new LinkedHashMap<String, String>();
 		Object raw = toml == null ? null : toml.get(KEYBINDS_SECTION);
-		if (raw instanceof UnmodifiableConfig section) flatten(section, "", result);
+		if (raw instanceof TomlTable section) flatten(section, "", result);
 		return result;
 	}
-	private static void flatten(UnmodifiableConfig config, String prefix, Map<String, String> out) {
+	private static void flatten(TomlTable config, String prefix, Map<String, String> out) {
 		for (var entry : config.entrySet()) {
 			var path = prefix.isEmpty() ? entry.getKey() : prefix + "." + entry.getKey();
 			var value = entry.getValue();
-			if (value instanceof UnmodifiableConfig sub) flatten(sub, path, out);
+			if (value instanceof TomlTable sub) flatten(sub, path, out);
 			else if (value instanceof String string) out.put(path, string);
 		}
 	}
-	public static @Nullable CommentedConfig read(Path path) throws SerializationException {
+	public static @Nullable TomlTable read(Path path) throws SerializationException {
 		if (!Files.exists(path)) return null;
-		try (var reader = Files.newBufferedReader(path)) {
-			var toml = inMemory();
-			new TomlParser().parse(reader, toml, ParsingMode.REPLACE);
-			return toml;
+		try {
+			return TomlParser.parse(Files.readString(path, StandardCharsets.UTF_8));
 		} catch (Exception e) {
 			throw new SerializationException(e);
 		}
 	}
-	public static CommentedConfig inMemory() {
-		return CommentedConfig.of(LinkedHashMap::new, InMemoryCommentedFormat.defaultInstance());
+	public static TomlTable inMemory() {
+		return TomlTable.create();
 	}
 	/** 含范围校正；类型不匹配或不受支持时返回 {@code false}，由调用方保留默认值。 */
 	private static boolean applyValue(Object category, Field field, Object value) throws IllegalAccessException {
@@ -277,8 +278,10 @@ public class ConfigSerializer<C> {
 			return true;
 		}
 		if (type == Point.class) {
-			if (!(value instanceof CommentedConfig cc)) return false;
-			field.set(category, new Point(cc.getInt("x"), cc.getInt("y")));
+			if (!(value instanceof TomlTable table)) return false;
+			var point = toPoint(table);
+			if (point == null) return false;
+			field.set(category, point);
 			return true;
 		}
 		if (value instanceof String name) {
@@ -312,7 +315,7 @@ public class ConfigSerializer<C> {
 			field.set(category, list);
 			return true;
 		}
-		if (value instanceof CommentedConfig config && !FieldAccess.isSimpleType(type) && isConfigObject(type)) {
+		if (value instanceof TomlTable config && !FieldAccess.isSimpleType(type) && isConfigObject(type)) {
 			var object = readObject(field, type, config);
 			if (object == null) return false;
 			field.set(category, object);
@@ -343,7 +346,7 @@ public class ConfigSerializer<C> {
 			writeKeybinds(toml, keybinds);
 			var target = targetPath();
 			Files.createDirectories(target.getParent());
-			new TomlWriter().write(toml, target, WritingMode.REPLACE_ATOMIC);
+			new TomlWriter().write(toml, target);
 		} catch (Exception e) {
 			throw new SerializationException(e);
 		}
@@ -357,14 +360,14 @@ public class ConfigSerializer<C> {
 		}
 	}
 	/** 文件不存在时返回 {@code null}。 */
-	public @Nullable CommentedConfig read() throws SerializationException {
+	public @Nullable TomlTable read() throws SerializationException {
 		return read(targetPath());
 	}
 	private Path targetPath() {
 		if (targetPath == null) throw new IllegalStateException("Config target path has not been resolved yet");
 		return targetPath;
 	}
-	private CommentedConfig toConfig(C config) throws SerializationException {
+	private TomlTable toConfig(C config) throws SerializationException {
 		var toml = inMemory();
 		try {
 			for (var categoryField : getCategoryFields()) {
@@ -376,8 +379,8 @@ public class ConfigSerializer<C> {
 			throw new SerializationException(e);
 		}
 	}
-	/** 从已解析的 {@link CommentedConfig} 反序列化，不经文件读取。 */
-	public C deserializeFrom(CommentedConfig config) throws SerializationException {
+	/** 从已解析的 {@link TomlTable} 反序列化，不经文件读取。 */
+	public C deserializeFrom(TomlTable config) throws SerializationException {
 		try {
 			var instance = newInstance();
 			var fallbackValues = buildFlatValueMap(config);
@@ -403,11 +406,11 @@ public class ConfigSerializer<C> {
 			throw new SerializationException(e);
 		}
 	}
-	private void writeCategory(CommentedConfig parent, Object category, String path) throws IllegalAccessException {
+	private void writeCategory(TomlTable parent, Object category, String path) throws IllegalAccessException {
 		var name = path.substring(path.lastIndexOf('.') + 1);
 		var comment = translate("category." + path);
-		if (comment != null) parent.setComment(List.of(name), " " + comment.trim());
-		var section = parent.createSubConfig();
+		if (comment != null) parent.setComment(name, " " + comment.trim());
+		var section = inMemory();
 		parent.set(name, section);
 		for (var field : FieldAccess.collectOrderedFields(category.getClass())) {
 			field.setAccessible(true);
@@ -420,7 +423,7 @@ public class ConfigSerializer<C> {
 			var value = toTomlValue(field, field.get(category));
 			if (value == null) continue;
 			var fieldComment = buildFieldComment(path, fieldName);
-			if (!fieldComment.isEmpty()) section.setComment(List.of(fieldName), fieldComment);
+			if (!fieldComment.isEmpty()) section.setComment(fieldName, fieldComment);
 			section.set(fieldName, value);
 		}
 	}
@@ -443,22 +446,22 @@ public class ConfigSerializer<C> {
 		return Translation.getString(key);
 	}
 	/** 字段名到值的平铺映射：字段被移到别的分类路径后，仍可按名称找回旧值。 */
-	private Map<String, Object> buildFlatValueMap(CommentedConfig config) {
+	private Map<String, Object> buildFlatValueMap(TomlTable config) {
 		var map = new HashMap<String, Object>();
 		buildFlatValueMapRecursive(config, map);
 		return map;
 	}
-	private void buildFlatValueMapRecursive(CommentedConfig config, Map<String, Object> map) {
+	private void buildFlatValueMapRecursive(TomlTable config, Map<String, Object> map) {
 		for (var entry : config.entrySet()) {
 			var key = entry.getKey();
 			var value = entry.getValue();
-			if (value instanceof CommentedConfig sub) buildFlatValueMapRecursive(sub, map);
+			if (value instanceof TomlTable sub) buildFlatValueMapRecursive(sub, map);
 			else map.putIfAbsent(key, value);
 		}
 	}
-	private void readCategory(CommentedConfig config, String categoryName, Object category, Map<String, Object> fallbackValues) throws
+	private void readCategory(TomlTable config, String categoryName, Object category, Map<String, Object> fallbackValues) throws
 		IllegalAccessException {
-		CommentedConfig subConfig = config.get(categoryName) instanceof CommentedConfig cc ? cc : null;
+		TomlTable subConfig = config.getTable(categoryName);
 		for (var field : FieldAccess.collectOrderedFields(category.getClass())) {
 			field.setAccessible(true);
 			if (field.isAnnotationPresent(Category.class)) {
