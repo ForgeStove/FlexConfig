@@ -84,7 +84,7 @@ public abstract class ValueRow extends ConfigRow {
 	}
 	public boolean canReset() {
 		return !state.readOnly && (
-			this instanceof TriggerKeybindAware aware && aware.hasTriggerKeybind() || !node.isDefaultValue(ctx.config())
+			this instanceof TriggerKeybindAware aware && aware.hasTriggerKeybind() || !state.defaultValue
 		);
 	}
 	public UiText resetLabel() {
@@ -143,8 +143,7 @@ public abstract class ValueRow extends ConfigRow {
 			var hint = Translation.tooltipDefault(defaultValue).copy().withStyle(UiStyle.GRAY);
 			out = out.append("\n").append(hint);
 			hasBody = true;
-			if (!node.isDefaultValue(ctx.config()))
-				out = out.append("\n").append(Translation.TOOLTIP_CHANGED.copy().withStyle(UiStyle.GRAY));
+			if (!state.defaultValue) out = out.append("\n").append(Translation.TOOLTIP_CHANGED.copy().withStyle(UiStyle.GRAY));
 		}
 		if (state.validationError != null) {
 			out = out.append("\n").append(state.validationError.copy().withStyle(UiStyle.RED));
@@ -332,6 +331,6 @@ public abstract class ValueRow extends ConfigRow {
 	}
 	@Override
 	public boolean isDefaultValue() {
-		return node.isDefaultValue(ctx.config());
+		return state.defaultValue;
 	}
 }

@@ -6,9 +6,10 @@ import io.github.forgestove.flexconfig.foundation.ui.row.ValueRow;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 public class SearchIndex {
 	public static List<ConfigRow> search(RowContext ctx, ConfigUiModel model, String query, boolean changedOnly) {
-		var needle = query.trim().toLowerCase();
+		var needle = query.trim().toLowerCase(Locale.ROOT);
 		var out = new ArrayList<ConfigRow>();
 		if (needle.isEmpty() && !changedOnly) return out;
 		for (var tab : model.tabs()) {
@@ -16,13 +17,7 @@ public class SearchIndex {
 			for (var row : tab.rows) {
 				if (!(row instanceof ValueRow valueRow)) continue;
 				if (changedOnly && valueRow.isDefaultValue()) continue;
-				var node = valueRow.node();
-				var title = node.getTitle().getString();
-				var path = node.getPath();
-				var tooltip = node.getTooltip() == null ? "" : node.getTooltip().getString();
-				if (SearchMatcher.contains(title.toLowerCase(), needle)
-					|| SearchMatcher.contains(path.toLowerCase(), needle)
-					|| SearchMatcher.contains(tooltip.toLowerCase(), needle)) {
+				if (needle.isEmpty() || containsQuery(valueRow, needle)) {
 					valueRow.setHighlight(needle);
 					matches.add(valueRow);
 				}
@@ -32,6 +27,13 @@ public class SearchIndex {
 			out.addAll(matches);
 		}
 		return out;
+	}
+	private static boolean containsQuery(ValueRow valueRow, String needle) {
+		var node = valueRow.node();
+		if (SearchMatcher.contains(node.getTitle().getString().toLowerCase(Locale.ROOT), needle)) return true;
+		if (SearchMatcher.contains(node.getPath().toLowerCase(Locale.ROOT), needle)) return true;
+		var tooltip = node.getTooltip();
+		return tooltip != null && SearchMatcher.contains(tooltip.getString().toLowerCase(Locale.ROOT), needle);
 	}
 	public static void clearHighlights(ConfigUiModel model) {
 		for (var tab : model.tabs()) for (var row : tab.rows) if (row instanceof ValueRow valueRow) valueRow.setHighlight("");
