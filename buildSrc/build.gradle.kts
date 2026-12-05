@@ -2,6 +2,7 @@ plugins {
 	idea
 	`kotlin-dsl`
 }
+idea.module.excludeDirs.add(file(".kotlin"))
 repositories {
 	gradlePluginPortal()
 }

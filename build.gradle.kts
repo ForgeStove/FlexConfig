@@ -1,3 +1,5 @@
+plugins { idea }
+idea.module.excludeDirs.add(file(".idea"))
 allprojects {
 	group = p("modGroupId")
 }
