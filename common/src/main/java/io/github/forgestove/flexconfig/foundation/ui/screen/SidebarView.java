@@ -6,8 +6,10 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiAnim;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiMotion;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiPainter;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiSound;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiTween;
 import io.github.forgestove.flexconfig.foundation.ui.model.ConfigUiModel;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiScrollPane;
 
@@ -15,11 +17,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntConsumer;
 public class SidebarView extends UiScrollPane {
-	private static final int ICON_SIZE = 12, ICON_GAP = 4, LABEL_INSET = 6;
+	private static final int ICON_SIZE = 12, ICON_GAP = 4, LABEL_INSET = 6, SWEEP_REACH = 3;
 	private final ConfigUiModel model;
 	private final IntConsumer onSelect;
 	private final List<UiAnim> hovers = new ArrayList<>();
-	private int pressedIndex = -1;
+	private final UiTween sweep = new UiTween(1);
+	private int pressedIndex = -1, sweepIndex = -1, lastActive;
+	private boolean activeKnown;
 	public SidebarView(ConfigUiModel model, IntConsumer onSelect) {
 		this.model = model;
 		this.onSelect = onSelect;
@@ -34,10 +38,45 @@ public class SidebarView extends UiScrollPane {
 		var width = bounds().width() - (shown() ? UiTheme.SCROLLBAR_WIDTH + 2 : 0);
 		return new UiBounds(bounds().x(), bounds().y() + index * UiTheme.TAB_PITCH - (int) Math.round(scroll()), width, UiTheme.TAB_PITCH);
 	}
+	/** 一段定长扫光从左上角同时向右和向下移动，绕图标边框在右下角会合。 */
+	private static void paintIconSweep(UiPainter painter, UiBounds box, float progress) {
+		var runX = box.width() - 1;
+		var runY = box.height() - 1;
+		if (runX < 0 || runY < 0) return;
+		var total = runX + runY;
+		if (total == 0) {
+			painter.rect(box, UiTheme.TEXT);
+			return;
+		}
+		var center = Math.round(progress * total);
+		for (var step = center - SWEEP_REACH; step <= center + SWEEP_REACH; step++) {
+			if (step < 0 || step > total) continue;
+			if (step <= runX) painter.rect(box.x() + step, box.y(), 1, 1, UiTheme.TEXT);
+			else painter.rect(box.right() - 1, box.y() + step - runX, 1, 1, UiTheme.TEXT);
+			if (step <= runY) painter.rect(box.x(), box.y() + step, 1, 1, UiTheme.TEXT);
+			else painter.rect(box.x() + step - runY, box.bottom() - 1, 1, 1, UiTheme.TEXT);
+		}
+	}
+	/** 首帧只记录当前选中项，之后选中项变化时才启动扫光。 */
+	private void trackSelection(int tabCount) {
+		var active = model.activeIndex();
+		if (!activeKnown) {
+			activeKnown = true;
+			lastActive = active;
+			return;
+		}
+		if (active == lastActive) return;
+		lastActive = active;
+		if (active < 0 || active >= tabCount || UiMotion.reducedMotion()) return;
+		sweepIndex = active;
+		sweep.start(0F, 1F, UiMotion.ICON_SWEEP);
+	}
 	@Override
 	protected void renderContent(UiContext ui) {
 		var tabs = model.tabs();
 		while (hovers.size() < tabs.size()) hovers.add(new UiAnim(0, UiMotion.HOVER_IN));
+		trackSelection(tabs.size());
+		if (sweepIndex >= 0) sweep.update(ui.delta);
 		for (var i = 0; i < tabs.size(); i++) {
 			var tab = tabs.get(i);
 			var item = tabBounds(i);
@@ -56,10 +95,11 @@ public class SidebarView extends UiScrollPane {
 				ui.painter.rect(item.x(), item.bottom() - 1, item.width(), 1, UiTheme.mulAlpha(UiTheme.BORDER, amount));
 			}
 			var icon = FlexGuiTextures.of(tab.node.getIcon());
-			if (icon != null) ui.painter.sprite(
-				icon.id,
-				new UiBounds(item.x() + LABEL_INSET, item.y() + (item.height() - ICON_SIZE) / 2, ICON_SIZE, ICON_SIZE)
-			);
+			if (icon != null) {
+				var iconBounds = new UiBounds(item.x() + LABEL_INSET, item.y() + (item.height() - ICON_SIZE) / 2, ICON_SIZE, ICON_SIZE);
+				ui.painter.sprite(icon.id, iconBounds);
+				if (sweepIndex == i) paintIconSweep(ui.painter, iconBounds, sweep.value());
+			}
 			var textInset = icon == null ? 10 : LABEL_INSET + ICON_SIZE + ICON_GAP;
 			var label = ui.painter.trim(tab.title.getString(), item.width() - textInset - 16);
 			ui.painter.text(
@@ -72,6 +112,7 @@ public class SidebarView extends UiScrollPane {
 			if (tab.hasError()) ui.painter.rect(item.right() - 9, dotY, 2, 2, UiTheme.DANGER);
 			else if (tab.isChanged()) ui.painter.rect(item.right() - 9, dotY, 2, 2, ui.accent().bright());
 		}
+		if (sweepIndex >= 0 && (sweep.done() || sweepIndex >= tabs.size())) sweepIndex = -1;
 	}
 	@Override
 	public void render(UiContext ui) {
