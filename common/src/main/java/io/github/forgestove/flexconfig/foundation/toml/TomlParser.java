@@ -68,6 +68,7 @@ public class TomlParser {
 			list = new ArrayList<>();
 			parent.set(key, list);
 		} else if (existing instanceof List<?> raw) {
+			for (var element : raw) if (!(element instanceof TomlTable)) throw error("'" + key + "' is not an array table");
 			@SuppressWarnings("unchecked") var unchecked = (List<Object>) raw;
 			list = unchecked;
 		} else throw error("'" + key + "' is not an array table");
@@ -379,7 +380,7 @@ public class TomlParser {
 	}
 	private String readScalarToken() {
 		var start = position;
-		while (!atEnd() && !isValueTerminator(peek())) {
+		while (!atEnd() && (peek() == ' ' || !isValueTerminator(peek()))) {
 			if (peek() == ' ') {
 				var soFar = text.substring(start, position);
 				if (DATE.matcher(soFar).matches() && startsWithTimeAfterSpace()) {

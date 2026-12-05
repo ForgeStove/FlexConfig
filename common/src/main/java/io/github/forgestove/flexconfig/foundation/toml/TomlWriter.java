@@ -105,7 +105,7 @@ public class TomlWriter {
 	private String formatValue(Object value) {
 		if (value == null) throw new IllegalArgumentException("null value");
 		if (value instanceof Boolean bool) return bool.toString();
-		if (value instanceof Integer || value instanceof Long) return value.toString();
+		if (value instanceof Byte || value instanceof Short || value instanceof Integer || value instanceof Long) return value.toString();
 		if (value instanceof Double number) return formatDouble(number);
 		if (value instanceof Float number) return formatFloat(number);
 		if (value instanceof String text) return quote(text);
@@ -150,7 +150,7 @@ public class TomlWriter {
 		}
 		return builder.append(" }").toString();
 	}
-	private String quote(String text) {
+	public static String quote(String text) {
 		var builder = new StringBuilder(text.length() + 2);
 		builder.append('"');
 		for (var index = 0; index < text.length(); index++) {
