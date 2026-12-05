@@ -528,7 +528,9 @@ public class ConfigShell implements UiView, RowContext {
 		model.refreshAll();
 		if (doneButton == null) return;
 		search.markDirty();
-		doneButton.tooltip(doneBlockedReason());
+		var blockedReason = doneBlockedReason();
+		doneButton.tooltip(blockedReason);
+		doneButton.setEnabled(blockedReason == null || !session.editable() || isActiveValue());
 		var changed = model.changedCount();
 		header.setUndo(changed, session.editable());
 		header.setChanged(model.defaultChangedCount(), search.changedOnly());

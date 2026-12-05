@@ -27,7 +27,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 public class ConfigHandler<C, V> {
@@ -45,9 +44,6 @@ public class ConfigHandler<C, V> {
 	private final MenuOptions menuOptions;
 	private final Accent accent;
 	private final Map<String, String> triggerKeybinds = new LinkedHashMap<>();
-	private final List<ConfigSaveListener<C>> saveListeners = new ArrayList<>();
-	private final List<ConfigLoadListener<C>> loadListeners = new ArrayList<>();
-	private final List<ConfigValidator<C>> validators = new ArrayList<>();
 	@Nullable private Path resolvedPath;
 	private ConfigHandler(Builder<C, V> builder) {
 		configClass = builder.configClass;
@@ -97,7 +93,7 @@ public class ConfigHandler<C, V> {
 			LOGGER.error("Failed to read configuration, keeping current values", e);
 			return;
 		}
-		var fresh = acceptLoaded(toml == null ? newInstance() : deserialize(toml));
+		var fresh = toml == null ? newInstance() : deserialize(toml);
 		configTree.copy(fresh, savedConfig);
 		// 初始加载没有运行中的旧值可保护，延迟生效的字段直接落到活动配置
 		if (live) configTree.syncPending(savedConfig, activeConfig);
@@ -122,7 +118,7 @@ public class ConfigHandler<C, V> {
 			LOGGER.error("Failed to parse synced configuration", e);
 			return false;
 		}
-		var fresh = acceptLoaded(deserialize(parsed));
+		var fresh = deserialize(parsed);
 		configTree.copy(fresh, savedConfig);
 		configTree.copy(fresh, activeConfig);
 		configTree.syncPending(savedConfig, activeConfig);
@@ -182,16 +178,6 @@ public class ConfigHandler<C, V> {
 		return (ConfigHandler<Object, Object>) this;
 	}
 	public boolean save(C config) {
-		var message = validateConfig(config);
-		if (message != null) {
-			LOGGER.warn("Configuration '{}' failed validation: {}", fileName, message);
-			return false;
-		}
-		for (var listener : saveListeners)
-			if (!listener.onSave(config)) {
-				LOGGER.warn("Configuration '{}' save canceled by listener", fileName);
-				return false;
-			}
 		configTree.copy(config, savedConfig);
 		configTree.flushPending(savedConfig);
 		configTree.copyForRuntime(config, activeConfig);
@@ -203,35 +189,6 @@ public class ConfigHandler<C, V> {
 		}
 		ConfigWatchService.markCurrent(new FileKey(modId, fileName));
 		return true;
-	}
-	public void registerSaveListener(ConfigSaveListener<C> listener) {
-		saveListeners.add(listener);
-	}
-	public void registerLoadListener(ConfigLoadListener<C> listener) {
-		loadListeners.add(listener);
-	}
-	public void registerValidator(ConfigValidator<C> validator) {
-		validators.add(validator);
-	}
-	private @Nullable String validateConfig(C config) {
-		for (var validator : validators) {
-			var message = validator.validate(config);
-			if (message != null) return message;
-		}
-		return null;
-	}
-	private C acceptLoaded(C fresh) {
-		for (var listener : loadListeners)
-			if (!listener.onLoad(fresh)) {
-				LOGGER.warn("Configuration '{}' load rejected by listener, using defaults", fileName);
-				return newInstance();
-			}
-		var message = validateConfig(fresh);
-		if (message != null) {
-			LOGGER.warn("Configuration '{}' failed validation: {}, using defaults", fileName, message);
-			return newInstance();
-		}
-		return fresh;
 	}
 	/** 退出世界或服务端停止时调用，让 WORLD 型延迟生效的改动写入活动配置。 */
 	public void applyWorldRestart() {
