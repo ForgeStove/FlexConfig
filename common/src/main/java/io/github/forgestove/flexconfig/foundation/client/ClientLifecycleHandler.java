@@ -28,7 +28,6 @@ public class ClientLifecycleHandler {
 		if (!language.equals(scannedLanguage)) {
 			scannedLanguage = language;
 			TranslationChecker.reset();
-			TranslationChecker.checkExternalSources();
 		}
 		TranslationChecker.checkRecorded();
 	}
