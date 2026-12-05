@@ -14,7 +14,9 @@
 		"modmenu": ["io.github.forgestove.flexconfig.client.FlexConfigModMenu"]
 	},
 	"depends": {
-		"fabricloader": "*", "fabric-api": "*", "minecraft": "~${mcVersion}"
+		"fabricloader": "*",
+		"fabric-api": "*",
+		"minecraft": "~${mcVersion}"
 	},
 	"suggests": {
 		"modmenu": "*"
