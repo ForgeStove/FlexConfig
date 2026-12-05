@@ -25,20 +25,6 @@ fun Project.configure(loader: String) {
 	extensions.getByType(SourceSetContainer::class.java).named("main") {
 		resources.srcDir(generateMetadata)
 	}
-	repositories.apply {
-		mavenLocal()
-		mavenCentral()
-	}
-	println(buildString {
-		append("Java: ")
-		append(System.getProperty("java.version"))
-		append(", JVM: ")
-		append(System.getProperty("java.vm.version"))
-		append(" (")
-		append(System.getProperty("java.vendor"))
-		append("), Arch: ")
-		append(System.getProperty("os.arch"))
-	})
 	extensions.getByType(ModPublishExtension::class.java).apply {
 		val publishJar = tasks.named(if(loader == "fabric") "remapJar" else "jar", AbstractArchiveTask::class.java)
 		file.set(publishJar.flatMap { it.archiveFile })
@@ -54,6 +40,16 @@ fun Project.configure(loader: String) {
 			accessToken.set(providers.environmentVariable("GITHUB_TOKEN"))
 		}
 	}
+	println(buildString {
+		append("Java: ")
+		append(System.getProperty("java.version"))
+		append(", JVM: ")
+		append(System.getProperty("java.vm.version"))
+		append(" (")
+		append(System.getProperty("java.vendor"))
+		append("), Arch: ")
+		append(System.getProperty("os.arch"))
+	})
 }
 
-fun Project.p(key: String) = property(key).toString()
+fun Project.p(key: String) = extra[key].toString()
