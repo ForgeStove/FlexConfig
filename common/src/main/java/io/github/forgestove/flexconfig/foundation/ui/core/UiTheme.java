@@ -1,17 +1,6 @@
 package io.github.forgestove.flexconfig.foundation.ui.core;
 import net.minecraft.util.Mth;
 public class UiTheme {
-	public static int fadeToward(int argb, int surface, float amount) {
-		var t = Mth.clamp(amount, 0F, 1F);
-		var r = Math.round((surface >> 16 & 0xFF) + ((argb >> 16 & 0xFF) - (surface >> 16 & 0xFF)) * t);
-		var g = Math.round((surface >> 8 & 0xFF) + ((argb >> 8 & 0xFF) - (surface >> 8 & 0xFF)) * t);
-		var b = Math.round((surface & 0xFF) + ((argb & 0xFF) - (surface & 0xFF)) * t);
-		return argb & 0xFF000000 | r << 16 | g << 8 | b;
-	}
-	public static int mulAlpha(int argb, float factor) {
-		var a = Math.round((argb >>> 24 & 0xFF) * Mth.clamp(factor, 0F, 1F));
-		return a << 24 | argb & 0xFFFFFF;
-	}
 	public static final int BACKDROP_TOP = 0x8C000000;
 	public static final int SHADOW = 0x59000000;
 	public static final int WINDOW_EDGE = 0xFF1E1E1F;
@@ -67,4 +56,15 @@ public class UiTheme {
 	public static final int PAGE_HEADER = 24;
 	public static final int LEFT_MIN = 120;
 	public static final int LEFT_MAX = 176;
+	public static int fadeToward(int argb, int surface, float amount) {
+		var t = Mth.clamp(amount, 0F, 1F);
+		var r = Math.round((surface >> 16 & 0xFF) + ((argb >> 16 & 0xFF) - (surface >> 16 & 0xFF)) * t);
+		var g = Math.round((surface >> 8 & 0xFF) + ((argb >> 8 & 0xFF) - (surface >> 8 & 0xFF)) * t);
+		var b = Math.round((surface & 0xFF) + ((argb & 0xFF) - (surface & 0xFF)) * t);
+		return argb & 0xFF000000 | r << 16 | g << 8 | b;
+	}
+	public static int mulAlpha(int argb, float factor) {
+		var a = Math.round((argb >>> 24 & 0xFF) * Mth.clamp(factor, 0F, 1F));
+		return a << 24 | argb & 0xFFFFFF;
+	}
 }

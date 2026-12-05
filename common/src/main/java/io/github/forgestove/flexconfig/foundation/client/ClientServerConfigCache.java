@@ -2,12 +2,14 @@ package io.github.forgestove.flexconfig.foundation.client;
 import com.electronwill.nightconfig.core.CommentedConfig;
 import com.electronwill.nightconfig.toml.TomlParser;
 import com.mojang.logging.LogUtils;
-import io.github.forgestove.flexconfig.api.*;
+import io.github.forgestove.flexconfig.api.ConfigType;
+import io.github.forgestove.flexconfig.api.FileKey;
 import io.github.forgestove.flexconfig.foundation.ConfigStore;
 import org.slf4j.Logger;
 
 import java.io.StringReader;
-import java.util.*;
+import java.util.HashMap;
+import java.util.Map;
 public class ClientServerConfigCache {
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private static final Map<FileKey, CommentedConfig> SYNCED = new HashMap<>();

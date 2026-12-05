@@ -1,15 +1,26 @@
 package io.github.forgestove.flexconfig.foundation;
-import io.github.forgestove.flexconfig.api.*;
+import io.github.forgestove.flexconfig.api.ConfigType;
+import io.github.forgestove.flexconfig.api.FileKey;
 import io.github.forgestove.flexconfig.api.annotation.Config;
 import io.github.forgestove.flexconfig.api.client.FlexConfigScreenFactory;
 import io.github.forgestove.flexconfig.api.registration.ConfigHandler;
-import io.github.forgestove.flexconfig.foundation.tree.*;
-import io.github.forgestove.flexconfig.platform.*;
+import io.github.forgestove.flexconfig.foundation.tree.RootConfigNode;
+import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
+import io.github.forgestove.flexconfig.platform.FlexConfigClientServices;
+import io.github.forgestove.flexconfig.platform.FlexConfigServices;
 import net.minecraft.server.MinecraftServer;
 import org.jetbrains.annotations.ApiStatus.Internal;
-import org.jetbrains.annotations.*;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 public class ConfigStore {
 	private static final Object LOCK = new Object();
 	private static final List<ConfigType> PRIMARY_ORDER = List.of(ConfigType.CLIENT, ConfigType.COMMON, ConfigType.SERVER);

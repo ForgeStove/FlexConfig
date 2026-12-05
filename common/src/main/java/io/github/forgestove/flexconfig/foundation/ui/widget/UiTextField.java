@@ -1,14 +1,22 @@
 package io.github.forgestove.flexconfig.foundation.ui.widget;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.forgestove.flexconfig.foundation.client.ClientUtil;
-import io.github.forgestove.flexconfig.foundation.ui.core.*;
+import io.github.forgestove.flexconfig.foundation.ui.core.FlexGuiTextures;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiInputs;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiTexts;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import net.minecraft.Util;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
-import java.util.*;
-import java.util.function.*;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 public class UiTextField extends UiControl {
 	private static final int PAD = 3;
 	private final Deque<String> history = new ArrayDeque<>();
@@ -131,20 +139,6 @@ public class UiTextField extends UiControl {
 		return true;
 	}
 	@Override
-	public boolean mouseDragged(UiContext ctx, double mouseX, double mouseY, int button, double dragX, double dragY) {
-		if (!dragging || button != 0) return false;
-		cursor = indexAt(mouseX);
-		caretShownAt = Util.getMillis();
-		clampScroll();
-		return true;
-	}
-	@Override
-	public boolean mouseReleased(UiContext ctx, double mouseX, double mouseY, int button) {
-		if (!dragging) return false;
-		dragging = false;
-		return true;
-	}
-	@Override
 	public boolean keyPressed(UiContext ctx, int keyCode, int scanCode, int modifiers) {
 		if (!isFocused(ctx)) return false;
 		var control = UiInputs.controlDown();
@@ -192,6 +186,20 @@ public class UiTextField extends UiControl {
 		if (Character.isISOControl(codePoint)) return false;
 		insert(String.valueOf(codePoint));
 		clampScroll();
+		return true;
+	}
+	@Override
+	public boolean mouseDragged(UiContext ctx, double mouseX, double mouseY, int button, double dragX, double dragY) {
+		if (!dragging || button != 0) return false;
+		cursor = indexAt(mouseX);
+		caretShownAt = Util.getMillis();
+		clampScroll();
+		return true;
+	}
+	@Override
+	public boolean mouseReleased(UiContext ctx, double mouseX, double mouseY, int button) {
+		if (!dragging) return false;
+		dragging = false;
 		return true;
 	}
 	private void insert(String text) {

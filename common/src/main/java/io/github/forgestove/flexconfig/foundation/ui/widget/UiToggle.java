@@ -1,8 +1,14 @@
 package io.github.forgestove.flexconfig.foundation.ui.widget;
-import io.github.forgestove.flexconfig.foundation.ui.core.*;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiAnim;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiMotion;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiSound;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import net.minecraft.util.Mth;
 
-import java.util.function.*;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 public class UiToggle extends UiControl {
 	private static final int TRACK_WIDTH = 30, TRACK_HEIGHT = 14, KNOB = 16;
 	private final UiAnim knob = new UiAnim(0, UiMotion.CONTROL);
@@ -72,18 +78,18 @@ public class UiToggle extends UiControl {
 		return true;
 	}
 	@Override
-	public boolean mouseReleased(UiContext ctx, double mouseX, double mouseY, int button) {
-		if (!down) return false;
-		down = false;
-		if (button != 0 || !enabled || !releasedWithin(mouseX, mouseY)) return true;
+	public boolean keyPressed(UiContext ctx, int keyCode, int scanCode, int modifiers) {
+		if (!focusable() || !ctx.focus.is(this) || keyCode != 257 && keyCode != 32) return false;
 		var next = !value.getAsBoolean();
 		UiSound.click(next ? 1.15F : 0.95F);
 		setter.accept(next);
 		return true;
 	}
 	@Override
-	public boolean keyPressed(UiContext ctx, int keyCode, int scanCode, int modifiers) {
-		if (!focusable() || !ctx.focus.is(this) || keyCode != 257 && keyCode != 32) return false;
+	public boolean mouseReleased(UiContext ctx, double mouseX, double mouseY, int button) {
+		if (!down) return false;
+		down = false;
+		if (button != 0 || !enabled || !releasedWithin(mouseX, mouseY)) return true;
 		var next = !value.getAsBoolean();
 		UiSound.click(next ? 1.15F : 0.95F);
 		setter.accept(next);

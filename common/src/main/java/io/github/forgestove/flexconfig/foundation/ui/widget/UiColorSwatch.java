@@ -1,5 +1,7 @@
 package io.github.forgestove.flexconfig.foundation.ui.widget;
-import io.github.forgestove.flexconfig.foundation.ui.core.*;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiSound;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 
 import java.util.function.IntSupplier;
 public class UiColorSwatch extends UiControl {

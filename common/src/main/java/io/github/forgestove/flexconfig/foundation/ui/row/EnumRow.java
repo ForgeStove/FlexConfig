@@ -1,17 +1,26 @@
 package io.github.forgestove.flexconfig.foundation.ui.row;
 import io.github.forgestove.flexconfig.api.ConfigTranslationKeys;
-import io.github.forgestove.flexconfig.foundation.client.*;
+import io.github.forgestove.flexconfig.foundation.client.ClientUtil;
+import io.github.forgestove.flexconfig.foundation.client.Translation;
 import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
-import io.github.forgestove.flexconfig.foundation.ui.core.*;
-import io.github.forgestove.flexconfig.foundation.ui.factory.*;
-import io.github.forgestove.flexconfig.foundation.ui.model.*;
-import io.github.forgestove.flexconfig.foundation.ui.widget.*;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiStyle;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
+import io.github.forgestove.flexconfig.foundation.ui.factory.EntryKeybind;
+import io.github.forgestove.flexconfig.foundation.ui.factory.KeybindState;
+import io.github.forgestove.flexconfig.foundation.ui.model.KeybindConflictAware;
+import io.github.forgestove.flexconfig.foundation.ui.model.RowContext;
+import io.github.forgestove.flexconfig.foundation.ui.model.TriggerKeybindAware;
+import io.github.forgestove.flexconfig.foundation.ui.model.TriggerKeybindSupport;
+import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton.Style;
+import io.github.forgestove.flexconfig.foundation.ui.widget.UiDropdown;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiDropdown.Option;
+import io.github.forgestove.flexconfig.foundation.ui.widget.UiSegmented;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
 public class EnumRow extends ValueRow implements KeybindConflictAware, TriggerKeybindAware {
 	private static final int TRIGGER_WIDTH = 96;
 	private final TriggerKeybindSupport keybind;
@@ -55,6 +64,14 @@ public class EnumRow extends ValueRow implements KeybindConflictAware, TriggerKe
 		for (var option : options) widest = Math.max(widest, option.label().width());
 		return Math.max(TRIGGER_WIDTH, widest + 20);
 	}
+	private static UiText conflictTooltip(List<UiText> usages) {
+		var used = UiText.empty();
+		for (var i = 0; i < usages.size(); i++) {
+			if (i > 0) used = used.append(", ");
+			used = used.append(usages.get(i));
+		}
+		return UiText.translatable("controls.keybinds.duplicateKeybinds", used);
+	}
 	private UiText label(Enum<?> value) {
 		return UiText.translatable(ConfigTranslationKeys.enumValue(ctx.modId(), value));
 	}
@@ -63,27 +80,8 @@ public class EnumRow extends ValueRow implements KeybindConflictAware, TriggerKe
 		return (Enum<?>) constants[(current.ordinal() + 1) % constants.length];
 	}
 	@Override
-	public void refresh() {
-		super.refresh();
-		if (segmented != null) segmented.show(((Enum<?>) value()).ordinal(), true);
-		trigger.setEnabled(!state.readOnly);
-		trigger.setLabel(keybind.current().getDisplayName());
-		trigger.setActive(keybind.capturing());
-		if (keyState == KeybindState.CONFLICT && !conflictUsages.isEmpty()) trigger.tooltip(conflictTooltip(conflictUsages));
-		else trigger.tooltip(null);
-		if (keybind.changed() && !state.readOnly) state.changed = true;
-	}
-	@Override
 	public boolean hasTriggerKeybind() {
 		return keybind.serialized() != null;
-	}
-	private static UiText conflictTooltip(List<UiText> usages) {
-		var used = UiText.empty();
-		for (var i = 0; i < usages.size(); i++) {
-			if (i > 0) used = used.append(", ");
-			used = used.append(usages.get(i));
-		}
-		return UiText.translatable("controls.keybinds.duplicateKeybinds", used);
 	}
 	@Override
 	public EntryKeybind keybind() {
@@ -107,5 +105,16 @@ public class EnumRow extends ValueRow implements KeybindConflictAware, TriggerKe
 	public void resetToActive() {
 		keybind.resetToActive();
 		super.resetToActive();
+	}
+	@Override
+	public void refresh() {
+		super.refresh();
+		if (segmented != null) segmented.show(((Enum<?>) value()).ordinal(), true);
+		trigger.setEnabled(!state.readOnly);
+		trigger.setLabel(keybind.current().getDisplayName());
+		trigger.setActive(keybind.capturing());
+		if (keyState == KeybindState.CONFLICT && !conflictUsages.isEmpty()) trigger.tooltip(conflictTooltip(conflictUsages));
+		else trigger.tooltip(null);
+		if (keybind.changed() && !state.readOnly) state.changed = true;
 	}
 }

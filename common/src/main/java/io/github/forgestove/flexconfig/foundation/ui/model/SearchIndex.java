@@ -1,7 +1,10 @@
 package io.github.forgestove.flexconfig.foundation.ui.model;
-import io.github.forgestove.flexconfig.foundation.ui.row.*;
+import io.github.forgestove.flexconfig.foundation.ui.row.ConfigRow;
+import io.github.forgestove.flexconfig.foundation.ui.row.SearchHeaderRow;
+import io.github.forgestove.flexconfig.foundation.ui.row.ValueRow;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
 public class SearchIndex {
 	public static List<ConfigRow> search(RowContext ctx, ConfigUiModel model, String query, boolean changedOnly) {
 		var needle = query.trim().toLowerCase();

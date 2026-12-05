@@ -1,11 +1,21 @@
 package io.github.forgestove.flexconfig.foundation.ui.widget;
 import com.mojang.blaze3d.platform.InputConstants;
-import io.github.forgestove.flexconfig.foundation.ui.core.*;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiAnim;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiMotion;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiSound;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiTween;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.*;
-import java.util.function.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 public class UiDropdown extends UiControl implements UiPopup {
 	private static final int ROW_HEIGHT = 16, MAX_ROWS = 8, PAD = 4, FILTER_HEIGHT = 16;
 	private final List<Option> options;

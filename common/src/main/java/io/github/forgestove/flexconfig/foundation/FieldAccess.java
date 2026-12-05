@@ -4,9 +4,26 @@ import io.github.forgestove.flexconfig.api.annotation.Order;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
-import java.lang.invoke.*;
-import java.lang.reflect.*;
-import java.util.*;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.VarHandle;
+import java.lang.reflect.Array;
+import java.lang.reflect.Field;
+import java.lang.reflect.InaccessibleObjectException;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.Type;
+import java.lang.reflect.WildcardType;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 public class FieldAccess {
 	private static final Logger LOGGER = LogUtils.getLogger();
@@ -218,8 +235,7 @@ public class FieldAccess {
 		if (first instanceof Map<?, ?> firstMap) {
 			if (!(second instanceof Map<?, ?> secondMap) || firstMap.size() != secondMap.size()) return false;
 			for (var entry : firstMap.entrySet())
-				if (!secondMap.containsKey(entry.getKey()) || !deepEquals(entry.getValue(), secondMap.get(entry.getKey())))
-					return false;
+				if (!secondMap.containsKey(entry.getKey()) || !deepEquals(entry.getValue(), secondMap.get(entry.getKey()))) return false;
 			return true;
 		}
 		if (isImmutable(first.getClass()) || isDeeplyImmutable(first.getClass()) || first.equals(second)) return first.equals(second);

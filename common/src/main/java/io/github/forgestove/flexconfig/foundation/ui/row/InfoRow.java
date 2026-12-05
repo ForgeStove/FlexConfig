@@ -1,5 +1,7 @@
 package io.github.forgestove.flexconfig.foundation.ui.row;
-import io.github.forgestove.flexconfig.foundation.ui.core.*;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import io.github.forgestove.flexconfig.foundation.ui.model.RowContext;
 public class InfoRow extends ConfigRow {
 	private final UiText text;

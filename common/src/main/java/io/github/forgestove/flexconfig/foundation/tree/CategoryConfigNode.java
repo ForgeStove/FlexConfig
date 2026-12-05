@@ -1,10 +1,12 @@
 package io.github.forgestove.flexconfig.foundation.tree;
 import com.google.common.collect.ImmutableList;
-import io.github.forgestove.flexconfig.api.*;
+import io.github.forgestove.flexconfig.api.CategoryIcon;
+import io.github.forgestove.flexconfig.api.RestartType;
 import io.github.forgestove.flexconfig.foundation.ConfigChangeDispatcher;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
-import org.jetbrains.annotations.*;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.function.UnaryOperator;
 public class CategoryConfigNode implements ConfigNode {

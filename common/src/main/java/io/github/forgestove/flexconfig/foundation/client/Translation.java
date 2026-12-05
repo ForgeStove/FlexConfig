@@ -1,8 +1,10 @@
 package io.github.forgestove.flexconfig.foundation.client;
-import io.github.forgestove.flexconfig.foundation.ui.core.*;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiStyle;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
-import org.jetbrains.annotations.*;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 public class Translation {
 	public static final UiText ON_LABEL = UiText.literal("✔");
 	public static final UiText OFF_LABEL = UiText.literal("❌");

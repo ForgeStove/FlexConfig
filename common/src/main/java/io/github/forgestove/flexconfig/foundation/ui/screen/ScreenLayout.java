@@ -1,5 +1,6 @@
 package io.github.forgestove.flexconfig.foundation.ui.screen;
-import io.github.forgestove.flexconfig.foundation.ui.core.*;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import net.minecraft.util.Mth;
 public class ScreenLayout {
 	public final UiBounds panel, header, sidebar, showcase, tabs, footer, pageHeader, content, scrollbar;

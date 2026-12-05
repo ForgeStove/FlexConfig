@@ -1,16 +1,22 @@
 package io.github.forgestove.flexconfig.foundation.ui.model;
 import io.github.forgestove.flexconfig.api.ConfigTranslationKeys;
-import io.github.forgestove.flexconfig.foundation.*;
-import io.github.forgestove.flexconfig.foundation.client.*;
+import io.github.forgestove.flexconfig.foundation.ElementType;
+import io.github.forgestove.flexconfig.foundation.FieldAccess;
+import io.github.forgestove.flexconfig.foundation.client.ClientLockManager;
 import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
-import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode.*;
-import io.github.forgestove.flexconfig.foundation.ui.core.*;
-import io.github.forgestove.flexconfig.foundation.ui.row.*;
+import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode.ValueReader;
+import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode.ValueWriter;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
+import io.github.forgestove.flexconfig.foundation.ui.row.CollectionHeaderRow;
+import io.github.forgestove.flexconfig.foundation.ui.row.ConfigRow;
+import io.github.forgestove.flexconfig.foundation.ui.row.ValueRow;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton.Style;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
 public class CollectionRows {
 	public static void append(RowContext ctx, ValueConfigNode node, int depth, List<ConfigRow> out) {
 		var header = new CollectionHeaderRow(ctx, node);

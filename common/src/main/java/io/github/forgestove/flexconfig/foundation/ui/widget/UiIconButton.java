@@ -1,11 +1,15 @@
 package io.github.forgestove.flexconfig.foundation.ui.widget;
-import io.github.forgestove.flexconfig.foundation.ui.core.*;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiAnim;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiSound;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 public class UiIconButton extends UiControl {
 	private final UiAnim hover = new UiAnim(0);
-	private ResourceLocation icon;
 	private final Runnable action;
+	private ResourceLocation icon;
 	public UiIconButton(ResourceLocation icon, Runnable action) {
 		this.icon = icon;
 		this.action = action;
@@ -35,9 +39,6 @@ public class UiIconButton extends UiControl {
 		painter.icon(icon, bounds().offset(0, down ? 1 : -1), enabled ? UiTheme.ICON_INK : UiTheme.DISABLED);
 		showTooltip(ctx);
 	}
-	private int fade(int color) {
-		return enabled ? color : UiTheme.fadeToward(color, UiTheme.PANEL, 0.4F);
-	}
 	@Override
 	public boolean mouseClicked(UiContext ctx, double mouseX, double mouseY, int button) {
 		if (button != 0 || !focusable() || !hovered(ctx)) return false;
@@ -46,17 +47,20 @@ public class UiIconButton extends UiControl {
 		return true;
 	}
 	@Override
-	public boolean mouseReleased(UiContext ctx, double mouseX, double mouseY, int button) {
-		if (!down) return false;
-		down = false;
-		if (button != 0 || !enabled || !releasedWithin(mouseX, mouseY)) return true;
+	public boolean keyPressed(UiContext ctx, int keyCode, int scanCode, int modifiers) {
+		if (!focusable() || !ctx.focus.is(this) || keyCode != 257 && keyCode != 32) return false;
 		UiSound.click();
 		action.run();
 		return true;
 	}
+	private int fade(int color) {
+		return enabled ? color : UiTheme.fadeToward(color, UiTheme.PANEL, 0.4F);
+	}
 	@Override
-	public boolean keyPressed(UiContext ctx, int keyCode, int scanCode, int modifiers) {
-		if (!focusable() || !ctx.focus.is(this) || keyCode != 257 && keyCode != 32) return false;
+	public boolean mouseReleased(UiContext ctx, double mouseX, double mouseY, int button) {
+		if (!down) return false;
+		down = false;
+		if (button != 0 || !enabled || !releasedWithin(mouseX, mouseY)) return true;
 		UiSound.click();
 		action.run();
 		return true;

@@ -1,7 +1,9 @@
 package io.github.forgestove.flexconfig.foundation.client.screen;
 import io.github.forgestove.flexconfig.api.menu.Accent;
-import io.github.forgestove.flexconfig.foundation.client.*;
-import io.github.forgestove.flexconfig.foundation.ui.*;
+import io.github.forgestove.flexconfig.foundation.client.ClientUtil;
+import io.github.forgestove.flexconfig.foundation.client.Translation;
+import io.github.forgestove.flexconfig.foundation.ui.ColorPickerView;
+import io.github.forgestove.flexconfig.foundation.ui.ConfigHost;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import org.jetbrains.annotations.NotNull;

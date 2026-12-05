@@ -1,10 +1,11 @@
 package io.github.forgestove.flexconfig.foundation.ui.widget;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
-import io.github.forgestove.flexconfig.foundation.ui.core.*;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiAnim;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiSound;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 public class UiGlyphButton extends UiControl {
-	public enum Glyph {
-		CLOSE
-	}
 	private final UiAnim hover = new UiAnim(0);
 	private final Glyph glyph;
 	private final Runnable action;
@@ -39,6 +40,13 @@ public class UiGlyphButton extends UiControl {
 		return true;
 	}
 	@Override
+	public boolean keyPressed(UiContext ctx, int keyCode, int scanCode, int modifiers) {
+		if (!focusable() || !ctx.focus.is(this) || keyCode != 257 && keyCode != 32) return false;
+		UiSound.click();
+		action.run();
+		return true;
+	}
+	@Override
 	public boolean mouseReleased(UiContext ctx, double mouseX, double mouseY, int button) {
 		if (!down) return false;
 		down = false;
@@ -47,11 +55,7 @@ public class UiGlyphButton extends UiControl {
 		action.run();
 		return true;
 	}
-	@Override
-	public boolean keyPressed(UiContext ctx, int keyCode, int scanCode, int modifiers) {
-		if (!focusable() || !ctx.focus.is(this) || keyCode != 257 && keyCode != 32) return false;
-		UiSound.click();
-		action.run();
-		return true;
+	public enum Glyph {
+		CLOSE
 	}
 }

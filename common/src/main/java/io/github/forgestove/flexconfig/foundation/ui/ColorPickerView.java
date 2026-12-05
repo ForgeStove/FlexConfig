@@ -1,15 +1,29 @@
 package io.github.forgestove.flexconfig.foundation.ui;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
-import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.*;
-import io.github.forgestove.flexconfig.foundation.ui.core.*;
+import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.Char;
+import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.Key;
+import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.MouseDown;
+import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.MouseDrag;
+import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.MouseUp;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiFocus.Target;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiPainter;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiStyle;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import io.github.forgestove.flexconfig.foundation.ui.screen.UiScreenView;
-import io.github.forgestove.flexconfig.foundation.ui.widget.*;
+import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton.Style;
+import io.github.forgestove.flexconfig.foundation.ui.widget.UiColorSlider;
+import io.github.forgestove.flexconfig.foundation.ui.widget.UiControl;
+import io.github.forgestove.flexconfig.foundation.ui.widget.UiTextField;
 import org.lwjgl.glfw.GLFW;
 
 import java.awt.Color;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 import java.util.function.IntConsumer;
 import java.util.regex.Pattern;
 public class ColorPickerView extends UiScreenView {

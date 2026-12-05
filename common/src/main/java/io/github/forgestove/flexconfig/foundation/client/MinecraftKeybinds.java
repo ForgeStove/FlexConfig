@@ -1,16 +1,20 @@
 package io.github.forgestove.flexconfig.foundation.client;
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.platform.InputConstants.*;
+import com.mojang.blaze3d.platform.InputConstants.Key;
+import com.mojang.blaze3d.platform.InputConstants.Type;
 import io.github.forgestove.flexconfig.foundation.tree.CategoryConfigNode;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
-import io.github.forgestove.flexconfig.foundation.ui.factory.*;
+import io.github.forgestove.flexconfig.foundation.ui.factory.EntryKeybind;
+import io.github.forgestove.flexconfig.foundation.ui.factory.KeybindState;
+import io.github.forgestove.flexconfig.foundation.ui.factory.KeybindSupport;
 import io.github.forgestove.flexconfig.foundation.ui.model.RowTypeRegistry;
 import io.github.forgestove.flexconfig.foundation.ui.row.KeybindRow;
 import net.minecraft.client.KeyMapping;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
 public final class MinecraftKeybinds implements KeybindSupport {
 	public static final MinecraftKeybinds INSTANCE = new MinecraftKeybinds();
 	static {
@@ -23,6 +27,29 @@ public final class MinecraftKeybinds implements KeybindSupport {
 			case MOUSE -> Type.MOUSE;
 		};
 		return type.getOrCreate(keybind.code());
+	}
+	private static int activeModifiers() {
+		var window = ClientUtil.mc.getWindow().getWindow();
+		var flags = EntryKeybind.NONE;
+		if (shiftDown(window)) flags |= EntryKeybind.SHIFT;
+		if (controlDown(window)) flags |= EntryKeybind.CONTROL;
+		if (altDown(window)) flags |= EntryKeybind.ALT;
+		return flags;
+	}
+	private static boolean shiftDown(long window) {
+		return InputConstants.isKeyDown(window, GLFW.GLFW_KEY_LEFT_SHIFT) || InputConstants.isKeyDown(window, GLFW.GLFW_KEY_RIGHT_SHIFT);
+	}
+	private static boolean controlDown(long window) {
+		return InputConstants.isKeyDown(window, GLFW.GLFW_KEY_LEFT_CONTROL) || InputConstants.isKeyDown(
+			window,
+			GLFW.GLFW_KEY_RIGHT_CONTROL
+		);
+	}
+	private static boolean altDown(long window) {
+		return InputConstants.isKeyDown(window, GLFW.GLFW_KEY_LEFT_ALT) || InputConstants.isKeyDown(window, GLFW.GLFW_KEY_RIGHT_ALT);
+	}
+	private static boolean isAnyModifierDown(long window) {
+		return shiftDown(window) || controlDown(window) || altDown(window);
 	}
 	@Override
 	public UiText displayName(EntryKeybind keybind) {
@@ -131,28 +158,5 @@ public final class MinecraftKeybinds implements KeybindSupport {
 	@Override
 	public boolean singleplayerServer() {
 		return ClientUtil.mc.hasSingleplayerServer();
-	}
-	private static int activeModifiers() {
-		var window = ClientUtil.mc.getWindow().getWindow();
-		var flags = EntryKeybind.NONE;
-		if (shiftDown(window)) flags |= EntryKeybind.SHIFT;
-		if (controlDown(window)) flags |= EntryKeybind.CONTROL;
-		if (altDown(window)) flags |= EntryKeybind.ALT;
-		return flags;
-	}
-	private static boolean shiftDown(long window) {
-		return InputConstants.isKeyDown(window, GLFW.GLFW_KEY_LEFT_SHIFT) || InputConstants.isKeyDown(window, GLFW.GLFW_KEY_RIGHT_SHIFT);
-	}
-	private static boolean controlDown(long window) {
-		return InputConstants.isKeyDown(window, GLFW.GLFW_KEY_LEFT_CONTROL) || InputConstants.isKeyDown(
-			window,
-			GLFW.GLFW_KEY_RIGHT_CONTROL
-		);
-	}
-	private static boolean altDown(long window) {
-		return InputConstants.isKeyDown(window, GLFW.GLFW_KEY_LEFT_ALT) || InputConstants.isKeyDown(window, GLFW.GLFW_KEY_RIGHT_ALT);
-	}
-	private static boolean isAnyModifierDown(long window) {
-		return shiftDown(window) || controlDown(window) || altDown(window);
 	}
 }

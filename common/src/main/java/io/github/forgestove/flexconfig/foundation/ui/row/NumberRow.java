@@ -1,17 +1,24 @@
 package io.github.forgestove.flexconfig.foundation.ui.row;
+import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import io.github.forgestove.flexconfig.foundation.ui.model.RowContext;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiTextField;
-import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
 
-import java.util.function.*;
+import java.util.function.Function;
+import java.util.function.Predicate;
 public class NumberRow extends ValueRow {
 	private final UiTextField field;
 	private final Function<String, Object> parser;
 	private final Predicate<String> validator;
 	private final Function<Object, String> formatter;
 	private boolean parseError;
-	public NumberRow(RowContext ctx, ValueConfigNode node, Function<String, Object> parser, Predicate<String> validator, Function<Object, String> formatter) {
+	public NumberRow(
+		RowContext ctx,
+		ValueConfigNode node,
+		Function<String, Object> parser,
+		Predicate<String> validator,
+		Function<Object, String> formatter
+	) {
 		super(ctx, node);
 		this.parser = parser;
 		this.validator = validator;
@@ -26,19 +33,15 @@ public class NumberRow extends ValueRow {
 		var value = node.getDefaultValue();
 		return value == null ? "" : formatter.apply(value);
 	}
-	private void onInput(String text) {
-		if (!validator.test(text)) {
-			parseError = true;
-			ctx.refresh();
-			return;
-		}
-		try {
-			setValue(parser.apply(text));
-			parseError = false;
-		} catch (RuntimeException e) {
-			parseError = true;
-		}
-		ctx.refresh();
+	@Override
+	public void resetToDefault() {
+		parseError = false;
+		super.resetToDefault();
+	}
+	@Override
+	public void resetToActive() {
+		parseError = false;
+		super.resetToActive();
 	}
 	@Override
 	public void refresh() {
@@ -56,14 +59,18 @@ public class NumberRow extends ValueRow {
 	public boolean hasError() {
 		return parseError || super.hasError();
 	}
-	@Override
-	public void resetToDefault() {
-		parseError = false;
-		super.resetToDefault();
-	}
-	@Override
-	public void resetToActive() {
-		parseError = false;
-		super.resetToActive();
+	private void onInput(String text) {
+		if (!validator.test(text)) {
+			parseError = true;
+			ctx.refresh();
+			return;
+		}
+		try {
+			setValue(parser.apply(text));
+			parseError = false;
+		} catch (RuntimeException e) {
+			parseError = true;
+		}
+		ctx.refresh();
 	}
 }

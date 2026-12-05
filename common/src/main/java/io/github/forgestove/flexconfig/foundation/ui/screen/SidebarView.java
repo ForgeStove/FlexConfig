@@ -1,18 +1,25 @@
 package io.github.forgestove.flexconfig.foundation.ui.screen;
-import io.github.forgestove.flexconfig.foundation.ui.core.*;
+import io.github.forgestove.flexconfig.foundation.ui.core.FlexGuiTextures;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiAnim;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiMotion;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiSound;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import io.github.forgestove.flexconfig.foundation.ui.model.ConfigUiModel;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiScrollPane;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.IntConsumer;
 public class SidebarView extends UiScrollPane {
 	private final ConfigUiModel model;
 	private final IntConsumer onSelect;
-	private int pressedIndex = -1;
 	private final UiAnim indicatorTop = new UiAnim(0, UiMotion.INDICATOR_LEAD);
 	private final UiAnim indicatorBottom = new UiAnim(UiTheme.TAB_PITCH, UiMotion.INDICATOR_LEAD);
-	private int lastActive = -1;
 	private final List<UiAnim> hovers = new ArrayList<>();
+	private int pressedIndex = -1;
+	private int lastActive = -1;
 	private boolean indicatorInit;
 	public SidebarView(ConfigUiModel model, IntConsumer onSelect) {
 		this.model = model;
@@ -22,11 +29,6 @@ public class SidebarView extends UiScrollPane {
 	public UiBounds tabBounds(int index) {
 		var width = bounds().width() - (shown() ? UiTheme.SCROLLBAR_WIDTH + 2 : 0);
 		return new UiBounds(bounds().x(), bounds().y() + index * UiTheme.TAB_PITCH - (int) Math.round(scroll()), width, UiTheme.TAB_PITCH);
-	}
-	@Override
-	public void render(UiContext ui) {
-		setContentHeight(model.tabs().size() * UiTheme.TAB_PITCH);
-		super.render(ui);
 	}
 	@Override
 	protected void renderContent(UiContext ui) {
@@ -85,6 +87,11 @@ public class SidebarView extends UiScrollPane {
 			var bottom = (int) Math.round(indicatorBottom.get());
 			ui.painter.rect(bounds().x(), top + 1, 3, Math.max(0, bottom - top - 2), ui.accent().base());
 		}
+	}
+	@Override
+	public void render(UiContext ui) {
+		setContentHeight(model.tabs().size() * UiTheme.TAB_PITCH);
+		super.render(ui);
 	}
 	@Override
 	public boolean mouseClicked(UiContext ui, double mouseX, double mouseY, int button) {

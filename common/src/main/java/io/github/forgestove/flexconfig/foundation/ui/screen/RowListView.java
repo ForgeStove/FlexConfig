@@ -1,7 +1,10 @@
 package io.github.forgestove.flexconfig.foundation.ui.screen;
-import io.github.forgestove.flexconfig.foundation.ui.core.*;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiFocus;
 import io.github.forgestove.flexconfig.foundation.ui.row.ConfigRow;
-import io.github.forgestove.flexconfig.foundation.ui.widget.*;
+import io.github.forgestove.flexconfig.foundation.ui.widget.UiControl;
+import io.github.forgestove.flexconfig.foundation.ui.widget.UiScrollPane;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;

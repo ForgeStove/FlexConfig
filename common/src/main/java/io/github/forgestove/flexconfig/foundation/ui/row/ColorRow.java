@@ -3,7 +3,8 @@ import io.github.forgestove.flexconfig.foundation.client.Translation;
 import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import io.github.forgestove.flexconfig.foundation.ui.model.RowContext;
-import io.github.forgestove.flexconfig.foundation.ui.widget.*;
+import io.github.forgestove.flexconfig.foundation.ui.widget.UiColorSwatch;
+import io.github.forgestove.flexconfig.foundation.ui.widget.UiTextField;
 
 import java.util.regex.Pattern;
 public class ColorRow extends ValueRow {
@@ -49,13 +50,6 @@ public class ColorRow extends ValueRow {
 		return value instanceof Number number ? format(number.intValue()) : super.defaultText();
 	}
 	@Override
-	public void refresh() {
-		super.refresh();
-		var valid = state.validationError == null && field.value().length() == maxLength();
-		field.setError(!valid);
-		if (valid && !field.value().equalsIgnoreCase(format(colorValue()))) field.setValue(format(colorValue()));
-	}
-	@Override
 	public void resetToDefault() {
 		super.resetToDefault();
 		field.setValue(format(colorValue()));
@@ -64,5 +58,12 @@ public class ColorRow extends ValueRow {
 	public void resetToActive() {
 		super.resetToActive();
 		field.setValue(format(colorValue()));
+	}
+	@Override
+	public void refresh() {
+		super.refresh();
+		var valid = state.validationError == null && field.value().length() == maxLength();
+		field.setError(!valid);
+		if (valid && !field.value().equalsIgnoreCase(format(colorValue()))) field.setValue(format(colorValue()));
 	}
 }

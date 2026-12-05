@@ -4,7 +4,8 @@ import io.github.forgestove.flexconfig.api.menu.Accent;
 import io.github.forgestove.flexconfig.api.registration.ConfigHandler;
 import io.github.forgestove.flexconfig.foundation.client.ClientUtil;
 import io.github.forgestove.flexconfig.foundation.tree.RootConfigNode;
-import io.github.forgestove.flexconfig.foundation.ui.*;
+import io.github.forgestove.flexconfig.foundation.ui.ConfigActions;
+import io.github.forgestove.flexconfig.foundation.ui.ConfigShell;
 import net.minecraft.client.gui.screens.Screen;
 
 import java.util.Set;
@@ -29,10 +30,6 @@ public class ConfigScreen<C, V> extends MinecraftScreen implements ConfigActions
 		return Set.of(new FileKey(root.modId(), root.fileName()));
 	}
 	@Override
-	public Accent accent() {
-		return handler.getAccent();
-	}
-	@Override
 	public int guiWidth() {
 		return width;
 	}
@@ -47,6 +44,10 @@ public class ConfigScreen<C, V> extends MinecraftScreen implements ConfigActions
 	@Override
 	public void close() {
 		ClientUtil.mc.setScreen(parent);
+	}
+	@Override
+	public Accent accent() {
+		return handler.getAccent();
 	}
 	@Override
 	public void openConfig(ConfigHandler<?, ?> handler) {

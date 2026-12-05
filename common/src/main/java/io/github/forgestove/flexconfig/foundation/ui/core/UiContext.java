@@ -5,14 +5,13 @@ import net.minecraft.client.gui.GuiGraphics;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Supplier;
-
 public class UiContext {
+	public final UiFocus focus = new UiFocus();
+	private final UiTween tooltipFade = new UiTween(0);
 	public UiPainter painter;
 	public float delta;
 	public double mouseX;
 	public double mouseY;
-	public final UiFocus focus = new UiFocus();
-	private final UiTween tooltipFade = new UiTween(0);
 	private @Nullable Object hoveredOwner, focusedOwner, shownFor;
 	private @Nullable Supplier<UiText> hoveredContent, focusedContent, shownContent;
 	private UiBounds hoveredAnchor = UiBounds.EMPTY, focusedAnchor = UiBounds.EMPTY, shownAnchor = UiBounds.EMPTY;
@@ -57,7 +56,6 @@ public class UiContext {
 		focusedContent = content;
 		focusedAnchor = anchor;
 	}
-
 	public void clearTooltip() {
 		if (shownFor != null) lastClosedAt = Util.getMillis();
 		hoveredOwner = null;

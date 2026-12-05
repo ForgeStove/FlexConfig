@@ -1,9 +1,19 @@
 package io.github.forgestove.flexconfig.foundation.demo;
 import io.github.forgestove.flexconfig.FlexConfig;
-import io.github.forgestove.flexconfig.api.*;
-import io.github.forgestove.flexconfig.api.annotation.*;
+import io.github.forgestove.flexconfig.api.ConfigType;
+import io.github.forgestove.flexconfig.api.RestartType;
+import io.github.forgestove.flexconfig.api.annotation.Category;
+import io.github.forgestove.flexconfig.api.annotation.Condition;
+import io.github.forgestove.flexconfig.api.annotation.Config;
+import io.github.forgestove.flexconfig.api.annotation.DoubleRange;
+import io.github.forgestove.flexconfig.api.annotation.IntRange;
+import io.github.forgestove.flexconfig.api.annotation.LongRange;
+import io.github.forgestove.flexconfig.api.annotation.RequiresRestart;
+import io.github.forgestove.flexconfig.api.annotation.StringLength;
+import io.github.forgestove.flexconfig.api.annotation.WarnCheat;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
 @Config(value = FlexConfig.ID, type = ConfigType.SERVER)
 @SuppressWarnings("unused") // 配置字段全部由反射读取
 public class DemoServerConfig {

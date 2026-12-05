@@ -1,5 +1,6 @@
 package io.github.forgestove.flexconfig.foundation.ui.widget;
-import io.github.forgestove.flexconfig.foundation.ui.core.*;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import org.jetbrains.annotations.Nullable;
 public class UiPopupHost {
 	private @Nullable UiDropdown openDropdown;

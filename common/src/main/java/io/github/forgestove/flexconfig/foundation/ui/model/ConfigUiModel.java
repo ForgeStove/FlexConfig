@@ -1,7 +1,8 @@
 package io.github.forgestove.flexconfig.foundation.ui.model;
 import io.github.forgestove.flexconfig.foundation.tree.CategoryConfigNode;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
 public class ConfigUiModel implements ConfigStatus {
 	private final RowContext ctx;
 	private final List<ConfigTabModel> tabs = new ArrayList<>();

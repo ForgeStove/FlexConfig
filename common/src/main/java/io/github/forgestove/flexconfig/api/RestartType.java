@@ -1,5 +1,7 @@
 package io.github.forgestove.flexconfig.api;
-import java.util.*;
+import java.util.Arrays;
+import java.util.EnumSet;
+import java.util.Set;
 public enum RestartType {
 	WORLD,
 	/** {@link ConfigType#SERVER} 型配置不能使用这个值。 */

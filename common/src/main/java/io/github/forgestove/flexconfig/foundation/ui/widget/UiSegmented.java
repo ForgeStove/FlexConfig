@@ -1,9 +1,18 @@
 package io.github.forgestove.flexconfig.foundation.ui.widget;
-import io.github.forgestove.flexconfig.foundation.ui.core.*;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiAnim;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiMotion;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiSound;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiTween;
 import net.minecraft.util.Mth;
 
-import java.util.*;
-import java.util.function.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.IntConsumer;
+import java.util.function.IntSupplier;
 public class UiSegmented extends UiControl {
 	private final List<UiText> labels;
 	private final IntConsumer onSelect;
@@ -17,6 +26,14 @@ public class UiSegmented extends UiControl {
 		int value = selected.getAsInt();
 		this.selected = Mth.clamp(value, 0, Math.max(0, labels.size() - 1));
 		for (var i = 0; i < labels.size(); i++) selectedness.add(new UiTween(i == this.selected ? 1 : 0));
+	}
+	private static int lerpInk(int to, double amount) {
+		var from = UiTheme.TITLE_INK;
+		var t = (float) amount;
+		var r = Math.round((from >> 16 & 0xFF) + ((to >> 16 & 0xFF) - (from >> 16 & 0xFF)) * t);
+		var g = Math.round((from >> 8 & 0xFF) + ((to >> 8 & 0xFF) - (from >> 8 & 0xFF)) * t);
+		var b = Math.round((from & 0xFF) + ((to & 0xFF) - (from & 0xFF)) * t);
+		return from & 0xFF000000 | r << 16 | g << 8 | b;
 	}
 	public void show(int index, boolean animate) {
 		if (index != selected && index >= 0 && index < labels.size()) moveTo(index, animate);
@@ -96,42 +113,12 @@ public class UiSegmented extends UiControl {
 			);
 		}
 	}
-	private int segmentLeft(int index, int count) {
-		return bounds().x() + bounds().width() * index / count;
-	}
-	private float segmentCenter(int index) {
-		var n = labels.size();
-		var x0 = segmentLeft(index, n);
-		var x1 = segmentLeft(index + 1, n);
-		return (float) x0 + (float) (x1 - x0) / 2F;
-	}
-	private static int lerpInk(int to, double amount) {
-		var from = UiTheme.TITLE_INK;
-		var t = (float) amount;
-		var r = Math.round((from >> 16 & 0xFF) + ((to >> 16 & 0xFF) - (from >> 16 & 0xFF)) * t);
-		var g = Math.round((from >> 8 & 0xFF) + ((to >> 8 & 0xFF) - (from >> 8 & 0xFF)) * t);
-		var b = Math.round((from & 0xFF) + ((to & 0xFF) - (from & 0xFF)) * t);
-		return from & 0xFF000000 | r << 16 | g << 8 | b;
-	}
 	@Override
 	public boolean mouseClicked(UiContext ctx, double mouseX, double mouseY, int button) {
 		if (button != 0 || !focusable() || !hovered(ctx)) return false;
 		ctx.focus.set(this);
 		pressedIndex = indexAt(mouseX);
 		down = true;
-		return true;
-	}
-	@Override
-	public boolean mouseReleased(UiContext ctx, double mouseX, double mouseY, int button) {
-		if (!down) return false;
-		down = false;
-		var index = pressedIndex;
-		pressedIndex = -1;
-		if (button != 0 || !enabled || !releasedWithin(mouseX, mouseY)) return true;
-		if (index >= 0 && index != selected) {
-			UiSound.click();
-			onSelect.accept(index);
-		}
 		return true;
 	}
 	@Override
@@ -144,6 +131,28 @@ public class UiSegmented extends UiControl {
 		if (next == null) return false;
 		if (next != selected) onSelect.accept(next);
 		UiSound.click();
+		return true;
+	}
+	private int segmentLeft(int index, int count) {
+		return bounds().x() + bounds().width() * index / count;
+	}
+	private float segmentCenter(int index) {
+		var n = labels.size();
+		var x0 = segmentLeft(index, n);
+		var x1 = segmentLeft(index + 1, n);
+		return (float) x0 + (float) (x1 - x0) / 2F;
+	}
+	@Override
+	public boolean mouseReleased(UiContext ctx, double mouseX, double mouseY, int button) {
+		if (!down) return false;
+		down = false;
+		var index = pressedIndex;
+		pressedIndex = -1;
+		if (button != 0 || !enabled || !releasedWithin(mouseX, mouseY)) return true;
+		if (index >= 0 && index != selected) {
+			UiSound.click();
+			onSelect.accept(index);
+		}
 		return true;
 	}
 	private int indexAt(double mouseX) {

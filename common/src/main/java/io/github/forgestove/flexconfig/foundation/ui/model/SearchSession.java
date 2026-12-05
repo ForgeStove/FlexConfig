@@ -1,6 +1,7 @@
 package io.github.forgestove.flexconfig.foundation.ui.model;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
-import io.github.forgestove.flexconfig.foundation.ui.row.*;
+import io.github.forgestove.flexconfig.foundation.ui.row.ConfigRow;
+import io.github.forgestove.flexconfig.foundation.ui.row.SearchEmptyRow;
 
 import java.util.List;
 public class SearchSession {

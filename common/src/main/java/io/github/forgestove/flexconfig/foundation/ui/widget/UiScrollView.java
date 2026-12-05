@@ -1,5 +1,8 @@
 package io.github.forgestove.flexconfig.foundation.ui.widget;
-import io.github.forgestove.flexconfig.foundation.ui.core.*;
+import io.github.forgestove.flexconfig.foundation.ui.core.ScrollMotion;
+import io.github.forgestove.flexconfig.foundation.ui.core.SpringScrollMotion;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiMotion;
 import net.minecraft.Util;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;

@@ -1,7 +1,9 @@
 package io.github.forgestove.flexconfig.platform;
 import io.github.forgestove.flexconfig.platform.services.PlatformService;
 import net.minecraftforge.fml.ModList;
-import net.minecraftforge.fml.loading.*;
+import net.minecraftforge.fml.loading.FMLEnvironment;
+import net.minecraftforge.fml.loading.FMLLoader;
+import net.minecraftforge.fml.loading.FMLPaths;
 import org.jetbrains.annotations.Nullable;
 
 import java.nio.file.Path;

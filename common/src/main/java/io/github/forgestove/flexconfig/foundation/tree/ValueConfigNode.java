@@ -1,12 +1,15 @@
 package io.github.forgestove.flexconfig.foundation.tree;
 import io.github.forgestove.flexconfig.api.RestartType;
 import io.github.forgestove.flexconfig.api.annotation.ColorValue;
-import io.github.forgestove.flexconfig.foundation.*;
+import io.github.forgestove.flexconfig.foundation.ElementType;
+import io.github.forgestove.flexconfig.foundation.FieldAccess;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
-import org.jetbrains.annotations.*;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.Field;
-import java.util.*;
+import java.util.List;
+import java.util.Objects;
 public class ValueConfigNode implements ConfigNode {
 	private String name;
 	private String path;

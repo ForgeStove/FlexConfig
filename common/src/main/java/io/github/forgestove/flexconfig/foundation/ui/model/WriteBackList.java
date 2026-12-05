@@ -1,5 +1,7 @@
 package io.github.forgestove.flexconfig.foundation.ui.model;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
 public class WriteBackList extends ArrayList<Object> {
 	private final Runnable onChange;
 	private boolean updating;

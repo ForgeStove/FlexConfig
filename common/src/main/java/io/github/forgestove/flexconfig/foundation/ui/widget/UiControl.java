@@ -1,6 +1,9 @@
 package io.github.forgestove.flexconfig.foundation.ui.widget;
-import io.github.forgestove.flexconfig.foundation.ui.core.*;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiFocus.Target;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiPointerTarget;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import org.jetbrains.annotations.Nullable;
 public abstract class UiControl implements Target, UiPointerTarget {
 	protected boolean enabled = true, visible = true;
@@ -36,10 +39,6 @@ public abstract class UiControl implements Target, UiPointerTarget {
 	public boolean down() {
 		return down;
 	}
-	@Override
-	public void markPressed() {
-		pressBounds = bounds;
-	}
 	public boolean releasedWithin(double mouseX, double mouseY) {
 		return bounds.contains(mouseX, mouseY) || pressBounds.contains(mouseX, mouseY);
 	}
@@ -56,6 +55,10 @@ public abstract class UiControl implements Target, UiPointerTarget {
 	@Override
 	public boolean mouseClicked(UiContext ctx, double mouseX, double mouseY, int button) {
 		return false;
+	}
+	@Override
+	public void markPressed() {
+		pressBounds = bounds;
 	}
 	public boolean keyPressed(UiContext ctx, int keyCode, int scanCode, int modifiers) {
 		return false;

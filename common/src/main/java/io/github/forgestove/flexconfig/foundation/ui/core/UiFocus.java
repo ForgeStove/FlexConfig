@@ -1,11 +1,7 @@
 package io.github.forgestove.flexconfig.foundation.ui.core;
-import java.util.*;
-
+import java.util.ArrayList;
+import java.util.List;
 public class UiFocus {
-	public interface Target {
-
-		UiBounds focusBounds();
-	}
 	private List<Target> order = new ArrayList<>();
 	private Target current;
 	public void setOrder(List<? extends Target> targets) {
@@ -39,5 +35,8 @@ public class UiFocus {
 		if (target == null) return -1;
 		for (var i = 0; i < order.size(); i++) if (order.get(i) == target) return i;
 		return -1;
+	}
+	public interface Target {
+		UiBounds focusBounds();
 	}
 }

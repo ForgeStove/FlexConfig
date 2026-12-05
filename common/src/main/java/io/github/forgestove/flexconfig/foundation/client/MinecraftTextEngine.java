@@ -1,13 +1,18 @@
 package io.github.forgestove.flexconfig.foundation.client;
-import io.github.forgestove.flexconfig.foundation.ui.core.*;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiStyle;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText.Composite;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText.Literal;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText.Native;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText.Translatable;
-import net.minecraft.network.chat.*;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiTextEngine;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiTexts;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
 public final class MinecraftTextEngine implements UiTextEngine {
 	public static final MinecraftTextEngine INSTANCE = new MinecraftTextEngine();
 	static {

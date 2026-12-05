@@ -1,9 +1,10 @@
 package io.github.forgestove.flexconfig;
 import io.github.forgestove.flexconfig.foundation.network.ConfigNetwork;
 import io.github.forgestove.flexconfig.foundation.server.ServerLifecycleHandler;
-import io.github.forgestove.flexconfig.platform.*;
+import io.github.forgestove.flexconfig.platform.FabricPayloads;
 import net.fabricmc.api.ModInitializer;
-import net.fabricmc.fabric.api.event.lifecycle.v1.*;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 public class FabricEvents implements ModInitializer {
 	@Override

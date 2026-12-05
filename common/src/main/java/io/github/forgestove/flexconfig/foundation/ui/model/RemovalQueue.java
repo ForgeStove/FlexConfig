@@ -2,14 +2,9 @@ package io.github.forgestove.flexconfig.foundation.ui.model;
 import io.github.forgestove.flexconfig.foundation.ui.row.ConfigRow;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
 public class RemovalQueue {
-	private record Pending(List<ConfigRow> rows, Runnable action, @Nullable String expandPath) {
-		boolean finished() {
-			for (var row : rows) if (!row.exited()) return false;
-			return true;
-		}
-	}
 	private final List<Pending> pending = new ArrayList<>();
 	public boolean isEmpty() {
 		return pending.isEmpty();
@@ -61,5 +56,11 @@ public class RemovalQueue {
 			if (item.expandPath() != null) expansions.add(item.expandPath());
 		}
 		return expansions;
+	}
+	private record Pending(List<ConfigRow> rows, Runnable action, @Nullable String expandPath) {
+		boolean finished() {
+			for (var row : rows) if (!row.exited()) return false;
+			return true;
+		}
 	}
 }

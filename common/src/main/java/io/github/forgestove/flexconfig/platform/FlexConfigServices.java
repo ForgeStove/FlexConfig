@@ -1,5 +1,6 @@
 package io.github.forgestove.flexconfig.platform;
-import io.github.forgestove.flexconfig.platform.services.*;
+import io.github.forgestove.flexconfig.platform.services.NetworkService;
+import io.github.forgestove.flexconfig.platform.services.PlatformService;
 
 import java.util.ServiceLoader;
 public class FlexConfigServices {
