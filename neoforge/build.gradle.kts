@@ -26,6 +26,3 @@ neoForge {
 	}
 	mods.create(p("modId")) { sourceSet(sourceSets.main.get()) }
 }
-dependencies {
-	compileOnly("maven.modrinth:justenoughcharacters:${p("jecharactersNeoForgeVersion")}")
-}

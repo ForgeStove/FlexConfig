@@ -10,9 +10,6 @@ neoForge {
 		minecraftVersion.set(p("mcVersion"))
 	}
 }
-dependencies {
-	compileOnly("maven.modrinth:justenoughcharacters:${p("jecharactersNeoForgeVersion")}")
-}
 configurations {
 	create("commonJava") {
 		isCanBeResolved = false

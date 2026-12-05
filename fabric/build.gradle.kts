@@ -36,7 +36,6 @@ dependencies {
 	modImplementation("net.fabricmc:fabric-loader:${p("fabricLoaderVersion")}")
 	modImplementation("net.fabricmc.fabric-api:fabric-api:${p("fabricApiVersion")}+${p("mcVersion")}")
 	modImplementation("com.terraformersmc:modmenu:${p("modmenuVersion")}")
-	compileOnly("maven.modrinth:justenoughcharacters:${p("jecharactersFabricVersion")}")
 }
 repositories {
 	maven("https://maven.fabricmc.net")
