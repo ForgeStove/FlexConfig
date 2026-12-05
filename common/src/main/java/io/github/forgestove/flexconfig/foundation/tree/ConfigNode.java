@@ -14,6 +14,8 @@ public interface ConfigNode {
 	void copyForRuntime(Object from, Object to);
 	void flushPending(Object to);
 	void applyRestart(Object saved, Object active, RestartType restartType);
+	/** 文件内容被外部改写后重建待应用值：活动值与已保存值一致时清除，否则以已保存值为准。 */
+	void syncPending(Object saved, Object active);
 	void writeEditingToConfig(Object config);
 	default String getPath() {
 		return "";

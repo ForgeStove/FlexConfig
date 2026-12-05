@@ -1,4 +1,5 @@
 package io.github.forgestove.flexconfig.foundation.ui;
+import io.github.forgestove.flexconfig.api.ConfigTranslationKeys;
 import io.github.forgestove.flexconfig.api.client.FlexConfigScreenFactory;
 import io.github.forgestove.flexconfig.api.registration.ConfigHandler;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
@@ -102,8 +103,7 @@ public class ConfigFileView extends UiScreenView {
 		panel = new UiBounds((logicalWidth - width) / 2, (logicalHeight - height) / 2, width, height);
 	}
 	private UiText label(ConfigHandler<?, ?> handler) {
-		var key = "%s.config.file.%s".formatted(modId, handler.getType().extension());
-		return UiText.translatableWithFallback(handler.getFileName(), key);
+		return UiText.translatable(ConfigTranslationKeys.file(modId, handler.getType()));
 	}
 	@Override
 	protected void renderUi(UiContext ui, int mouseX, int mouseY, float seconds) {

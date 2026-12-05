@@ -1,4 +1,5 @@
 package io.github.forgestove.flexconfig.foundation.ui.core;
+import io.github.forgestove.flexconfig.foundation.TranslationKeyRegistry;
 import org.jetbrains.annotations.Nullable;
 public sealed interface UiText {
 	static UiText empty() {
@@ -8,14 +9,8 @@ public sealed interface UiText {
 		return new Literal(text, UiStyle.EMPTY);
 	}
 	static UiText translatable(@com.demonwav.mcdev.annotations.Translatable(foldMethod = true) String key, Object... args) {
+		TranslationKeyRegistry.record(key);
 		return new Translatable(key, null, args, UiStyle.EMPTY);
-	}
-	static UiText translatableWithFallback(
-		String fallback,
-		@com.demonwav.mcdev.annotations.Translatable(foldMethod = true) String key,
-		Object... args
-	) {
-		return new Translatable(key, fallback, args, UiStyle.EMPTY);
 	}
 	static UiText nativeText(Object value) {
 		return new Native(value, UiStyle.EMPTY);

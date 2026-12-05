@@ -106,6 +106,12 @@ public class ValueConfigNode implements ConfigNode {
 		setActiveValue(to, pendingValue);
 	}
 	@Override
+	public void syncPending(Object saved, Object active) {
+		if (writeThrough || requiredRestart == null) return;
+		var savedValue = getActiveValue(saved);
+		pendingValue = Objects.equals(getActiveValue(active), savedValue) ? null : savedValue;
+	}
+	@Override
 	public void applyRestart(Object saved, Object active, RestartType restartType) {
 		if (writeThrough || requiredRestart != restartType || pendingValue == null) return;
 		var oldValue = getActiveValue(active);

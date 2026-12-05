@@ -83,9 +83,12 @@ public class ConfigHandler<C, V> {
 	public void loadFromDisk(@Nullable MinecraftServer server) {
 		resolvedPath = ConfigNaming.resolve(type, fileName, server);
 		serializer.setTargetPath(resolvedPath);
-		reloadAndCopy();
+		reloadAndCopy(false);
 	}
 	public void reloadAndCopy() {
+		reloadAndCopy(true);
+	}
+	private void reloadAndCopy(boolean live) {
 		if (resolvedPath == null) return;
 		TomlTable toml;
 		try {
@@ -96,6 +99,8 @@ public class ConfigHandler<C, V> {
 		}
 		var fresh = acceptLoaded(toml == null ? newInstance() : deserialize(toml));
 		configTree.copy(fresh, savedConfig);
+		// 初始加载没有运行中的旧值可保护，延迟生效的字段直接落到活动配置
+		if (live) configTree.syncPending(savedConfig, activeConfig);
 		configTree.copyForRuntime(fresh, activeConfig);
 		triggerKeybinds.clear();
 		if (toml != null) triggerKeybinds.putAll(ConfigSerializer.readKeybinds(toml));
@@ -120,6 +125,7 @@ public class ConfigHandler<C, V> {
 		var fresh = acceptLoaded(deserialize(parsed));
 		configTree.copy(fresh, savedConfig);
 		configTree.copy(fresh, activeConfig);
+		configTree.syncPending(savedConfig, activeConfig);
 		return true;
 	}
 	public void unload() {
@@ -127,6 +133,7 @@ public class ConfigHandler<C, V> {
 		var defaults = newInstance();
 		configTree.copy(defaults, savedConfig);
 		configTree.copy(defaults, activeConfig);
+		configTree.syncPending(savedConfig, activeConfig);
 		triggerKeybinds.clear();
 	}
 	@Internal
@@ -298,7 +305,7 @@ public class ConfigHandler<C, V> {
 	public static class Builder<C, V> {
 		private final Class<C> configClass;
 		private final ConfigSerializer.Builder<C> serializerBuilder;
-		private ConfigType type;
+		private final ConfigType type;
 		private String fileName;
 		private boolean lockable;
 		private Accent accent = Accent.DEFAULT;
@@ -307,10 +314,6 @@ public class ConfigHandler<C, V> {
 			this.configClass = configClass;
 			serializerBuilder = ConfigSerializer.builder(configClass);
 			type = ConfigStore.requireAnnotation(configClass).type();
-		}
-		public Builder<C, V> type(ConfigType type) {
-			this.type = type;
-			return this;
 		}
 		public Builder<C, V> fileName(String fileName) {
 			this.fileName = fileName;
@@ -329,6 +332,11 @@ public class ConfigHandler<C, V> {
 			return this;
 		}
 		public @NotNull ConfigHandler<C, V> build() {
+			if (lockable && type != ConfigType.CLIENT)
+				throw new IllegalArgumentException("Config %s of type %s declares lockable, which cannot be used for that config type".formatted(
+					configClass.getName(),
+					type
+				));
 			if (fileName == null || fileName.isBlank()) fileName = ConfigNaming.fileName(ConfigStore.getModId(configClass), type, "");
 			var handler = new ConfigHandler<>(this);
 			ConfigStore.register(handler);
