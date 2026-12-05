@@ -98,8 +98,8 @@ public class ConfigFileView extends UiScreenView {
 		closeAnim.start(1, 0, UiMotion.EXIT);
 	}
 	private void updatePanel() {
-		var width = 300;
-		var height = 22 + 12 + Math.max(1, fileButtons.size()) * (BUTTON_HEIGHT + SPACING) + BUTTON_HEIGHT + 16;
+		var width = 200;
+		var height = 50 + Math.max(1, fileButtons.size()) * (BUTTON_HEIGHT + SPACING) + BUTTON_HEIGHT;
 		panel = new UiBounds((logicalWidth - width) / 2, (logicalHeight - height) / 2, width, height);
 	}
 	private UiText label(ConfigHandler<?, ?> handler) {
