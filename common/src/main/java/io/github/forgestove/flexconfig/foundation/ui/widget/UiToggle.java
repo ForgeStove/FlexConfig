@@ -1,8 +1,5 @@
 package io.github.forgestove.flexconfig.foundation.ui.widget;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
-import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDown;
-import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDrag;
-import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseUp;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiAnim;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
@@ -79,13 +76,12 @@ public class UiToggle extends UiControl {
 		);
 	}
 	@Override
-	public boolean mouseClicked(UiContext ctx, MouseDown event) {
-		var button = event.button();
+	public boolean mouseClicked(UiContext ctx, double mouseX, double mouseY, int button) {
 		if (button != 0 || !focusable() || !hovered(ctx)) return false;
 		ctx.focus.set(this);
 		down = true;
 		dragging = false;
-		pressX = event.x();
+		pressX = mouseX;
 		pressKnob = (float) knob.get();
 		ctx.setDragOwner(this);
 		return true;
@@ -100,19 +96,16 @@ public class UiToggle extends UiControl {
 		return true;
 	}
 	@Override
-	public boolean mouseDragged(UiContext ctx, MouseDrag event) {
+	public boolean mouseDragged(UiContext ctx, double mouseX, double mouseY, int button, double dragX, double dragY) {
 		if (!down || !enabled) return false;
-		var delta = event.x() - pressX;
+		var delta = mouseX - pressX;
 		if (!dragging && Math.abs(delta) < DRAG_THRESHOLD) return true;
 		dragging = true;
 		dragKnob = (float) Mth.clamp(pressKnob + delta, 0, KNOB_TRAVEL);
 		return true;
 	}
 	@Override
-	public boolean mouseReleased(UiContext ctx, MouseUp event) {
-		var mouseX = event.x();
-		var mouseY = event.y();
-		var button = event.button();
+	public boolean mouseReleased(UiContext ctx, double mouseX, double mouseY, int button) {
 		if (!down) return false;
 		down = false;
 		if (button != 0 || !enabled) return true;

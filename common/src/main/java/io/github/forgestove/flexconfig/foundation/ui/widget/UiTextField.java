@@ -2,9 +2,6 @@ package io.github.forgestove.flexconfig.foundation.ui.widget;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.forgestove.flexconfig.foundation.client.ClientUtil;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
-import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDown;
-import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDrag;
-import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseUp;
 import io.github.forgestove.flexconfig.foundation.ui.core.FlexGuiTextures;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
@@ -121,9 +118,7 @@ public class UiTextField extends UiControl {
 		showTooltip(ctx);
 	}
 	@Override
-	public boolean mouseClicked(UiContext ctx, MouseDown event) {
-		var mouseX = event.x();
-		var button = event.button();
+	public boolean mouseClicked(UiContext ctx, double mouseX, double mouseY, int button) {
 		if (button != 0 || !focusable() || !hovered(ctx)) return false;
 		ctx.focus.set(this);
 		var previous = cursor;
@@ -195,9 +190,7 @@ public class UiTextField extends UiControl {
 		return true;
 	}
 	@Override
-	public boolean mouseDragged(UiContext ctx, MouseDrag event) {
-		var mouseX = event.x();
-		var button = event.button();
+	public boolean mouseDragged(UiContext ctx, double mouseX, double mouseY, int button, double dragX, double dragY) {
 		if (!dragging || button != 0) return false;
 		cursor = indexAt(mouseX);
 		caretShownAt = Util.getMillis();
@@ -205,7 +198,7 @@ public class UiTextField extends UiControl {
 		return true;
 	}
 	@Override
-	public boolean mouseReleased(UiContext ctx, MouseUp event) {
+	public boolean mouseReleased(UiContext ctx, double mouseX, double mouseY, int button) {
 		if (!dragging) return false;
 		dragging = false;
 		return true;

@@ -1,8 +1,6 @@
 package io.github.forgestove.flexconfig.foundation.ui.widget;
+import com.mojang.blaze3d.platform.InputConstants;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
-import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDown;
-import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDrag;
-import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseUp;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiAnim;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
@@ -10,7 +8,6 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiPainter;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiSound;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import net.minecraft.util.Mth;
-import com.mojang.blaze3d.platform.InputConstants;
 
 import java.util.function.DoubleConsumer;
 import java.util.function.DoubleSupplier;
@@ -50,9 +47,7 @@ public class UiColorSlider extends UiControl {
 		);
 	}
 	@Override
-	public boolean mouseClicked(UiContext ctx, MouseDown event) {
-		var mouseX = event.x();
-		var button = event.button();
+	public boolean mouseClicked(UiContext ctx, double mouseX, double mouseY, int button) {
 		if (button != 0 || !focusable() || !hovered(ctx)) return false;
 		ctx.focus.set(this);
 		dragging = true;
@@ -80,15 +75,13 @@ public class UiColorSlider extends UiControl {
 		return bounds().x() + KNOB_W / 2F + (float) Mth.clamp(value.getAsDouble(), 0D, 1D) * Math.max(1, bounds().width() - KNOB_W);
 	}
 	@Override
-	public boolean mouseDragged(UiContext ctx, MouseDrag event) {
-		var mouseX = event.x();
-		var button = event.button();
+	public boolean mouseDragged(UiContext ctx, double mouseX, double mouseY, int button, double dragX, double dragY) {
 		if (!dragging || button != 0) return false;
 		apply(mouseX);
 		return true;
 	}
 	@Override
-	public boolean mouseReleased(UiContext ctx, MouseUp event) {
+	public boolean mouseReleased(UiContext ctx, double mouseX, double mouseY, int button) {
 		if (!dragging) return false;
 		dragging = false;
 		if (value.getAsDouble() != dragStart) UiSound.click(1.6F);

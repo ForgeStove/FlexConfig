@@ -1,8 +1,6 @@
 package io.github.forgestove.flexconfig.foundation.ui.widget;
 import io.github.forgestove.flexconfig.api.menu.Accent;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
-import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDown;
-import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseUp;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiAnim;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
@@ -75,8 +73,7 @@ public class UiButton extends UiControl {
 		showTooltip(ctx);
 	}
 	@Override
-	public boolean mouseClicked(UiContext ctx, MouseDown event) {
-		var button = event.button();
+	public boolean mouseClicked(UiContext ctx, double mouseX, double mouseY, int button) {
 		if (button != 0 || !focusable() || !hovered(ctx)) return false;
 		ctx.focus.set(this);
 		down = true;
@@ -141,10 +138,7 @@ public class UiButton extends UiControl {
 		};
 	}
 	@Override
-	public boolean mouseReleased(UiContext ctx, MouseUp event) {
-		var mouseX = event.x();
-		var mouseY = event.y();
-		var button = event.button();
+	public boolean mouseReleased(UiContext ctx, double mouseX, double mouseY, int button) {
 		if (!down) return false;
 		down = false;
 		if (button != 0 || !enabled || !releasedWithin(mouseX, mouseY)) return true;

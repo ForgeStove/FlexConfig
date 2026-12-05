@@ -1,5 +1,4 @@
 package io.github.forgestove.flexconfig.foundation.ui.widget;
-import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Scroll;
 import io.github.forgestove.flexconfig.foundation.ui.core.ScrollMotion;
 import io.github.forgestove.flexconfig.foundation.ui.core.SpringScrollMotion;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
@@ -68,9 +67,9 @@ public class UiScrollView extends UiControl {
 		paintOverlay(ctx);
 	}
 	@Override
-	public boolean mouseScrolled(UiContext ctx, Scroll event) {
-		if (!bounds().contains(event.x(), event.y()) || maxScroll() <= 0) return false;
-		wheel(event.scrollY());
+	public boolean mouseScrolled(UiContext ctx, double mouseX, double mouseY, double amount) {
+		if (!bounds().contains(mouseX, mouseY) || maxScroll() <= 0) return false;
+		wheel(amount);
 		return true;
 	}
 }

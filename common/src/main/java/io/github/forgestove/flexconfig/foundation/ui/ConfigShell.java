@@ -626,7 +626,7 @@ public class ConfigShell implements UiView, RowContext {
 		var handled = false;
 		var popup = activePopup();
 		if (popup != null) handled = popup.popupMouseReleased(ui, mouseX, mouseY, button);
-		if (!handled) handled = contentPane.mouseReleased(ui, new MouseUp(mouseX, mouseY, button));
+		if (!handled) handled = contentPane.mouseReleased(ui, mouseX, mouseY, button);
 		// 左键释放意味着本次手势结束，无论控件是否消费都要清掉拖拽主体，避免残留吞掉后续点击
 		ui.setDragOwner(null);
 		return handled;
@@ -635,10 +635,9 @@ public class ConfigShell implements UiView, RowContext {
 		mouseX /= zoom;
 		mouseY /= zoom;
 		ui.pointer(mouseX, mouseY);
-		var event = new MouseDrag(mouseX, mouseY, button, dragX, dragY);
-		if (ui.dragOwner() instanceof UiControl control) return control.mouseDragged(ui, event);
-		if (sidebar.mouseDragged(ui, event)) return true;
-		return contentPane.mouseDragged(ui, event);
+		if (ui.dragOwner() instanceof UiControl control) return control.mouseDragged(ui, mouseX, mouseY, button, dragX, dragY);
+		if (sidebar.mouseDragged(ui, mouseX, mouseY, button, dragX, dragY)) return true;
+		return contentPane.mouseDragged(ui, mouseX, mouseY, button, dragX, dragY);
 	}
 	private boolean scroll(double mouseX, double mouseY, double scrollY) {
 		if (dialog.open()) return true;
@@ -650,7 +649,7 @@ public class ConfigShell implements UiView, RowContext {
 			sidebar.wheel(scrollY);
 			return true;
 		}
-		return contentPane.mouseScrolled(ui, new Scroll(mouseX, mouseY, 0D, scrollY));
+		return contentPane.mouseScrolled(ui, mouseX, mouseY, scrollY);
 	}
 	private boolean charType(char codePoint) {
 		if (closing || dialog.open()) return true;

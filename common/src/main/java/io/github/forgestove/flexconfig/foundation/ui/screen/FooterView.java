@@ -1,5 +1,4 @@
 package io.github.forgestove.flexconfig.foundation.ui.screen;
-import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDown;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton;
@@ -26,7 +25,7 @@ public class FooterView {
 		layout();
 		done.render(ui);
 	}
-	public boolean mouseClicked(UiContext ui, MouseDown event) {
-		return done.mouseClicked(ui, event);
+	public boolean mouseClicked(UiContext ui, double mouseX, double mouseY, int button) {
+		return done.mouseClicked(ui, mouseX, mouseY, button);
 	}
 }

@@ -1,4 +1,5 @@
 package io.github.forgestove.flexconfig.api;
+@SuppressWarnings("unused")
 public class ConfigTranslationKeys {
 	public static String category(String modId, String path) {
 		return "%s.config.category.%s".formatted(modId, path);
@@ -14,6 +15,9 @@ public class ConfigTranslationKeys {
 	}
 	public static String tooltip(String key) {
 		return key + ".tooltip";
+	}
+	public static String unit(String key) {
+		return key + ".unit";
 	}
 	public static String enumValue(String modId, Class<?> enumType, String constant) {
 		return "%s.config.enum.%s.%s".formatted(modId, enumType.getSimpleName(), constant);
