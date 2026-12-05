@@ -13,16 +13,16 @@ neoForge {
 	runs {
 		create("client") {
 			client()
-			systemProperties.put("terminal.jline", "true")
+			systemProperty("terminal.jline", "true")
 		}
 		create("server") {
 			server()
 			gameDirectory.set(file("run/server"))
-			programArguments.add("--nogui")
+			programArgument("--nogui")
 		}
 		configureEach {
-			jvmArguments.add("-XX:+AllowEnhancedClassRedefinition")
-			jvmArguments.add("-XX:+IgnoreUnrecognizedVMOptions")
+			jvmArgument("-XX:+IgnoreUnrecognizedVMOptions")
+			jvmArgument("-XX:+AllowEnhancedClassRedefinition")
 		}
 	}
 	mods.create(p("modId")) { sourceSet(sourceSets.main.get()) }

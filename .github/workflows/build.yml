@@ -45,4 +45,6 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: Artifacts
-          path: build/libs/*.jar
+          path: |
+            */build/libs/*.jar
+            !common/build/libs/*.jar
