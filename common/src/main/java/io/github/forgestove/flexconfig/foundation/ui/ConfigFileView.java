@@ -1,4 +1,5 @@
 package io.github.forgestove.flexconfig.foundation.ui;
+import com.mojang.blaze3d.platform.InputConstants;
 import io.github.forgestove.flexconfig.api.ConfigTranslationKeys;
 import io.github.forgestove.flexconfig.api.client.FlexConfigScreenFactory;
 import io.github.forgestove.flexconfig.api.registration.ConfigHandler;
@@ -22,7 +23,6 @@ import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton.Style;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiControl;
 import org.jetbrains.annotations.Nullable;
-import com.mojang.blaze3d.platform.InputConstants;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,6 +32,7 @@ public class ConfigFileView extends UiScreenView {
 	private final ConfigActions actions;
 	private final String modId;
 	private final List<ConfigHandler<?, ?>> handlers;
+	private final boolean backdropImmediate;
 	private final List<UiButton> fileButtons = new ArrayList<>();
 	private final UiTween backdropAnim = new UiTween(0);
 	private final UiTween windowAnim = new UiTween(0);
@@ -41,11 +42,12 @@ public class ConfigFileView extends UiScreenView {
 	private UiBounds panel = UiBounds.EMPTY;
 	private boolean opened, closing;
 	private @Nullable Runnable closeAction;
-	public ConfigFileView(ConfigActions host, UiText title, String modId, List<ConfigHandler<?, ?>> handlers) {
+	public ConfigFileView(ConfigActions host, UiText title, String modId, List<ConfigHandler<?, ?>> handlers, boolean backdropImmediate) {
 		super(host, title);
 		actions = host;
 		this.modId = modId;
 		this.handlers = handlers;
+		this.backdropImmediate = backdropImmediate;
 	}
 	@Override
 	public void init() {
@@ -62,7 +64,8 @@ public class ConfigFileView extends UiScreenView {
 		doneButton = new UiButton(Translation.DONE_LABEL.copy().withStyle(UiStyle.BOLD), Style.PRIMARY, this::onClose);
 		if (!opened) {
 			opened = true;
-			backdropAnim.start(0, 1, UiMotion.BACKDROP_IN);
+			if (backdropImmediate) backdropAnim.snap(1);
+			else backdropAnim.start(0, 1, UiMotion.BACKDROP_IN);
 			windowAnim.start(0, 1, UiMotion.ENTER);
 			riseAnim.start(UiMotion.RISE, 0, UiMotion.ENTER);
 		} else {
@@ -112,6 +115,8 @@ public class ConfigFileView extends UiScreenView {
 		windowAnim.update(seconds);
 		riseAnim.update(seconds);
 		closeAnim.update(seconds);
+		var painter = ui.painter;
+		painter.rect(0, 0, logicalWidth, logicalHeight, UiTheme.mulAlpha(UiTheme.BACKDROP_TOP, backdropAnim.value()));
 		if (closing && closeAnim.done()) {
 			var action = closeAction;
 			closing = false;
@@ -120,9 +125,7 @@ public class ConfigFileView extends UiScreenView {
 			return;
 		}
 		updatePanel();
-		var painter = ui.painter;
 		var closeFactor = closeAnim.value();
-		painter.rect(0, 0, logicalWidth, logicalHeight, UiTheme.mulAlpha(UiTheme.BACKDROP_TOP, backdropAnim.value() * closeFactor));
 		var rise = riseAnim.value() + (closing ? (1F - closeFactor) * UiMotion.CLOSE_DROP : 0);
 		painter.pushAlpha(windowAnim.value() * closeFactor);
 		painter.pushTranslate(0, rise);

@@ -1,4 +1,5 @@
 package io.github.forgestove.flexconfig.foundation.ui;
+import com.mojang.blaze3d.platform.InputConstants;
 import io.github.forgestove.flexconfig.api.FileKey;
 import io.github.forgestove.flexconfig.api.RestartType;
 import io.github.forgestove.flexconfig.api.registration.ConfigHandler;
@@ -51,7 +52,6 @@ import io.github.forgestove.flexconfig.foundation.ui.widget.UiTextField;
 import net.minecraft.client.gui.GuiGraphics;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import com.mojang.blaze3d.platform.InputConstants;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -64,6 +64,7 @@ public class ConfigShell implements UiView, RowContext {
 	public static CategoryConfigNode lastSelectedCategory;
 	private final ConfigActions host;
 	private final EditingSession<?, ?> session;
+	private final boolean backdropImmediate;
 	private final UiContext ui = new UiContext();
 	private final UiTween backdropAnim = new UiTween(0);
 	private final UiTween windowAnim = new UiTween(0);
@@ -99,8 +100,9 @@ public class ConfigShell implements UiView, RowContext {
 	private @Nullable CaptureTarget capture;
 	private boolean suppressRebuildFx;
 	private boolean ready;
-	public ConfigShell(ConfigActions host, ConfigHandler<?, ?> handler) {
+	public ConfigShell(ConfigActions host, ConfigHandler<?, ?> handler, boolean backdropImmediate) {
 		this.host = host;
+		this.backdropImmediate = backdropImmediate;
 		session = new EditingSession<>(handler);
 		search = new SearchSession(this, this::clearSearch);
 	}
@@ -337,7 +339,8 @@ public class ConfigShell implements UiView, RowContext {
 		session.begin();
 		if (!opened) {
 			opened = true;
-			backdropAnim.start(0, 1, UiMotion.BACKDROP_IN);
+			if (backdropImmediate) backdropAnim.snap(1);
+			else backdropAnim.start(0, 1, UiMotion.BACKDROP_IN);
 			windowAnim.start(0, 1, UiMotion.ENTER);
 			riseAnim.start(UiMotion.RISE, 0, UiMotion.ENTER);
 		} else {
@@ -412,6 +415,8 @@ public class ConfigShell implements UiView, RowContext {
 				suppressRebuildFx = false;
 			}
 		}
+		var painter = ui.painter;
+		painter.rect(0, 0, host.guiWidth(), host.guiHeight(), UiTheme.mulAlpha(UiTheme.BACKDROP_TOP, backdropAnim.value()));
 		if (closing && closeAnim.done()) {
 			var action = closeAction;
 			closing = false;
@@ -420,9 +425,7 @@ public class ConfigShell implements UiView, RowContext {
 			return;
 		}
 		if (layout == null || lastWidth != host.guiWidth() || lastHeight != host.guiHeight()) resize();
-		var painter = ui.painter;
 		var closeFactor = closeAnim.value();
-		painter.rect(0, 0, host.guiWidth(), host.guiHeight(), UiTheme.mulAlpha(UiTheme.BACKDROP_TOP, backdropAnim.value() * closeFactor));
 		painter.pushScale(zoom);
 		var rise = riseAnim.value() + (closing ? (1F - closeFactor) * UiMotion.CLOSE_DROP : 0);
 		painter.pushAlpha(windowAnim.value() * closeFactor);
