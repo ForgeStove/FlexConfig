@@ -1,6 +1,7 @@
 plugins {
-	id("net.neoforged.moddev") version "2.0.148" // https://plugins.gradle.org/m2/net/neoforged/moddev/net.neoforged.moddev.gradle.plugin/maven-metadata.xml
+	idea
 	id("me.modmuss50.mod-publish-plugin")
+	id("net.neoforged.moddev") version "2.0.148" // https://plugins.gradle.org/m2/net/neoforged/moddev/net.neoforged.moddev.gradle.plugin/maven-metadata.xml
 }
 configure("neoforge")
 neoForge {

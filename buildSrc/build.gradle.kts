@@ -1,9 +1,9 @@
 plugins {
+	idea
 	`kotlin-dsl`
 }
 repositories {
 	gradlePluginPortal()
-	mavenCentral()
 }
 dependencies {
 	// https://plugins.gradle.org/m2/me/modmuss50/mod-publish-plugin/me.modmuss50.mod-publish-plugin.gradle.plugin/maven-metadata.xml

@@ -9,9 +9,11 @@ import org.gradle.jvm.tasks.Jar
 import org.gradle.kotlin.dsl.extra
 import org.gradle.kotlin.dsl.named
 import org.gradle.kotlin.dsl.register
+import org.gradle.plugins.ide.idea.model.IdeaModel
 
 fun Project.configure(loader: String) {
 	extensions.getByType(BasePluginExtension::class.java).archivesName.set(p("modId"))
+	extensions.getByType(IdeaModel::class.java).module.excludeDirs.add(file("run"))
 	group = p("modGroupId")
 	version = "$loader-${p("mcVersion")}-${p("modVersion")}"
 	val generateMetadata = tasks.register<Copy>("generateMetadata") {
