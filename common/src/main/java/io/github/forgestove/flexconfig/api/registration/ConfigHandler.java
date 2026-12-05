@@ -12,9 +12,11 @@ import io.github.forgestove.flexconfig.foundation.ConfigWatchService;
 import io.github.forgestove.flexconfig.foundation.SerializationException;
 import io.github.forgestove.flexconfig.foundation.toml.TomlParser;
 import io.github.forgestove.flexconfig.foundation.toml.TomlTable;
+import io.github.forgestove.flexconfig.foundation.tree.IndexedValueNode;
 import io.github.forgestove.flexconfig.foundation.tree.RootConfigNode;
 import io.github.forgestove.flexconfig.foundation.ui.factory.EntryKeybind;
 import io.github.forgestove.flexconfig.foundation.ui.factory.Keybinds;
+import io.github.forgestove.flexconfig.foundation.ui.model.TriggerActions;
 import io.github.forgestove.flexconfig.platform.FlexConfigServices;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -131,6 +133,7 @@ public class ConfigHandler<C, V> {
 		configTree.copy(defaults, activeConfig);
 		configTree.syncPending(savedConfig, activeConfig);
 		triggerKeybinds.clear();
+		triggerActions.clear();
 	}
 	@Internal
 	public RootConfigNode getConfigTree() {
@@ -157,6 +160,9 @@ public class ConfigHandler<C, V> {
 	}
 	public boolean isLockable() {
 		return lockable;
+	}
+	public boolean isEditable() {
+		return type != ConfigType.SERVER || Keybinds.support().singleplayerServer();
 	}
 	public MenuOptions getMenuOptions() {
 		return menuOptions;
@@ -248,11 +254,20 @@ public class ConfigHandler<C, V> {
 			var isPressed = Keybinds.support().isPressed(window, keybind);
 			var wasPressed = previousStates.getOrDefault(path, false);
 			previousStates.put(path, isPressed);
-			if (isPressed && !wasPressed) {
-				var action = triggerActions.get(path);
-				if (action != null) action.run();
-			}
+			if (!isPressed || wasPressed) return;
+			var action = triggerActions.get(path);
+			if (action == null) action = resolveTriggerAction(path);
+			if (action != null) action.run();
 		});
+	}
+	/** 动作只随配置界面里的行注册，重启后表为空；这里按路径从配置树恢复。 */
+	private @Nullable Runnable resolveTriggerAction(String path) {
+		var node = configTree.getValueNode(path);
+		if (node == null) node = IndexedValueNode.resolve(configTree, path, activeConfig);
+		if (node == null) return null;
+		var action = TriggerActions.create(node, this);
+		if (action != null) triggerActions.put(path, action);
+		return action;
 	}
 	/** 用快照整体覆盖当前快捷键绑定，取消编辑时回撤到快照。 */
 	public void restoreTriggerKeybinds(Map<String, String> snapshot) {

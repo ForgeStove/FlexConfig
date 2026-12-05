@@ -16,20 +16,12 @@ public class TriggerKeybindSupport implements CaptureTarget {
 		this.ctx = ctx;
 		initialSerialized = ctx.handler().getTriggerKeybind(node.getPath());
 	}
-	public void register(Runnable valueChanger) {
+	public void register() {
 		var handler = ctx.handler();
 		var path = node.getPath();
-		var serialized = handler.getTriggerKeybind(path);
 		handler.setTriggerKeybind(
-			path, serialized, () -> {
-				valueChanger.run();
-				writeEditing();
-				ctx.saveByKeybind();
-			}
+			path, handler.getTriggerKeybind(path), () -> TriggerActions.toggle(node, handler)
 		);
-	}
-	private void writeEditing() {
-		node.writeEditingToConfig(ctx.config());
 	}
 	public boolean capturing() {
 		return capturing;

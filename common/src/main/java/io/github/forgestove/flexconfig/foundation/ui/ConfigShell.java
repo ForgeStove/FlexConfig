@@ -873,10 +873,6 @@ public class ConfigShell implements UiView, RowContext {
 		if (capture == target) capture = null;
 	}
 	@Override
-	public void saveByKeybind() {
-		session.saveByKeybind();
-	}
-	@Override
 	public void openColorPicker(int color, boolean alpha, IntConsumer onSelected) {
 		host.openColorPicker(color, alpha, onSelected);
 	}
