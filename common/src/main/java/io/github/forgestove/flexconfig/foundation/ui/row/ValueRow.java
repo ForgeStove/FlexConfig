@@ -34,7 +34,7 @@ public abstract class ValueRow extends ConfigRow {
 	private final UiText label;
 	private final @Nullable UiText tooltip;
 	private final UiAnim hoverAnim = new UiAnim(0, UiMotion.HOVER_IN);
-	private final UiTween dot = new UiTween(0);
+	private final UiTween marker = new UiTween(0);
 	private final UiTween wash = new UiTween(1);
 	private boolean hoverWas;
 	private String highlightQuery = "";
@@ -73,7 +73,7 @@ public abstract class ValueRow extends ConfigRow {
 		return node;
 	}
 	public void wash() {
-		wash.start(0, 1, UiMotion.RESET_WASH.durationMs(), UiMotion.RESET_WASH.easing(), 0);
+		wash.start(0, 1, UiMotion.WASH.durationMs(), UiMotion.WASH.easing(), 0);
 	}
 	public void setHighlight(String query) {
 		highlightQuery = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
@@ -238,9 +238,9 @@ public abstract class ValueRow extends ConfigRow {
 		}
 		hoverAnim.update(ui.delta);
 		var altered = !isDefaultValue();
-		var dotTarget = altered ? 1F : 0F;
-		if (dot.target() != dotTarget) dot.start(dotTarget, UiMotion.DOT);
-		dot.update(ui.delta);
+		var markerTarget = altered ? 1F : 0F;
+		if (marker.target() != markerTarget) marker.start(markerTarget, UiMotion.MARKER);
+		marker.update(ui.delta);
 		wash.update(ui.delta);
 		reset.setVisible(canReset());
 		lock.setVisible(hot && state.showLock && allowLock());
@@ -273,7 +273,7 @@ public abstract class ValueRow extends ConfigRow {
 			);
 		}
 		var left = bounds().x() + UiTheme.INDENT + depth * UiTheme.INDENT;
-		var markerAlpha = dot.value();
+		var markerAlpha = marker.value();
 		if (markerAlpha > 0.01F)
 			painter.rect(bounds().x(), bounds().y(), 2, bounds().height(), UiTheme.mulAlpha(ui.accent().bright(), markerAlpha));
 		painter.groove(bounds().x(), bounds().right(), bounds().y());
