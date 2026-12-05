@@ -259,6 +259,7 @@ public class ConfigHandler<C, V> {
 		triggerKeybinds.clear();
 		triggerKeybinds.putAll(snapshot);
 	}
+	@SuppressWarnings("unused")
 	public static class Builder<C, V> {
 		private final Class<C> configClass;
 		private final ConfigSerializer.Builder<C> serializerBuilder;
