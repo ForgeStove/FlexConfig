@@ -4,6 +4,7 @@
 /run
 /.idea
 !.idea/misc.xml
+!.idea/icon.png
 */build
 */run
 buildSrc/build
