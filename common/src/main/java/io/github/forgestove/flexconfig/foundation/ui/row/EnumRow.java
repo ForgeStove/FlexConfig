@@ -1,9 +1,6 @@
 package io.github.forgestove.flexconfig.foundation.ui.row;
 import io.github.forgestove.flexconfig.api.ConfigTranslationKeys;
-import io.github.forgestove.flexconfig.foundation.client.ClientUtil;
-import io.github.forgestove.flexconfig.foundation.client.Translation;
 import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
-import io.github.forgestove.flexconfig.foundation.ui.core.UiStyle;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.factory.EntryKeybind;
 import io.github.forgestove.flexconfig.foundation.ui.factory.KeybindState;
@@ -49,14 +46,7 @@ public class EnumRow extends ValueRow implements KeybindConflictAware, TriggerKe
 			var dropdown = new UiDropdown(options, this::value, this::setValue, ctx::openDropdown, ctx::closeDropdown);
 			actionBar.add(dropdown, dropdownWidth(options)).add(trigger, TRIGGER_WIDTH);
 		}
-		keybind.register(() -> {
-			var next = nextValue();
-			writeValue(next);
-			if (ClientUtil.mc.player == null) return;
-			var title = node.getTitle().withStyle(UiStyle.WHITE);
-			var valueText = label(next).copy().withStyle(UiStyle.UNDERLINE).withStyle(UiStyle.BOLD);
-			ClientUtil.mc.player.displayClientMessage(Translation.toComponent(title.append(": ").append(valueText)), true);
-		});
+		keybind.register();
 	}
 	/** 默认与按键按钮同宽，选项文字更长时按最长项加左右留白放宽。 */
 	private static int dropdownWidth(List<Option> options) {
@@ -74,10 +64,6 @@ public class EnumRow extends ValueRow implements KeybindConflictAware, TriggerKe
 	}
 	private UiText label(Enum<?> value) {
 		return UiText.translatable(ConfigTranslationKeys.enumValue(ctx.modId(), value));
-	}
-	private Enum<?> nextValue() {
-		var current = (Enum<?>) value();
-		return (Enum<?>) constants[(current.ordinal() + 1) % constants.length];
 	}
 	@Override
 	public boolean hasTriggerKeybind() {

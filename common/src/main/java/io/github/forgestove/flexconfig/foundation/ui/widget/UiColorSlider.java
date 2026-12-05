@@ -1,8 +1,11 @@
 package io.github.forgestove.flexconfig.foundation.ui.widget;
+import com.mojang.blaze3d.platform.InputConstants;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiAnim;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiPainter;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiSound;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import net.minecraft.util.Mth;
 
@@ -15,6 +18,7 @@ public class UiColorSlider extends UiControl {
 	private final Track track;
 	private final UiAnim hover = new UiAnim(0);
 	private boolean dragging;
+	private double dragStart;
 	public UiColorSlider(DoubleSupplier value, DoubleConsumer onChange, Track track) {
 		this.value = value;
 		this.onChange = onChange;
@@ -47,16 +51,17 @@ public class UiColorSlider extends UiControl {
 		if (button != 0 || !focusable() || !hovered(ctx)) return false;
 		ctx.focus.set(this);
 		dragging = true;
+		dragStart = value.getAsDouble();
 		ctx.setDragOwner(this);
 		apply(mouseX);
 		return true;
 	}
 	@Override
-	public boolean keyPressed(UiContext ctx, int keyCode, int scanCode, int modifiers) {
+	public boolean keyPressed(UiContext ctx, Key key) {
 		if (!focusable() || !ctx.focus.is(this)) return false;
-		var delta = switch (keyCode) {
-			case 263, 264 -> -0.01;   // left, down
-			case 262, 265 -> 0.01;    // right, up
+		var delta = switch (key.keyCode()) {
+			case InputConstants.KEY_LEFT, InputConstants.KEY_DOWN -> -0.01;
+			case InputConstants.KEY_RIGHT, InputConstants.KEY_UP -> 0.01;
 			default -> 0D;
 		};
 		if (delta == 0) return false;
@@ -79,6 +84,7 @@ public class UiColorSlider extends UiControl {
 	public boolean mouseReleased(UiContext ctx, double mouseX, double mouseY, int button) {
 		if (!dragging) return false;
 		dragging = false;
+		if (value.getAsDouble() != dragStart) UiSound.click(1.6F);
 		return true;
 	}
 	private void apply(double mouseX) {

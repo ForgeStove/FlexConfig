@@ -30,8 +30,6 @@ public abstract class UiScreenView implements UiView {
 		return true;
 	}
 	@Override
-	public void resize() {}
-	@Override
 	public final void frame(@NotNull GuiGraphics gui, int mouseX, int mouseY, float seconds) {
 		zoom = UiPrefs.zoom(host.guiWidth(), host.guiHeight());
 		logicalWidth = Math.max(1, host.guiWidth() / zoom);

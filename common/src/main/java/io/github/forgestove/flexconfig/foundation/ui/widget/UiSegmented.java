@@ -1,4 +1,6 @@
 package io.github.forgestove.flexconfig.foundation.ui.widget;
+import com.mojang.blaze3d.platform.InputConstants;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiAnim;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
@@ -122,12 +124,13 @@ public class UiSegmented extends UiControl {
 		return true;
 	}
 	@Override
-	public boolean keyPressed(UiContext ctx, int keyCode, int scanCode, int modifiers) {
+	public boolean keyPressed(UiContext ctx, Key key) {
 		if (!focusable() || !ctx.focus.is(this) || labels.isEmpty()) return false;
+		var keyCode = key.keyCode();
 		Integer next = null;
-		if (keyCode == 263) next = Math.max(0, selected - 1);
-		if (keyCode == 262) next = Math.min(labels.size() - 1, selected + 1);
-		if (keyCode == 257 || keyCode == 32) next = selected;
+		if (keyCode == InputConstants.KEY_LEFT) next = Math.max(0, selected - 1);
+		if (keyCode == InputConstants.KEY_RIGHT) next = Math.min(labels.size() - 1, selected + 1);
+		if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_SPACE) next = selected;
 		if (next == null) return false;
 		if (next != selected) onSelect.accept(next);
 		UiSound.click();

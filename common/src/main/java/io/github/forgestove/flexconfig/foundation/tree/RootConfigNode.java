@@ -10,7 +10,6 @@ import io.github.forgestove.flexconfig.api.annotation.RequiresRestart;
 import io.github.forgestove.flexconfig.api.annotation.WarnCheat;
 import io.github.forgestove.flexconfig.api.registration.ConfigCondition;
 import io.github.forgestove.flexconfig.foundation.ConfigChangeDispatcher;
-import io.github.forgestove.flexconfig.foundation.ElementType;
 import io.github.forgestove.flexconfig.foundation.FieldAccess;
 import io.github.forgestove.flexconfig.foundation.FieldValidators;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
@@ -29,7 +28,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 public record RootConfigNode(
-	String modId, String fileName, ImmutableList<CategoryConfigNode> categories, ImmutableList<String> translationKeys
+	String modId, String fileName, ImmutableList<CategoryConfigNode> categories
 ) implements ConfigNode {
 	public static @NotNull RootConfigNode create(Object defaultConfig, String modId, String fileName, ConfigType type) {
 		return new Builder(defaultConfig, modId, fileName, type).build();
@@ -92,6 +91,10 @@ public record RootConfigNode(
 		categories.forEach(node -> node.flushPending(to));
 	}
 	@Override
+	public void syncPending(Object saved, Object active) {
+		categories.forEach(node -> node.syncPending(saved, active));
+	}
+	@Override
 	public void applyRestart(Object saved, Object active, RestartType restartType) {
 		ConfigChangeDispatcher.begin();
 		try {
@@ -135,7 +138,6 @@ public record RootConfigNode(
 		private final String modId;
 		private final String fileName;
 		private final ConfigType type;
-		private final ImmutableList.Builder<String> translationKeys = ImmutableList.builder();
 		private Object defaultConfig;
 		private Builder(Object defaultConfig, String modId, String fileName, ConfigType type) {
 			this.defaultConfig = defaultConfig;
@@ -156,12 +158,11 @@ public record RootConfigNode(
 				.map(this::createCategoryNode)
 				.collect(ImmutableList.toImmutableList());
 			defaultConfig = null;
-			return new RootConfigNode(modId, fileName, categories, translationKeys.build());
+			return new RootConfigNode(modId, fileName, categories);
 		}
 		private CategoryConfigNode createCategoryNode(Field categoryField) {
 			var defaultCategory = FieldAccess.getFieldValue(categoryField, defaultConfig);
 			var categoryKey = ConfigTranslationKeys.category(modId, categoryField.getName());
-			translationKeys.add(categoryKey);
 			var categoryBuilder = CategoryConfigNode.builder()
 				.title(UiText.translatable(categoryKey))
 				.icon(categoryField.getAnnotation(Category.class).icon());
@@ -181,7 +182,6 @@ public record RootConfigNode(
 			var defaultSubCategory = FieldAccess.getFieldValue(subCategoryField, defaultParent);
 			var pathKey = buildPathKey(path);
 			var categoryKey = ConfigTranslationKeys.category(modId, pathKey);
-			translationKeys.add(categoryKey);
 			var builder = CategoryConfigNode.builder()
 				.title(UiText.translatable(categoryKey))
 				.icon(subCategoryField.getAnnotation(Category.class).icon());
@@ -215,14 +215,6 @@ public record RootConfigNode(
 			var valueName = valueField.getName();
 			var pathKey = buildPathKey(path);
 			var titleKey = ConfigTranslationKeys.option(modId, pathKey, valueName);
-			translationKeys.add(titleKey);
-			translationKeys.add(ConfigTranslationKeys.tooltip(titleKey));
-			// 枚举值的显示键：<modId>.config.enum.<枚举类名>.<常量名>
-			if (type.isEnum()) for (var constant : type.getEnumConstants())
-				translationKeys.add(ConfigTranslationKeys.enumValue(modId, (Enum<?>) constant));
-			else if (elementType != null && elementType.raw().isEnum()) for (var constant : elementType.raw().getEnumConstants())
-				translationKeys.add(ConfigTranslationKeys.enumValue(modId, (Enum<?>) constant));
-			else if (elementType != null && !elementType.isSimple()) collectElementTranslationKeys(elementType, titleKey);
 			var fullPath = (pathKey.isEmpty() ? "" : pathKey + ".") + valueName;
 			var tooltip = UiText.translatable(ConfigTranslationKeys.tooltip(titleKey));
 			if (valueField.isAnnotationPresent(WarnCheat.class))
@@ -288,30 +280,6 @@ public record RootConfigNode(
 					: type.cast(value);
 				FieldAccess.writeField(valueHandle, current, target, valueField);
 			};
-		}
-		private void collectElementTranslationKeys(ElementType shape, String listKey) {
-			if (shape.isCollection()) {
-				if (shape.element() != null) collectElementTranslationKeys(shape.element(), listKey);
-				return;
-			}
-			if (shape.isSimple()) return;
-			collectObjectTranslationKeys(shape.raw(), "%s.%s".formatted(listKey, shape.raw().getSimpleName()));
-		}
-		private void collectObjectTranslationKeys(Class<?> type, String prefix) {
-			translationKeys.add(prefix);
-			for (var field : FieldAccess.collectOrderedFields(type)) {
-				var fieldKey = "%s.%s".formatted(prefix, field.getName());
-				translationKeys.add(fieldKey);
-				translationKeys.add(ConfigTranslationKeys.tooltip(fieldKey));
-				if (field.isAnnotationPresent(Category.class)) {
-					collectObjectTranslationKeys(field.getType(), fieldKey);
-					continue;
-				}
-				var fieldType = field.getType().isArray() ? field.getType().getComponentType() : field.getType();
-				if (!fieldType.isEnum()) continue;
-				for (var constant : fieldType.getEnumConstants())
-					translationKeys.add(ConfigTranslationKeys.enumValue(modId, (Enum<?>) constant));
-			}
 		}
 	}
 }

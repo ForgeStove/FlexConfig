@@ -81,7 +81,6 @@ public class UiPainter {
 		if (width <= 0 || height <= 0 || alpha <= 0.004F) return;
 		gui.fill(x, y, x + width, y + height, col(color));
 	}
-	/** 图集精灵的原始像素尺寸。 */
 	public int @Nullable [] imageSize(@Nullable ResourceLocation texture) {
 		if (texture == null) return null;
 		return IMAGE_SIZES.computeIfAbsent(

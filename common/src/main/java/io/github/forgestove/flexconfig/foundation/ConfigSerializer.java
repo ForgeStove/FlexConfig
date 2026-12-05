@@ -1,30 +1,30 @@
 package io.github.forgestove.flexconfig.foundation;
-import com.electronwill.nightconfig.core.CommentedConfig;
-import com.electronwill.nightconfig.core.InMemoryCommentedFormat;
-import com.electronwill.nightconfig.core.UnmodifiableConfig;
-import com.electronwill.nightconfig.core.io.ParsingMode;
-import com.electronwill.nightconfig.core.io.WritingMode;
-import com.electronwill.nightconfig.toml.TomlParser;
-import com.electronwill.nightconfig.toml.TomlWriter;
 import com.mojang.logging.LogUtils;
 import io.github.forgestove.flexconfig.api.ConfigTranslationKeys;
 import io.github.forgestove.flexconfig.api.annotation.Category;
 import io.github.forgestove.flexconfig.api.annotation.ColorValue;
 import io.github.forgestove.flexconfig.api.registration.ConfigHandler;
+import io.github.forgestove.flexconfig.api.registration.ConfigValueRegistry;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
+import io.github.forgestove.flexconfig.foundation.toml.TomlHexInt;
+import io.github.forgestove.flexconfig.foundation.toml.TomlParser;
+import io.github.forgestove.flexconfig.foundation.toml.TomlTable;
+import io.github.forgestove.flexconfig.foundation.toml.TomlWriter;
 import io.github.forgestove.flexconfig.platform.FlexConfigServices;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
-import java.awt.Point;
 import java.lang.reflect.Field;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 public class ConfigSerializer<C> {
 	private static final String KEYBINDS_SECTION = "-keybinds-";
 	private static final Logger LOGGER = LogUtils.getLogger();
@@ -34,26 +34,67 @@ public class ConfigSerializer<C> {
 	private Path targetPath;
 	private ConfigSerializer(Builder<C> builder) {
 		configClass = builder.configClass;
+		validateTypes(configClass);
 		translationPrefix = ConfigStore.getModId(configClass) + ".config";
 	}
 	public static <C> Builder<C> builder(Class<C> configClass) {
 		return new Builder<>(configClass);
 	}
+	/** 嵌套配置类型必须有无参构造器，否则读取时只能静默保留默认值；在注册阶段直接失败。 */
+	public static void validateTypes(Class<?> configClass) {
+		validateType(configClass, new HashSet<>());
+	}
+	private static void validateType(Class<?> type, Set<Class<?>> visited) {
+		if (!visited.add(type)) return;
+		for (var field : FieldAccess.collectOrderedFields(type)) {
+			var shape = FieldAccess.elementShape(field);
+			if (shape == null) validateInstantiable(field.getType(), field, visited);
+			else validateShape(shape, field, visited);
+		}
+	}
+	private static void validateShape(ElementType shape, Field field, Set<Class<?>> visited) {
+		validateInstantiable(shape.raw(), field, visited);
+		if (shape.element() != null) validateShape(shape.element(), field, visited);
+	}
+	private static void validateInstantiable(Class<?> type, Field field, Set<Class<?>> visited) {
+		type = FieldAccess.boxed(type);
+		if (ConfigValueRegistry.adapterFor(type) != null || FieldAccess.isSimpleType(type) || !isConfigObject(type)) return;
+		try {
+			var constructor = type.getDeclaredConstructor();
+			if (!constructor.trySetAccessible())
+				throw new IllegalArgumentException("Config type %s used by field '%s' must have an accessible no-arg constructor".formatted(
+					type.getName(),
+					field.getName()
+				));
+		} catch (NoSuchMethodException e) {
+			throw new IllegalArgumentException(
+				"Config type %s used by field '%s' must declare a no-arg constructor".formatted(
+					type.getName(),
+					field.getName()
+			), e
+			);
+		}
+		validateType(type, visited);
+	}
 	/** 不支持或非法的值返回 {@code null}，由调用方跳过该条。 */
 	private static @Nullable Object toTomlValue(Field field, @Nullable Object value) {
 		if (value == null) return warnNull(field, "value is null");
-		if (field.isAnnotationPresent(ColorValue.class) && !(value instanceof Integer))
-			return warnNull(field, "color value is not an integer");
 		return toTomlElement(field, value);
 	}
 	/** 标量、点、集合与普通对象统一转换；任意一层失败则整条放弃。 */
 	@Nullable
 	private static Object toTomlElement(Field field, @Nullable Object value) {
 		if (value == null) return warnNull(field, "value is null");
-		if (value instanceof Point point) return pointConfig(point);
+		if ((field.getType() == int.class || field.getType() == Integer.class) && field.isAnnotationPresent(ColorValue.class)) {
+			if (!(value instanceof Integer color)) return warnNull(field, "color value is not an integer");
+			return new TomlHexInt(color, field.getAnnotation(ColorValue.class).value());
+		}
+		if (value instanceof Double number && !Double.isFinite(number)) return warnNull(field, "value is not a finite number");
+		if (value instanceof Float number && !Float.isFinite(number)) return warnNull(field, "value is not a finite number");
+		var adapter = ConfigValueRegistry.adapterFor(value.getClass());
+		if (adapter != null) return adapter.encode(value);
 		if (value.getClass().isArray()) return toTomlList(field, FieldAccess.arrayToList(value));
 		if (value instanceof List<?> list) return toTomlList(field, list);
-		if (FieldAccess.isSimpleType(value.getClass())) return scalar(field, value);
 		if (!isConfigObject(value.getClass())) return warnNull(field, "unsupported type " + value.getClass().getName());
 		return objectConfig(value);
 	}
@@ -79,7 +120,7 @@ public class ConfigSerializer<C> {
 		return result;
 	}
 	/** 普通对象写成子表；{@code @Category} 字段同样递归成子表。 */
-	private static CommentedConfig objectConfig(Object value) {
+	private static TomlTable objectConfig(Object value) {
 		var config = inMemory();
 		for (var subField : FieldAccess.collectOrderedFields(value.getClass())) {
 			var subValue = toTomlElement(subField, FieldAccess.getFieldValue(subField, value));
@@ -88,56 +129,9 @@ public class ConfigSerializer<C> {
 		return config;
 	}
 	@Nullable
-	private static Object scalar(Field field, Object value) {
-		if (value == null) return warnNull(field, "unsupported type null");
-		if (value instanceof Boolean bool) return bool;
-		if (value instanceof Integer intValue) return intValue;
-		if (value instanceof Long longValue) return longValue;
-		if (value instanceof Short shortValue) return shortValue;
-		if (value instanceof Byte byteValue) return byteValue;
-		if (value instanceof Double doubleValue) return finite(field, doubleValue);
-		if (value instanceof Float floatValue) return finite(field, floatValue);
-		if (value instanceof Enum<?> anEnum) return anEnum.name();
-		if (value instanceof String string) return string;
-		if (value instanceof Character character) return String.valueOf(character);
-		return warnNull(field, "unsupported type " + value.getClass().getName());
-	}
-	/** NaN 与 Infinity 不是合法的 TOML 浮点，跳过并告警。 */
-	@Nullable
-	private static Double finite(Field field, double value) {
-		if (Double.isNaN(value) || Double.isInfinite(value)) {
-			warnNull(field, "value is not a finite number");
-			return null;
-		}
-		return value;
-	}
-	@Nullable
-	private static Float finite(Field field, float value) {
-		if (Float.isNaN(value) || Float.isInfinite(value)) {
-			warnNull(field, "value is not a finite number");
-			return null;
-		}
-		return value;
-	}
-	/** 点写成子表 {@code {x, y}}，读侧按同样的子表结构取值。 */
-	private static CommentedConfig pointConfig(Point point) {
-		var config = inMemory();
-		config.set("x", point.x);
-		config.set("y", point.y);
-		return config;
-	}
-	@Nullable
 	private static Object warnNull(Field field, String reason) {
 		LOGGER.warn("Skipping option '{}': {}", field.getName(), reason);
 		return null;
-	}
-	/** 含长度校正；字段类型不符或字符串过短无法修正时返回 {@code false}。 */
-	private static boolean setString(Object category, Field field, String value) throws IllegalAccessException {
-		if (field.getType() != String.class) return false;
-		var corrected = FieldValidators.correct(field, value);
-		if (corrected == null) return false;
-		field.set(category, corrected);
-		return true;
 	}
 	/** 出现不支持的元素时整条放弃，返回 {@code null}。 */
 	@Nullable
@@ -166,41 +160,80 @@ public class ConfigSerializer<C> {
 			var list = toList(field, shape.element(), nested);
 			return list == null ? null : FieldAccess.listToArray(shape.raw().getComponentType(), list);
 		}
-		var elementType = shape.raw();
-		if (elementType.isInstance(element)) return element;
-		if (element instanceof String name) {
-			var constant = enumValue(elementType, name);
-			if (constant != null) return constant;
-		}
-		if (element instanceof CommentedConfig pointConfig && elementType == Point.class)
-			return new Point(pointConfig.getInt("x"), pointConfig.getInt("y"));
-		if (element instanceof String string && (elementType == Character.class || elementType == char.class))
-			return string.length() == 1 ? string.charAt(0) : warnNull(field, "character element is not a single character");
-		if (element instanceof CommentedConfig config && !FieldAccess.isSimpleType(elementType) && isConfigObject(elementType))
-			return readObject(field, elementType, config);
-		if (element instanceof Number num) {
-			if (elementType == Integer.class || elementType == int.class) return num.intValue();
-			if (elementType == Long.class || elementType == long.class) return num.longValue();
-			if (elementType == Double.class || elementType == double.class) return num.doubleValue();
-			if (elementType == Float.class || elementType == float.class) return num.floatValue();
-			if (elementType == Short.class || elementType == short.class) return num.shortValue();
-			if (elementType == Byte.class || elementType == byte.class) return num.byteValue();
-			if (elementType == String.class) return num.toString();
-			return warnNull(field, "unsupported list element type " + elementType.getSimpleName());
-		}
-		return warnNull(field, "list element does not match " + elementType.getSimpleName());
+		var converted = convert(field, shape.raw(), element, false);
+		return converted == null ? warnNull(field, "list element does not match " + shape.raw().getSimpleName()) : converted;
 	}
-	/** 不是枚举类型时返回 {@code null}，由调用方按普通值继续处理。 */
-	@Nullable
-	private static Object enumValue(Class<?> type, String name) {
-		var constants = type.getEnumConstants();
-		if (constants == null) return null;
-		for (var constant : constants) if (((Enum<?>) constant).name().equals(name)) return constant;
-		throw new IllegalArgumentException("No enum constant %s.%s".formatted(type.getCanonicalName(), name));
+	/** 字段与列表元素共用的转换；列表元素不做范围校正。 */
+	private static @Nullable Object convert(Field field, Class<?> type, Object value, boolean validate) {
+		if ((field.getType() == int.class || field.getType() == Integer.class) && field.isAnnotationPresent(ColorValue.class)) {
+			var color = parseColor(value, field.getAnnotation(ColorValue.class).value());
+			if (color == null) return null;
+			return validate ? correct(field, type, color) : color;
+		}
+		var adapter = ConfigValueRegistry.adapterFor(type);
+		if (adapter != null) {
+			var converted = adapter.decode(type, value);
+			if (converted == null) return null;
+			return validate ? correct(field, type, converted) : converted;
+		}
+		if (type.isArray()) {
+			if (!(value instanceof List<?> raw)) return null;
+			var shape = FieldAccess.elementShape(field);
+			if (shape == null) return null;
+			var list = toList(field, shape, raw);
+			return list == null ? null : FieldAccess.listToArray(type.getComponentType(), list);
+		}
+		if (List.class.isAssignableFrom(type)) {
+			if (!(value instanceof List<?> raw)) return null;
+			var shape = FieldAccess.elementShape(field);
+			if (shape == null) {
+				LOGGER.warn("Option '{}' uses a raw List; declare a generic element type", field.getName());
+				return null;
+			}
+			return toList(field, shape, raw);
+		}
+		if (value instanceof TomlTable config && !FieldAccess.isSimpleType(type) && isConfigObject(type))
+			return readObject(field, type, config);
+		return type.isInstance(value) ? value : null;
+	}
+	private static @Nullable Object correct(Field field, Class<?> type, Object value) {
+		if (type == int.class || type == Integer.class) return FieldValidators.correct(field, (Integer) value);
+		if (type == long.class || type == Long.class) return FieldValidators.correct(field, (Long) value);
+		if (type == double.class || type == Double.class) return FieldValidators.correct(field, (Double) value);
+		if (type == float.class || type == Float.class) return FieldValidators.correct(field, (Float) value);
+		if (type == String.class) return FieldValidators.correct(field, (String) value);
+		return value;
+	}
+	/** 颜色写成 {@code "#RRGGBB"} 或 {@code "#AARRGGBB"}；读取也接受 {@code [r, g, b]} 和 {@code [r, g, b, a]}。 */
+	private static @Nullable Integer parseColor(Object value, boolean hasAlpha) {
+		if (value instanceof Number number) return number.intValue();
+		if (value instanceof String text) {
+			var hex = text.startsWith("#") ? text.substring(1) : text;
+			if (hex.startsWith("0x") || hex.startsWith("0X")) hex = hex.substring(2);
+			if (hex.length() != 6 && hex.length() != 8) return null;
+			try {
+				var color = (int) Long.parseLong(hex, 16);
+				return hex.length() == 6 && hasAlpha ? color | 0xFF000000 : color;
+			} catch (NumberFormatException exception) {
+				return null;
+			}
+		}
+		if (value instanceof List<?> list && (list.size() == 3 || list.size() == 4)) {
+			var red = channel(list.get(0));
+			var green = channel(list.get(1));
+			var blue = channel(list.get(2));
+			var alpha = list.size() == 4 ? channel(list.get(3)) : Integer.valueOf(hasAlpha ? 255 : 0);
+			if (red == null || green == null || blue == null || alpha == null) return null;
+			return alpha << 24 | red << 16 | green << 8 | blue;
+		}
+		return null;
+	}
+	private static @Nullable Integer channel(Object value) {
+		return value instanceof Number number ? Math.max(0, Math.min(255, number.intValue())) : null;
 	}
 	/** 列表元素是普通对象时按字段名反序列化。 */
 	@Nullable
-	private static Object readObject(Field field, Class<?> type, CommentedConfig config) {
+	private static Object readObject(Field field, Class<?> type, TomlTable config) {
 		var instance = FieldAccess.newInstance(type);
 		if (instance == null) return warnNull(field, "cannot instantiate nested object type " + type.getSimpleName());
 		for (var subField : FieldAccess.collectOrderedFields(type)) {
@@ -220,108 +253,44 @@ public class ConfigSerializer<C> {
 		return instance;
 	}
 	/** 快捷键段：键是配置路径（含点号），必须按字面键写入，否则点号会被解析成层级。 */
-	private static void writeKeybinds(CommentedConfig toml, Map<String, String> keybinds) {
+	private static void writeKeybinds(TomlTable toml, Map<String, String> keybinds) {
 		if (keybinds.isEmpty()) return;
-		var section = toml.createSubConfig();
-		keybinds.forEach((path, value) -> section.set(List.of(path), value));
+		var section = inMemory();
+		keybinds.forEach(section::set);
 		toml.set(KEYBINDS_SECTION, section);
 	}
 	/** 读取快捷键段；兼容旧的、点号被解析成层级的写法。 */
-	public static Map<String, String> readKeybinds(@Nullable CommentedConfig toml) {
+	public static Map<String, String> readKeybinds(@Nullable TomlTable toml) {
 		var result = new LinkedHashMap<String, String>();
 		Object raw = toml == null ? null : toml.get(KEYBINDS_SECTION);
-		if (raw instanceof UnmodifiableConfig section) flatten(section, "", result);
+		if (raw instanceof TomlTable section) flatten(section, "", result);
 		return result;
 	}
-	private static void flatten(UnmodifiableConfig config, String prefix, Map<String, String> out) {
+	private static void flatten(TomlTable config, String prefix, Map<String, String> out) {
 		for (var entry : config.entrySet()) {
 			var path = prefix.isEmpty() ? entry.getKey() : prefix + "." + entry.getKey();
 			var value = entry.getValue();
-			if (value instanceof UnmodifiableConfig sub) flatten(sub, path, out);
+			if (value instanceof TomlTable sub) flatten(sub, path, out);
 			else if (value instanceof String string) out.put(path, string);
 		}
 	}
-	public static @Nullable CommentedConfig read(Path path) throws SerializationException {
+	public static @Nullable TomlTable read(Path path) throws SerializationException {
 		if (!Files.exists(path)) return null;
-		try (var reader = Files.newBufferedReader(path)) {
-			var toml = inMemory();
-			new TomlParser().parse(reader, toml, ParsingMode.REPLACE);
-			return toml;
+		try {
+			return TomlParser.parse(Files.readString(path, StandardCharsets.UTF_8));
 		} catch (Exception e) {
 			throw new SerializationException(e);
 		}
 	}
-	public static CommentedConfig inMemory() {
-		return CommentedConfig.of(LinkedHashMap::new, InMemoryCommentedFormat.defaultInstance());
+	public static TomlTable inMemory() {
+		return new TomlTable();
 	}
 	/** 含范围校正；类型不匹配或不受支持时返回 {@code false}，由调用方保留默认值。 */
 	private static boolean applyValue(Object category, Field field, Object value) throws IllegalAccessException {
 		field.setAccessible(true);
-		var type = field.getType();
-		if (type.isArray()) {
-			if (!(value instanceof List<?> raw)) return false;
-			var elementType = FieldAccess.elementShape(field);
-			if (elementType == null) return false;
-			var list = toList(field, elementType, raw);
-			if (list == null) return false;
-			field.set(category, FieldAccess.listToArray(type.getComponentType(), list));
-			return true;
-		}
-		if (type == Point.class) {
-			if (!(value instanceof CommentedConfig cc)) return false;
-			field.set(category, new Point(cc.getInt("x"), cc.getInt("y")));
-			return true;
-		}
-		if (value instanceof String name) {
-			var constant = enumValue(type, name);
-			if (constant != null) {
-				field.set(category, constant);
-				return true;
-			}
-		}
-		if (value instanceof Number num) {
-			if (type == int.class || type == Integer.class) field.setInt(category, FieldValidators.correct(field, num.intValue()));
-			else if (type == long.class || type == Long.class) field.setLong(category, FieldValidators.correct(field, num.longValue()));
-			else if (type == double.class || type == Double.class)
-				field.setDouble(category, FieldValidators.correct(field, num.doubleValue()));
-			else if (type == float.class || type == Float.class) field.setFloat(category, FieldValidators.correct(field,
-				num.floatValue()));
-			else if (type == byte.class || type == Byte.class) field.setByte(category, num.byteValue());
-			else if (type == short.class || type == Short.class) field.setShort(category, num.shortValue());
-			else return setString(category, field, num.toString());
-			return true;
-		}
-		if (List.class.isAssignableFrom(type)) {
-			if (!(value instanceof List<?> raw)) return false;
-			var elementType = FieldAccess.elementShape(field);
-			if (elementType == null) {
-				LOGGER.warn("Option '{}' uses a raw List; declare a generic element type", field.getName());
-				return false;
-			}
-			var list = toList(field, elementType, raw);
-			if (list == null) return false;
-			field.set(category, list);
-			return true;
-		}
-		if (value instanceof CommentedConfig config && !FieldAccess.isSimpleType(type) && isConfigObject(type)) {
-			var object = readObject(field, type, config);
-			if (object == null) return false;
-			field.set(category, object);
-			return true;
-		}
-		// 原始 boolean 的 isInstance 恒为 false，要单独处理
-		if (value instanceof Boolean bool && (type == boolean.class || type == Boolean.class)) {
-			field.set(category, bool);
-			return true;
-		}
-		if (value instanceof String string && (type == char.class || type == Character.class)) {
-			if (string.length() != 1) return false;
-			field.set(category, string.charAt(0));
-			return true;
-		}
-		if (value instanceof String string) return setString(category, field, string);
-		if (!type.isInstance(value)) return false;
-		field.set(category, value);
+		var converted = convert(field, field.getType(), value, true);
+		if (converted == null) return false;
+		field.set(category, converted);
 		return true;
 	}
 	public void setTargetPath(Path targetPath) {
@@ -334,7 +303,7 @@ public class ConfigSerializer<C> {
 			writeKeybinds(toml, keybinds);
 			var target = targetPath();
 			Files.createDirectories(target.getParent());
-			new TomlWriter().write(toml, target, WritingMode.REPLACE);
+			new TomlWriter().write(toml, target);
 		} catch (Exception e) {
 			throw new SerializationException(e);
 		}
@@ -348,14 +317,14 @@ public class ConfigSerializer<C> {
 		}
 	}
 	/** 文件不存在时返回 {@code null}。 */
-	public @Nullable CommentedConfig read() throws SerializationException {
+	public @Nullable TomlTable read() throws SerializationException {
 		return read(targetPath());
 	}
 	private Path targetPath() {
 		if (targetPath == null) throw new IllegalStateException("Config target path has not been resolved yet");
 		return targetPath;
 	}
-	private CommentedConfig toConfig(C config) throws SerializationException {
+	private TomlTable toConfig(C config) throws SerializationException {
 		var toml = inMemory();
 		try {
 			for (var categoryField : getCategoryFields()) {
@@ -367,8 +336,8 @@ public class ConfigSerializer<C> {
 			throw new SerializationException(e);
 		}
 	}
-	/** 从已解析的 {@link CommentedConfig} 反序列化，不经文件读取。 */
-	public C deserializeFrom(CommentedConfig config) throws SerializationException {
+	/** 从已解析的 {@link TomlTable} 反序列化，不经文件读取。 */
+	public C deserializeFrom(TomlTable config) throws SerializationException {
 		try {
 			var instance = newInstance();
 			var fallbackValues = buildFlatValueMap(config);
@@ -394,11 +363,11 @@ public class ConfigSerializer<C> {
 			throw new SerializationException(e);
 		}
 	}
-	private void writeCategory(CommentedConfig parent, Object category, String path) throws IllegalAccessException {
+	private void writeCategory(TomlTable parent, Object category, String path) throws IllegalAccessException {
 		var name = path.substring(path.lastIndexOf('.') + 1);
 		var comment = translate("category." + path);
-		if (comment != null) parent.setComment(List.of(name), " " + comment.trim());
-		var section = parent.createSubConfig();
+		if (comment != null) parent.setComment(name, " " + comment.trim());
+		var section = inMemory();
 		parent.set(name, section);
 		for (var field : FieldAccess.collectOrderedFields(category.getClass())) {
 			field.setAccessible(true);
@@ -411,7 +380,7 @@ public class ConfigSerializer<C> {
 			var value = toTomlValue(field, field.get(category));
 			if (value == null) continue;
 			var fieldComment = buildFieldComment(path, fieldName);
-			if (!fieldComment.isEmpty()) section.setComment(List.of(fieldName), fieldComment);
+			if (!fieldComment.isEmpty()) section.setComment(fieldName, fieldComment);
 			section.set(fieldName, value);
 		}
 	}
@@ -434,22 +403,22 @@ public class ConfigSerializer<C> {
 		return Translation.getString(key);
 	}
 	/** 字段名到值的平铺映射：字段被移到别的分类路径后，仍可按名称找回旧值。 */
-	private Map<String, Object> buildFlatValueMap(CommentedConfig config) {
+	private Map<String, Object> buildFlatValueMap(TomlTable config) {
 		var map = new HashMap<String, Object>();
 		buildFlatValueMapRecursive(config, map);
 		return map;
 	}
-	private void buildFlatValueMapRecursive(CommentedConfig config, Map<String, Object> map) {
+	private void buildFlatValueMapRecursive(TomlTable config, Map<String, Object> map) {
 		for (var entry : config.entrySet()) {
 			var key = entry.getKey();
 			var value = entry.getValue();
-			if (value instanceof CommentedConfig sub) buildFlatValueMapRecursive(sub, map);
+			if (value instanceof TomlTable sub) buildFlatValueMapRecursive(sub, map);
 			else map.putIfAbsent(key, value);
 		}
 	}
-	private void readCategory(CommentedConfig config, String categoryName, Object category, Map<String, Object> fallbackValues) throws
+	private void readCategory(TomlTable config, String categoryName, Object category, Map<String, Object> fallbackValues) throws
 		IllegalAccessException {
-		CommentedConfig subConfig = config.get(categoryName) instanceof CommentedConfig cc ? cc : null;
+		TomlTable subConfig = config.getTable(categoryName);
 		for (var field : FieldAccess.collectOrderedFields(category.getClass())) {
 			field.setAccessible(true);
 			if (field.isAnnotationPresent(Category.class)) {

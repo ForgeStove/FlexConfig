@@ -1,10 +1,10 @@
 package io.github.forgestove.flexconfig.foundation.ui;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
-import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.Char;
-import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.Key;
-import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.MouseDown;
-import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.MouseDrag;
-import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.MouseUp;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Char;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDown;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDrag;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseUp;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiFocus.Target;
@@ -18,7 +18,7 @@ import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton.Style;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiColorSlider;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiControl;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiTextField;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import java.awt.Color;
 import java.util.ArrayList;
@@ -107,25 +107,17 @@ public class ColorPickerView extends UiScreenView {
 		ui.setAccent(host.accent());
 	}
 	@Override
-	public boolean input(ConfigInput event) {
+	public boolean input(UiInputEvent event) {
 		if (event instanceof MouseDown e) return pressControl(controls(), e.x(), e.y(), e.button());
 		if (event instanceof MouseUp e) return releaseControl(e.x(), e.y(), e.button());
 		if (event instanceof MouseDrag e) return dragControl(e.x(), e.y(), e.button(), e.dragX(), e.dragY());
-		if (event instanceof Key e) return key(e.keyCode(), e.scanCode(), e.modifiers());
+		if (event instanceof Key e) return key(e);
 		if (event instanceof Char e) return ui.focus.is(hex) && hex.charTyped(ui, e.codePoint());
 		return false;
 	}
 	@Override
 	public void onClose() {
 		host.close();
-	}
-	@Override
-	public void onRemoved() {}
-	@Override
-	public void refresh() {}
-	@Override
-	public boolean closed() {
-		return false;
 	}
 	private void updateHSBFromColor(int color) {
 		if (hasAlpha) alpha = alphaOf(color);
@@ -248,19 +240,20 @@ public class ColorPickerView extends UiScreenView {
 		controls.add(cancel);
 		return controls;
 	}
-	private boolean key(int keyCode, int scanCode, int modifiers) {
-		if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+	private boolean key(Key key) {
+		var keyCode = key.keyCode();
+		if (keyCode == InputConstants.KEY_ESCAPE) {
 			host.close();
 			return true;
 		}
-		if (keyCode == GLFW.GLFW_KEY_TAB) {
+		if (keyCode == InputConstants.KEY_TAB) {
 			ui.setFocusVisible(true);
 			ui.focus.move(host.shiftDown() ? -1 : 1);
 			return true;
 		}
-		for (var slider : sliders) if (slider.keyPressed(ui, keyCode, scanCode, modifiers)) return true;
-		if (hex.keyPressed(ui, keyCode, scanCode, modifiers)) return true;
-		if (ok.keyPressed(ui, keyCode, scanCode, modifiers)) return true;
-		return cancel.keyPressed(ui, keyCode, scanCode, modifiers);
+		for (var slider : sliders) if (slider.keyPressed(ui, key)) return true;
+		if (hex.keyPressed(ui, key)) return true;
+		if (ok.keyPressed(ui, key)) return true;
+		return cancel.keyPressed(ui, key);
 	}
 }

@@ -6,7 +6,6 @@ public class UiMotion {
 	public static final SpringSpec CONTROL = new SpringSpec(0.18F, 0.82F);
 	public static final SpringSpec SELECT = new SpringSpec(0.18F, 0.9F);
 	public static final SpringSpec INDICATOR_LEAD = new SpringSpec(0.14F, 1F);
-	public static final SpringSpec INDICATOR_TRAIL = new SpringSpec(0.24F, 1F);
 	public static final SpringSpec THUMB = new SpringSpec(0.12F, 1F);
 	public static final SpringSpec SEARCH_WIDTH = new SpringSpec(0.2F, 1F);
 	public static final SpringSpec SCROLL = new SpringSpec(0.16F, 1F);
@@ -19,8 +18,9 @@ public class UiMotion {
 	public static final TweenSpec POPUP_IN = new TweenSpec(120F, UiEasing.ENTER);
 	public static final TweenSpec POPUP_OUT = new TweenSpec(80F, UiEasing.EXIT);
 	public static final TweenSpec TOOLTIP_FADE = new TweenSpec(100F, UiEasing.ENTER);
-	public static final TweenSpec RESET_WASH = new TweenSpec(260F, UiEasing.ENTER);
-	public static final TweenSpec DOT = new TweenSpec(120F, UiEasing.ENTER);
+	public static final TweenSpec WASH = new TweenSpec(500F, UiEasing.ENTER);
+	public static final TweenSpec MARKER = new TweenSpec(200F, UiEasing.ENTER);
+	public static final TweenSpec ICON_SWEEP = new TweenSpec(300F, UiEasing.LINEAR);
 	public static final float RISE = 6F;
 	public static final float CLOSE_DROP = 4F;
 	public static final float CONTENT_ROWS_DELAY = 80F;

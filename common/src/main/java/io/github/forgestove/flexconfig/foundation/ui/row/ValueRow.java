@@ -34,7 +34,7 @@ public abstract class ValueRow extends ConfigRow {
 	private final UiText label;
 	private final @Nullable UiText tooltip;
 	private final UiAnim hoverAnim = new UiAnim(0, UiMotion.HOVER_IN);
-	private final UiTween dot = new UiTween(0);
+	private final UiTween marker = new UiTween(0);
 	private final UiTween wash = new UiTween(1);
 	private boolean hoverWas;
 	private String highlightQuery = "";
@@ -73,7 +73,7 @@ public abstract class ValueRow extends ConfigRow {
 		return node;
 	}
 	public void wash() {
-		wash.start(0, 1, UiMotion.RESET_WASH.durationMs(), UiMotion.RESET_WASH.easing(), 0);
+		wash.start(0, 1, UiMotion.WASH.durationMs(), UiMotion.WASH.easing(), 0);
 	}
 	public void setHighlight(String query) {
 		highlightQuery = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
@@ -84,7 +84,7 @@ public abstract class ValueRow extends ConfigRow {
 	}
 	public boolean canReset() {
 		return !state.readOnly && (
-			this instanceof TriggerKeybindAware aware && aware.hasTriggerKeybind() || !node.isDefaultValue(ctx.config())
+			this instanceof TriggerKeybindAware aware && aware.hasTriggerKeybind() || !state.defaultValue
 		);
 	}
 	public UiText resetLabel() {
@@ -116,7 +116,6 @@ public abstract class ValueRow extends ConfigRow {
 	/** 描述文本的可用宽度；高度计算和绘制共用，避免换行行数与实际渲染不一致。 */
 	private int descriptionWidth(int width) {
 		var inset = UiTheme.INDENT + depth * UiTheme.INDENT + titleRightInset() + UiTheme.PADDING * 2;
-		if (dot.value() > 0.01 || !isDefaultValue()) inset += 6;
 		if (!controlBelow) inset += actionBar.usedWidth();
 		return Math.max(20, width - inset);
 	}
@@ -143,8 +142,7 @@ public abstract class ValueRow extends ConfigRow {
 			var hint = Translation.tooltipDefault(defaultValue).copy().withStyle(UiStyle.GRAY);
 			out = out.append("\n").append(hint);
 			hasBody = true;
-			if (!node.isDefaultValue(ctx.config()))
-				out = out.append("\n").append(Translation.TOOLTIP_CHANGED.copy().withStyle(UiStyle.GRAY));
+			if (!state.defaultValue) out = out.append("\n").append(Translation.TOOLTIP_CHANGED.copy().withStyle(UiStyle.GRAY));
 		}
 		if (state.validationError != null) {
 			out = out.append("\n").append(state.validationError.copy().withStyle(UiStyle.RED));
@@ -165,8 +163,7 @@ public abstract class ValueRow extends ConfigRow {
 			for (var element : list) parts.add(displayValue(element));
 			return "[" + String.join(", ", parts) + "]";
 		}
-		if (value instanceof Enum<?> constant)
-			return UiText.translatable(ConfigTranslationKeys.enumValue(ctx.modId(), constant)).getString();
+		if (value instanceof Enum<?> constant) return UiText.translatable(ConfigTranslationKeys.enumValue(ctx.modId(), constant)).getString();
 		if (value instanceof Boolean bool) return (bool ? Translation.ON_LABEL : Translation.OFF_LABEL).getString();
 		if (value instanceof Point point) return point.x + ", " + point.y;
 		// 没有自定义 toString 的对象只显示类型名，避免默认值提示里出现 Class@hash
@@ -229,9 +226,9 @@ public abstract class ValueRow extends ConfigRow {
 		}
 		hoverAnim.update(ui.delta);
 		var altered = !isDefaultValue();
-		var dotTarget = altered ? 1F : 0F;
-		if (dot.target() != dotTarget) dot.start(dotTarget, UiMotion.DOT);
-		dot.update(ui.delta);
+		var markerTarget = altered ? 1F : 0F;
+		if (marker.target() != markerTarget) marker.start(markerTarget, UiMotion.MARKER);
+		marker.update(ui.delta);
 		wash.update(ui.delta);
 		reset.setVisible(canReset());
 		lock.setVisible(hot && state.showLock && allowLock());
@@ -263,13 +260,11 @@ public abstract class ValueRow extends ConfigRow {
 				UiTheme.mulAlpha(ui.accent().wash(), 1F - t)
 			);
 		}
-		painter.groove(bounds().x(), bounds().right(), bounds().bottom() - 2);
 		var left = bounds().x() + UiTheme.INDENT + depth * UiTheme.INDENT;
-		var dotSize = Math.round(2F * dot.value());
-		if (dotSize > 0) {
-			painter.rect(left, titleTop() + 3, dotSize, dotSize, ui.accent().bright());
-			left += 6;
-		}
+		var markerAlpha = marker.value();
+		if (markerAlpha > 0.01F)
+			painter.rect(bounds().x(), bounds().y(), 2, bounds().height(), UiTheme.mulAlpha(ui.accent().bright(), markerAlpha));
+		painter.groove(bounds().x(), bounds().right(), bounds().y());
 		var available = descriptionWidth(bounds().width());
 		var title = painter.trim(label.getString(), available);
 		var titleY = titleTop();
@@ -321,6 +316,6 @@ public abstract class ValueRow extends ConfigRow {
 	}
 	@Override
 	public boolean isDefaultValue() {
-		return node.isDefaultValue(ctx.config());
+		return state.defaultValue;
 	}
 }

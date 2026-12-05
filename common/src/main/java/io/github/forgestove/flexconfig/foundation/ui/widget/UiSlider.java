@@ -1,4 +1,6 @@
 package io.github.forgestove.flexconfig.foundation.ui.widget;
+import com.mojang.blaze3d.platform.InputConstants;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiAnim;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
@@ -169,16 +171,17 @@ public class UiSlider extends UiControl {
 		return true;
 	}
 	@Override
-	public boolean keyPressed(UiContext ctx, int keyCode, int scanCode, int modifiers) {
-		if (editor != null) return editorKeyPressed(ctx, keyCode, scanCode, modifiers);
+	public boolean keyPressed(UiContext ctx, Key key) {
+		if (editor != null) return editorKeyPressed(ctx, key);
 		if (!focusable() || !ctx.focus.is(this)) return false;
-		if (keyCode == 263) {   // left
+		var keyCode = key.keyCode();
+		if (keyCode == InputConstants.KEY_LEFT) {
 			double value1 = value.getAsDouble() - step;
 			onDrag.accept(Mth.clamp(value1, min, max));
 			onCommit.run();
 			return true;
 		}
-		if (keyCode == 262) {   // right
+		if (keyCode == InputConstants.KEY_RIGHT) {
 			double value1 = value.getAsDouble() + step;
 			onDrag.accept(Mth.clamp(value1, min, max));
 			onCommit.run();
@@ -237,18 +240,18 @@ public class UiSlider extends UiControl {
 		} catch (NumberFormatException ignored) {}
 		closeEditor();
 	}
-	private boolean editorKeyPressed(UiContext ctx, int keyCode, int scanCode, int modifiers) {
+	private boolean editorKeyPressed(UiContext ctx, Key key) {
 		var field = editor;
 		if (field == null) return false;
 		if (!ctx.focus.is(field)) {
 			closeEditor();
 			return false;
 		}
-		if (keyCode == 256) {
+		if (key.keyCode() == InputConstants.KEY_ESCAPE) {
 			closeEditor();
 			return true;
 		}
-		field.keyPressed(ctx, keyCode, scanCode, modifiers);
+		field.keyPressed(ctx, key);
 		return true;
 	}
 	private void closeEditor() {

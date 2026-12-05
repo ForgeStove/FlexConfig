@@ -1,5 +1,6 @@
 package io.github.forgestove.flexconfig.foundation.ui.screen;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiPointerRouter;
@@ -10,7 +11,7 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton.Style;
 import org.jetbrains.annotations.Nullable;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 public class DialogView {
 	private static final int MAX_WIDTH = 300, PAD = 8, BUTTON_WIDTH = 70, BUTTON_HEIGHT = 18;
 	private final UiButton confirm, cancel;
@@ -42,9 +43,10 @@ public class DialogView {
 		if (pointer.press(ui, cancel, mouseX, mouseY, button)) return;
 		pointer.press(ui, confirm, mouseX, mouseY, button);
 	}
-	public boolean keyPressed(int keyCode) {
-		if (keyCode == GLFW.GLFW_KEY_ESCAPE) cancel();
-		else if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) confirm();
+	public boolean keyPressed(Key key) {
+		var keyCode = key.keyCode();
+		if (keyCode == InputConstants.KEY_ESCAPE) cancel();
+		else if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER) confirm();
 		return true;
 	}
 	public void render(UiContext ui, int logicalWidth, int logicalHeight) {

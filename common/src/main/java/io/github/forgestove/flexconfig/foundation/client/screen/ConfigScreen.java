@@ -20,7 +20,7 @@ public class ConfigScreen<C, V> extends MinecraftScreen implements ConfigActions
 		this.handler = handler;
 		root = handler.getConfigTree();
 		parent = ClientUtil.mc.screen;
-		shell = new ConfigShell(this, handler);
+		shell = new ConfigShell(this, handler, parent instanceof MinecraftScreen);
 		setView(shell);
 	}
 	public void refresh() {

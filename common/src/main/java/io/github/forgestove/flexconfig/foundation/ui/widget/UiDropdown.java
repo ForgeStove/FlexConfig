@@ -1,5 +1,7 @@
 package io.github.forgestove.flexconfig.foundation.ui.widget;
 import com.mojang.blaze3d.platform.InputConstants;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
+import io.github.forgestove.flexconfig.foundation.ui.compat.SearchMatcher;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiAnim;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
@@ -75,7 +77,7 @@ public class UiDropdown extends UiControl implements UiPopup {
 		var query = filter.value().trim().toLowerCase();
 		if (query.isEmpty()) return options;
 		var result = new ArrayList<Option>();
-		for (var option : options) if (option.label().getString().toLowerCase().contains(query)) result.add(option);
+		for (var option : options) if (SearchMatcher.contains(option.label().getString().toLowerCase(), query)) result.add(option);
 		return result;
 	}
 	@Override
@@ -218,8 +220,9 @@ public class UiDropdown extends UiControl implements UiPopup {
 		return true;
 	}
 	@Override
-	public boolean popupKeyPressed(UiContext ctx, int keyCode, int scanCode, int modifiers) {
+	public boolean popupKeyPressed(UiContext ctx, Key key) {
 		if (!open) return false;
+		var keyCode = key.keyCode();
 		var list = filtered();
 		if (keyCode == InputConstants.KEY_ESCAPE) {
 			onClose.run();
@@ -238,7 +241,7 @@ public class UiDropdown extends UiControl implements UiPopup {
 			else onClose.run();
 			return true;
 		}
-		return filter.keyPressed(ctx, keyCode, scanCode, modifiers);
+		return filter.keyPressed(ctx, key);
 	}
 	@Override
 	public boolean popupCharTyped(UiContext ctx, char codePoint) {

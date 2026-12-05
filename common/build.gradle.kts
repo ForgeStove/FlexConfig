@@ -10,10 +10,6 @@ legacyForge {
 		minecraftVersion.set(p("mcVersion"))
 	}
 }
-dependencies {
-	compileOnly("com.electronwill.night-config:core:${p("nightConfigVersion")}")
-	compileOnly("com.electronwill.night-config:toml:${p("nightConfigVersion")}")
-}
 configurations {
 	create("commonJava") {
 		isCanBeResolved = false

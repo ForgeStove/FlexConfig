@@ -1,7 +1,7 @@
 package io.github.forgestove.flexconfig.foundation.ui.screen;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
-import io.github.forgestove.flexconfig.foundation.ui.core.UiFocus;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiFocus.Target;
 import io.github.forgestove.flexconfig.foundation.ui.row.ConfigRow;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiControl;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiScrollPane;
@@ -58,7 +58,7 @@ public class RowListView extends UiScrollPane {
 		}
 	}
 	/** 收集可见行的可聚焦控件，顺序与绘制一致。 */
-	public void addFocusables(List<UiFocus.Target> out) {
+	public void addFocusables(List<Target> out) {
 		for (var row : rows.get()) {
 			if (!row.bounds().intersects(content)) continue;
 			for (var control : row.controls()) if (control.focusable()) out.add(control);

@@ -1,10 +1,12 @@
 package io.github.forgestove.flexconfig.foundation.ui;
+import com.mojang.blaze3d.platform.InputConstants;
+import io.github.forgestove.flexconfig.api.ConfigTranslationKeys;
 import io.github.forgestove.flexconfig.api.client.FlexConfigScreenFactory;
 import io.github.forgestove.flexconfig.api.registration.ConfigHandler;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
-import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.Key;
-import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.MouseDown;
-import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.MouseUp;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDown;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseUp;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiFocus.Target;
@@ -18,7 +20,6 @@ import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton.Style;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiControl;
 import org.jetbrains.annotations.Nullable;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,6 +29,7 @@ public class ConfigFileView extends UiScreenView {
 	private final ConfigActions actions;
 	private final String modId;
 	private final List<ConfigHandler<?, ?>> handlers;
+	private final boolean backdropImmediate;
 	private final List<UiButton> fileButtons = new ArrayList<>();
 	private final UiTween backdropAnim = new UiTween(0);
 	private final UiTween windowAnim = new UiTween(0);
@@ -37,11 +39,12 @@ public class ConfigFileView extends UiScreenView {
 	private UiBounds panel = UiBounds.EMPTY;
 	private boolean opened, closing;
 	private @Nullable Runnable closeAction;
-	public ConfigFileView(ConfigActions host, UiText title, String modId, List<ConfigHandler<?, ?>> handlers) {
+	public ConfigFileView(ConfigActions host, UiText title, String modId, List<ConfigHandler<?, ?>> handlers, boolean backdropImmediate) {
 		super(host, title);
 		actions = host;
 		this.modId = modId;
 		this.handlers = handlers;
+		this.backdropImmediate = backdropImmediate;
 	}
 	@Override
 	public void init() {
@@ -58,7 +61,8 @@ public class ConfigFileView extends UiScreenView {
 		doneButton = new UiButton(Translation.DONE_LABEL.copy().withStyle(UiStyle.BOLD), Style.PRIMARY, this::onClose);
 		if (!opened) {
 			opened = true;
-			backdropAnim.start(0, 1, UiMotion.BACKDROP_IN);
+			if (backdropImmediate) backdropAnim.snap(1);
+			else backdropAnim.start(0, 1, UiMotion.BACKDROP_IN);
 			windowAnim.start(0, 1, UiMotion.ENTER);
 			riseAnim.start(UiMotion.RISE, 0, UiMotion.ENTER);
 		} else {
@@ -71,7 +75,7 @@ public class ConfigFileView extends UiScreenView {
 		}
 	}
 	@Override
-	public boolean input(ConfigInput event) {
+	public boolean input(UiInputEvent event) {
 		if (event instanceof MouseDown e) {
 			if (closing) return false;
 			var controls = new ArrayList<UiControl>(fileButtons);
@@ -79,7 +83,7 @@ public class ConfigFileView extends UiScreenView {
 			return pressControl(controls, e.x(), e.y(), e.button());
 		}
 		if (event instanceof MouseUp e) return !closing && releaseControl(e.x(), e.y(), e.button());
-		if (event instanceof Key e) return key(e.keyCode(), e.scanCode(), e.modifiers());
+		if (event instanceof Key e) return key(e);
 		return false;
 	}
 	@Override
@@ -89,22 +93,13 @@ public class ConfigFileView extends UiScreenView {
 		closeAction = actions::close;
 		closeAnim.start(1, 0, UiMotion.EXIT);
 	}
-	@Override
-	public void onRemoved() {}
-	@Override
-	public void refresh() {}
-	@Override
-	public boolean closed() {
-		return closing;
-	}
 	private void updatePanel() {
-		var width = 300;
-		var height = 22 + 12 + Math.max(1, fileButtons.size()) * (BUTTON_HEIGHT + SPACING) + BUTTON_HEIGHT + 16;
+		var width = 200;
+		var height = 50 + Math.max(1, fileButtons.size()) * (BUTTON_HEIGHT + SPACING) + BUTTON_HEIGHT;
 		panel = new UiBounds((logicalWidth - width) / 2, (logicalHeight - height) / 2, width, height);
 	}
 	private UiText label(ConfigHandler<?, ?> handler) {
-		var key = "%s.config.file.%s".formatted(modId, handler.getType().extension());
-		return UiText.translatableWithFallback(handler.getFileName(), key);
+		return UiText.translatable(ConfigTranslationKeys.file(modId, handler.getType()));
 	}
 	@Override
 	protected void renderUi(UiContext ui, int mouseX, int mouseY, float seconds) {
@@ -113,6 +108,8 @@ public class ConfigFileView extends UiScreenView {
 		windowAnim.update(seconds);
 		riseAnim.update(seconds);
 		closeAnim.update(seconds);
+		var painter = ui.painter;
+		painter.rect(0, 0, logicalWidth, logicalHeight, UiTheme.mulAlpha(UiTheme.BACKDROP_TOP, backdropAnim.value()));
 		if (closing && closeAnim.done()) {
 			var action = closeAction;
 			closing = false;
@@ -121,9 +118,7 @@ public class ConfigFileView extends UiScreenView {
 			return;
 		}
 		updatePanel();
-		var painter = ui.painter;
 		var closeFactor = closeAnim.value();
-		painter.rect(0, 0, logicalWidth, logicalHeight, UiTheme.mulAlpha(UiTheme.BACKDROP_TOP, backdropAnim.value() * closeFactor));
 		var rise = riseAnim.value() + (closing ? (1F - closeFactor) * UiMotion.CLOSE_DROP : 0);
 		painter.pushAlpha(windowAnim.value() * closeFactor);
 		painter.pushTranslate(0, rise);
@@ -162,18 +157,19 @@ public class ConfigFileView extends UiScreenView {
 	protected boolean showTooltip() {
 		return !closing;
 	}
-	private boolean key(int keyCode, int scanCode, int modifiers) {
+	private boolean key(Key key) {
+		var keyCode = key.keyCode();
 		if (closing) return true;
-		if (keyCode == GLFW.GLFW_KEY_ESCAPE || keyCode == GLFW.GLFW_KEY_BACKSPACE) {
+		if (keyCode == InputConstants.KEY_ESCAPE || keyCode == InputConstants.KEY_BACKSPACE) {
 			onClose();
 			return true;
 		}
-		if (keyCode == GLFW.GLFW_KEY_TAB) {
+		if (keyCode == InputConstants.KEY_TAB) {
 			ui.setFocusVisible(true);
 			ui.focus.move(host.shiftDown() ? -1 : 1);
 			return true;
 		}
-		for (var fileButton : fileButtons) if (fileButton.keyPressed(ui, keyCode, scanCode, modifiers)) return true;
-		return doneButton.keyPressed(ui, keyCode, scanCode, modifiers);
+		for (var fileButton : fileButtons) if (fileButton.keyPressed(ui, key)) return true;
+		return doneButton.keyPressed(ui, key);
 	}
 }

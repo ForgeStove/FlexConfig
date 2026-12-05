@@ -1,17 +1,16 @@
 package io.github.forgestove.flexconfig.foundation.client;
-import com.electronwill.nightconfig.core.CommentedConfig;
-import com.electronwill.nightconfig.toml.TomlParser;
 import com.mojang.logging.LogUtils;
 import io.github.forgestove.flexconfig.api.FileKey;
 import io.github.forgestove.flexconfig.foundation.ConfigStore;
 import io.github.forgestove.flexconfig.foundation.LockValueCodec;
 import io.github.forgestove.flexconfig.foundation.network.ConfigLockPayload;
+import io.github.forgestove.flexconfig.foundation.toml.TomlParser;
+import io.github.forgestove.flexconfig.foundation.toml.TomlTable;
 import io.github.forgestove.flexconfig.platform.FlexConfigServices;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
-import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -21,16 +20,16 @@ public class ClientLockManager {
 	private static final Map<LockKey, Boolean> pendingLocks = new LinkedHashMap<>();
 	private static final Map<FileKey, Map<String, String>> lockedConfigs = new HashMap<>();
 	private static final Map<LockKey, Object> originalValues = new HashMap<>();
-	private static final Map<FileKey, CommentedConfig> syncedConfigs = new HashMap<>();
+	private static final Map<FileKey, TomlTable> syncedConfigs = new HashMap<>();
 	private static boolean receivedSync = false;
 	public static void setLocks(String modId, String fileName, String tomlContent) {
 		if (ClientUtil.mc.getConnection() == null && !ClientUtil.mc.isSingleplayer()) return;
 		var key = new FileKey(modId, fileName);
 		if (!ConfigStore.isLockable(key)) return;
 		receivedSync = true;
-		CommentedConfig tomlConfig;
+		TomlTable tomlConfig;
 		try {
-			tomlConfig = new TomlParser().parse(new StringReader(tomlContent));
+			tomlConfig = TomlParser.parse(tomlContent);
 		} catch (Exception e) {
 			LOGGER.error(e.getMessage());
 			return;
@@ -82,12 +81,12 @@ public class ClientLockManager {
 			node.resetToActive(config);
 		}
 	}
-	private static void collectPaths(CommentedConfig config, String prefix, Map<String, String> result) {
+	private static void collectPaths(TomlTable config, String prefix, Map<String, String> result) {
 		config.entrySet().forEach(entry -> {
 			var key = entry.getKey();
 			var value = entry.getValue();
 			var path = prefix.isEmpty() ? key : prefix + "." + key;
-			if (value instanceof CommentedConfig sub) collectPaths(sub, path, result);
+			if (value instanceof TomlTable sub) collectPaths(sub, path, result);
 			else result.put(path, String.valueOf(value));
 		});
 	}

@@ -1,6 +1,7 @@
 package io.github.forgestove.flexconfig.foundation.ui.screen;
 import io.github.forgestove.flexconfig.foundation.client.ClientUtil;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiAnim;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
@@ -114,14 +115,14 @@ public class HeaderBar {
 		if (pointer.press(ui, closeButton, mouseX, mouseY, button)) return true;
 		return pointer.press(ui, searchField, mouseX, mouseY, button);
 	}
-	public boolean keyPressed(UiContext ui, int keyCode, int scanCode, int modifiers) {
-		if (searchField.keyPressed(ui, keyCode, scanCode, modifiers)) return true;
-		if (changedChip.keyPressed(ui, keyCode, scanCode, modifiers)) return true;
-		if (pageMenuButton.keyPressed(ui, keyCode, scanCode, modifiers)) return true;
-		return undoButton.keyPressed(ui, keyCode, scanCode, modifiers);
+	public boolean keyPressed(UiContext ui, Key key) {
+		if (searchField.keyPressed(ui, key)) return true;
+		if (changedChip.keyPressed(ui, key)) return true;
+		if (pageMenuButton.keyPressed(ui, key)) return true;
+		return undoButton.keyPressed(ui, key);
 	}
-	public boolean closeKeyPressed(UiContext ui, int keyCode, int scanCode, int modifiers) {
-		return closeButton.keyPressed(ui, keyCode, scanCode, modifiers);
+	public boolean closeKeyPressed(UiContext ui, Key key) {
+		return closeButton.keyPressed(ui, key);
 	}
 	public List<UiControl> focusables() {
 		var controls = new ArrayList<UiControl>();

@@ -16,7 +16,7 @@ public class ConfigFileScreen extends MinecraftScreen implements ConfigActions {
 		super(UiText.from(ClientUtil.modName(modId)));
 		parent = ClientUtil.mc.screen;
 		this.handlers = handlers;
-		setView(new ConfigFileView(this, uiTitle(), modId, handlers));
+		setView(new ConfigFileView(this, uiTitle(), modId, handlers, parent instanceof MinecraftScreen));
 	}
 	@Override
 	public int guiWidth() {

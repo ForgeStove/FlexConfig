@@ -1,5 +1,4 @@
 package io.github.forgestove.flexconfig.api.registration;
-import com.electronwill.nightconfig.core.CommentedConfig;
 import com.mojang.logging.LogUtils;
 import io.github.forgestove.flexconfig.api.ConfigType;
 import io.github.forgestove.flexconfig.api.FileKey;
@@ -11,9 +10,13 @@ import io.github.forgestove.flexconfig.foundation.ConfigSerializer;
 import io.github.forgestove.flexconfig.foundation.ConfigStore;
 import io.github.forgestove.flexconfig.foundation.ConfigWatchService;
 import io.github.forgestove.flexconfig.foundation.SerializationException;
+import io.github.forgestove.flexconfig.foundation.toml.TomlParser;
+import io.github.forgestove.flexconfig.foundation.toml.TomlTable;
+import io.github.forgestove.flexconfig.foundation.tree.IndexedValueNode;
 import io.github.forgestove.flexconfig.foundation.tree.RootConfigNode;
 import io.github.forgestove.flexconfig.foundation.ui.factory.EntryKeybind;
 import io.github.forgestove.flexconfig.foundation.ui.factory.Keybinds;
+import io.github.forgestove.flexconfig.foundation.ui.model.TriggerActions;
 import io.github.forgestove.flexconfig.platform.FlexConfigServices;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -26,7 +29,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 public class ConfigHandler<C, V> {
@@ -44,9 +46,6 @@ public class ConfigHandler<C, V> {
 	private final MenuOptions menuOptions;
 	private final Accent accent;
 	private final Map<String, String> triggerKeybinds = new LinkedHashMap<>();
-	private final List<ConfigSaveListener<C>> saveListeners = new ArrayList<>();
-	private final List<ConfigLoadListener<C>> loadListeners = new ArrayList<>();
-	private final List<ConfigValidator<C>> validators = new ArrayList<>();
 	@Nullable private Path resolvedPath;
 	private ConfigHandler(Builder<C, V> builder) {
 		configClass = builder.configClass;
@@ -82,25 +81,30 @@ public class ConfigHandler<C, V> {
 	public void loadFromDisk(@Nullable MinecraftServer server) {
 		resolvedPath = ConfigNaming.resolve(type, fileName, server);
 		serializer.setTargetPath(resolvedPath);
-		reloadAndCopy();
+		reloadAndCopy(false);
 	}
 	public void reloadAndCopy() {
+		reloadAndCopy(true);
+	}
+	private void reloadAndCopy(boolean live) {
 		if (resolvedPath == null) return;
-		CommentedConfig toml;
+		TomlTable toml;
 		try {
 			toml = serializer.read();
 		} catch (SerializationException e) {
 			LOGGER.error("Failed to read configuration, keeping current values", e);
 			return;
 		}
-		var fresh = acceptLoaded(toml == null ? newInstance() : deserialize(toml));
+		var fresh = toml == null ? newInstance() : deserialize(toml);
 		configTree.copy(fresh, savedConfig);
+		// 初始加载没有运行中的旧值可保护，延迟生效的字段直接落到活动配置
+		if (live) configTree.syncPending(savedConfig, activeConfig);
 		configTree.copyForRuntime(fresh, activeConfig);
 		triggerKeybinds.clear();
 		if (toml != null) triggerKeybinds.putAll(ConfigSerializer.readKeybinds(toml));
 		ConfigWatchService.markCurrent(new FileKey(modId, fileName));
 	}
-	private C deserialize(CommentedConfig toml) {
+	private C deserialize(TomlTable toml) {
 		try {
 			return serializer.deserializeFrom(toml);
 		} catch (SerializationException e) {
@@ -108,17 +112,28 @@ public class ConfigHandler<C, V> {
 			return newInstance();
 		}
 	}
-	public void applySynced(CommentedConfig toml) {
-		var fresh = acceptLoaded(deserialize(toml));
+	public boolean applySynced(String toml) {
+		TomlTable parsed;
+		try {
+			parsed = TomlParser.parse(toml);
+		} catch (Exception e) {
+			LOGGER.error("Failed to parse synced configuration", e);
+			return false;
+		}
+		var fresh = deserialize(parsed);
 		configTree.copy(fresh, savedConfig);
 		configTree.copy(fresh, activeConfig);
+		configTree.syncPending(savedConfig, activeConfig);
+		return true;
 	}
 	public void unload() {
 		resolvedPath = null;
 		var defaults = newInstance();
 		configTree.copy(defaults, savedConfig);
 		configTree.copy(defaults, activeConfig);
+		configTree.syncPending(savedConfig, activeConfig);
 		triggerKeybinds.clear();
+		triggerActions.clear();
 	}
 	@Internal
 	public RootConfigNode getConfigTree() {
@@ -146,6 +161,9 @@ public class ConfigHandler<C, V> {
 	public boolean isLockable() {
 		return lockable;
 	}
+	public boolean isEditable() {
+		return type != ConfigType.SERVER || Keybinds.support().singleplayerServer();
+	}
 	public MenuOptions getMenuOptions() {
 		return menuOptions;
 	}
@@ -166,16 +184,6 @@ public class ConfigHandler<C, V> {
 		return (ConfigHandler<Object, Object>) this;
 	}
 	public boolean save(C config) {
-		var message = validateConfig(config);
-		if (message != null) {
-			LOGGER.warn("Configuration '{}' failed validation: {}", fileName, message);
-			return false;
-		}
-		for (var listener : saveListeners)
-			if (!listener.onSave(config)) {
-				LOGGER.warn("Configuration '{}' save canceled by listener", fileName);
-				return false;
-			}
 		configTree.copy(config, savedConfig);
 		configTree.flushPending(savedConfig);
 		configTree.copyForRuntime(config, activeConfig);
@@ -187,35 +195,6 @@ public class ConfigHandler<C, V> {
 		}
 		ConfigWatchService.markCurrent(new FileKey(modId, fileName));
 		return true;
-	}
-	public void registerSaveListener(ConfigSaveListener<C> listener) {
-		saveListeners.add(listener);
-	}
-	public void registerLoadListener(ConfigLoadListener<C> listener) {
-		loadListeners.add(listener);
-	}
-	public void registerValidator(ConfigValidator<C> validator) {
-		validators.add(validator);
-	}
-	private @Nullable String validateConfig(C config) {
-		for (var validator : validators) {
-			var message = validator.validate(config);
-			if (message != null) return message;
-		}
-		return null;
-	}
-	private C acceptLoaded(C fresh) {
-		for (var listener : loadListeners)
-			if (!listener.onLoad(fresh)) {
-				LOGGER.warn("Configuration '{}' load rejected by listener, using defaults", fileName);
-				return newInstance();
-			}
-		var message = validateConfig(fresh);
-		if (message != null) {
-			LOGGER.warn("Configuration '{}' failed validation: {}, using defaults", fileName, message);
-			return newInstance();
-		}
-		return fresh;
 	}
 	/** 退出世界或服务端停止时调用，让 WORLD 型延迟生效的改动写入活动配置。 */
 	public void applyWorldRestart() {
@@ -275,21 +254,31 @@ public class ConfigHandler<C, V> {
 			var isPressed = Keybinds.support().isPressed(window, keybind);
 			var wasPressed = previousStates.getOrDefault(path, false);
 			previousStates.put(path, isPressed);
-			if (isPressed && !wasPressed) {
-				var action = triggerActions.get(path);
-				if (action != null) action.run();
-			}
+			if (!isPressed || wasPressed) return;
+			var action = triggerActions.get(path);
+			if (action == null) action = resolveTriggerAction(path);
+			if (action != null) action.run();
 		});
+	}
+	/** 动作只随配置界面里的行注册，重启后表为空；这里按路径从配置树恢复。 */
+	private @Nullable Runnable resolveTriggerAction(String path) {
+		var node = configTree.getValueNode(path);
+		if (node == null) node = IndexedValueNode.resolve(configTree, path, activeConfig);
+		if (node == null) return null;
+		var action = TriggerActions.create(node, this);
+		if (action != null) triggerActions.put(path, action);
+		return action;
 	}
 	/** 用快照整体覆盖当前快捷键绑定，取消编辑时回撤到快照。 */
 	public void restoreTriggerKeybinds(Map<String, String> snapshot) {
 		triggerKeybinds.clear();
 		triggerKeybinds.putAll(snapshot);
 	}
+	@SuppressWarnings("unused")
 	public static class Builder<C, V> {
 		private final Class<C> configClass;
 		private final ConfigSerializer.Builder<C> serializerBuilder;
-		private ConfigType type;
+		private final ConfigType type;
 		private String fileName;
 		private boolean lockable;
 		private Accent accent = Accent.DEFAULT;
@@ -298,10 +287,6 @@ public class ConfigHandler<C, V> {
 			this.configClass = configClass;
 			serializerBuilder = ConfigSerializer.builder(configClass);
 			type = ConfigStore.requireAnnotation(configClass).type();
-		}
-		public Builder<C, V> type(ConfigType type) {
-			this.type = type;
-			return this;
 		}
 		public Builder<C, V> fileName(String fileName) {
 			this.fileName = fileName;
@@ -320,6 +305,11 @@ public class ConfigHandler<C, V> {
 			return this;
 		}
 		public @NotNull ConfigHandler<C, V> build() {
+			if (lockable && type != ConfigType.CLIENT)
+				throw new IllegalArgumentException("Config %s of type %s declares lockable, which cannot be used for that config type".formatted(
+					configClass.getName(),
+					type
+				));
 			if (fileName == null || fileName.isBlank()) fileName = ConfigNaming.fileName(ConfigStore.getModId(configClass), type, "");
 			var handler = new ConfigHandler<>(this);
 			ConfigStore.register(handler);

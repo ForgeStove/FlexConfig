@@ -1,15 +1,16 @@
 package io.github.forgestove.flexconfig.foundation.ui;
+import com.mojang.blaze3d.platform.InputConstants;
 import io.github.forgestove.flexconfig.api.FileKey;
 import io.github.forgestove.flexconfig.api.RestartType;
 import io.github.forgestove.flexconfig.api.registration.ConfigHandler;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
 import io.github.forgestove.flexconfig.foundation.tree.CategoryConfigNode;
-import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.Char;
-import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.Key;
-import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.MouseDown;
-import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.MouseDrag;
-import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.MouseUp;
-import io.github.forgestove.flexconfig.foundation.ui.ConfigInput.Scroll;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Char;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDown;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDrag;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseUp;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Scroll;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiFocus.Target;
@@ -51,7 +52,6 @@ import io.github.forgestove.flexconfig.foundation.ui.widget.UiTextField;
 import net.minecraft.client.gui.GuiGraphics;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -64,6 +64,7 @@ public class ConfigShell implements UiView, RowContext {
 	public static CategoryConfigNode lastSelectedCategory;
 	private final ConfigActions host;
 	private final EditingSession<?, ?> session;
+	private final boolean backdropImmediate;
 	private final UiContext ui = new UiContext();
 	private final UiTween backdropAnim = new UiTween(0);
 	private final UiTween windowAnim = new UiTween(0);
@@ -99,9 +100,9 @@ public class ConfigShell implements UiView, RowContext {
 	private @Nullable CaptureTarget capture;
 	private boolean suppressRebuildFx;
 	private boolean ready;
-	private boolean closed;
-	public ConfigShell(ConfigActions host, ConfigHandler<?, ?> handler) {
+	public ConfigShell(ConfigActions host, ConfigHandler<?, ?> handler, boolean backdropImmediate) {
 		this.host = host;
+		this.backdropImmediate = backdropImmediate;
 		session = new EditingSession<>(handler);
 		search = new SearchSession(this, this::clearSearch);
 	}
@@ -273,17 +274,18 @@ public class ConfigShell implements UiView, RowContext {
 		logicalWidth = Math.max(1, host.guiWidth() / zoom);
 		logicalHeight = Math.max(1, host.guiHeight() / zoom);
 	}
-	private boolean key(int keyCode, int scanCode, int modifiers) {
+	private boolean key(Key key) {
 		if (closing) return true;
-		if (dialog.open()) return dialog.keyPressed(keyCode);
+		var keyCode = key.keyCode();
+		if (dialog.open()) return dialog.keyPressed(key);
 		if (capture != null && capture.captureKey(keyCode)) return true;
 		var popup = activePopup();
-		if (popup != null && popup.popupKeyPressed(ui, keyCode, scanCode, modifiers)) return true;
-		if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+		if (popup != null && popup.popupKeyPressed(ui, key)) return true;
+		if (keyCode == InputConstants.KEY_ESCAPE) {
 			var focused = ui.focus.current();
 			if (focused instanceof UiTextField field) {
 				if (field != header.searchField()) {
-					field.keyPressed(ui, keyCode, scanCode, modifiers);   // 编辑中先退出编辑
+					field.keyPressed(ui, key);   // 编辑中先退出编辑
 					return true;
 				}
 				if (!field.value().isEmpty() || search.changedOnly()) {
@@ -296,27 +298,27 @@ public class ConfigShell implements UiView, RowContext {
 			onClose();
 			return true;
 		}
-		if (keyCode == GLFW.GLFW_KEY_TAB) {
+		if (keyCode == InputConstants.KEY_TAB) {
 			ui.setFocusVisible(true);
 			ui.focus.move(host.shiftDown() ? -1 : 1);
 			return true;
 		}
-		if (header.keyPressed(ui, keyCode, scanCode, modifiers)) return true;
+		if (header.keyPressed(ui, key)) return true;
 		switch (keyCode) {
-			case GLFW.GLFW_KEY_UP, GLFW.GLFW_KEY_DOWN, GLFW.GLFW_KEY_HOME, GLFW.GLFW_KEY_END -> {
+			case InputConstants.KEY_UP, InputConstants.KEY_DOWN, InputConstants.KEY_HOME, InputConstants.KEY_END -> {
 				if (navigateRow(keyCode)) return true;
 			}
 			default -> {}
 		}
-		if (keyCode == GLFW.GLFW_KEY_PAGE_UP || keyCode == GLFW.GLFW_KEY_PAGE_DOWN) {
-			var delta = keyCode == GLFW.GLFW_KEY_PAGE_UP ? -layout.content.height() : layout.content.height();
+		if (keyCode == InputConstants.KEY_PAGEUP || keyCode == InputConstants.KEY_PAGEDOWN) {
+			var delta = keyCode == InputConstants.KEY_PAGEUP ? -layout.content.height() : layout.content.height();
 			contentPane.scrollBy(delta);
 			return true;
 		}
-		if (header.closeKeyPressed(ui, keyCode, scanCode, modifiers)) return true;
-		for (var row : activeRows()) if (row.keyPressed(ui, keyCode, scanCode, modifiers)) return true;
-		for (var control : footer.controls()) if (control.keyPressed(ui, keyCode, scanCode, modifiers)) return true;
-		if (keyCode == GLFW.GLFW_KEY_BACKSPACE) {
+		if (header.closeKeyPressed(ui, key)) return true;
+		for (var row : activeRows()) if (row.keyPressed(ui, key)) return true;
+		for (var control : footer.controls()) if (control.keyPressed(ui, key)) return true;
+		if (keyCode == InputConstants.KEY_BACKSPACE) {
 			onClose();
 			return true;
 		}
@@ -337,12 +339,12 @@ public class ConfigShell implements UiView, RowContext {
 		session.begin();
 		if (!opened) {
 			opened = true;
-			backdropAnim.start(0, 1, UiMotion.BACKDROP_IN);
+			if (backdropImmediate) backdropAnim.snap(1);
+			else backdropAnim.start(0, 1, UiMotion.BACKDROP_IN);
 			windowAnim.start(0, 1, UiMotion.ENTER);
 			riseAnim.start(UiMotion.RISE, 0, UiMotion.ENTER);
 		} else {
 			closing = false;
-			closed = false;
 			closeAction = null;
 			backdropAnim.snap(1);
 			closeAnim.snap(1);
@@ -413,18 +415,17 @@ public class ConfigShell implements UiView, RowContext {
 				suppressRebuildFx = false;
 			}
 		}
+		var painter = ui.painter;
+		painter.rect(0, 0, host.guiWidth(), host.guiHeight(), UiTheme.mulAlpha(UiTheme.BACKDROP_TOP, backdropAnim.value()));
 		if (closing && closeAnim.done()) {
 			var action = closeAction;
 			closing = false;
 			closeAction = null;
-			closed = true;
 			if (action != null) action.run();
 			return;
 		}
 		if (layout == null || lastWidth != host.guiWidth() || lastHeight != host.guiHeight()) resize();
-		var painter = ui.painter;
 		var closeFactor = closeAnim.value();
-		painter.rect(0, 0, host.guiWidth(), host.guiHeight(), UiTheme.mulAlpha(UiTheme.BACKDROP_TOP, backdropAnim.value() * closeFactor));
 		painter.pushScale(zoom);
 		var rise = riseAnim.value() + (closing ? (1F - closeFactor) * UiMotion.CLOSE_DROP : 0);
 		painter.pushAlpha(windowAnim.value() * closeFactor);
@@ -490,17 +491,16 @@ public class ConfigShell implements UiView, RowContext {
 		painter.popScale();
 	}
 	@Override
-	public boolean input(ConfigInput event) {
-		// 初始化失败时控件不完整，只放行 Esc 退回上一屏
+	public boolean input(UiInputEvent event) {
 		if (!ready) {
-			if (event instanceof Key key && key.keyCode() == GLFW.GLFW_KEY_ESCAPE) host.close();
+			if (event instanceof Key key && key.keyCode() == InputConstants.KEY_ESCAPE) host.close();
 			return true;
 		}
 		if (event instanceof MouseDown e) return mouseDown(e.x(), e.y(), e.button());
 		if (event instanceof MouseUp e) return mouseUp(e.x(), e.y(), e.button());
 		if (event instanceof MouseDrag e) return mouseDrag(e.x(), e.y(), e.button(), e.dragX(), e.dragY());
 		if (event instanceof Scroll e) return scroll(e.x(), e.y(), e.scrollY());
-		if (event instanceof Key e) return key(e.keyCode(), e.scanCode(), e.modifiers());
+		if (event instanceof Key e) return key(e);
 		if (event instanceof Char e) return charType(e.codePoint());
 		return false;
 	}
@@ -530,14 +530,12 @@ public class ConfigShell implements UiView, RowContext {
 		model.refreshAll();
 		if (doneButton == null) return;
 		search.markDirty();
-		doneButton.tooltip(doneBlockedReason());
+		var blockedReason = doneBlockedReason();
+		doneButton.tooltip(blockedReason);
+		doneButton.setEnabled(blockedReason == null || !session.editable() || isActiveValue());
 		var changed = model.changedCount();
 		header.setUndo(changed, session.editable());
 		header.setChanged(model.defaultChangedCount(), search.changedOnly());
-	}
-	@Override
-	public boolean closed() {
-		return closed;
 	}
 	private UiBounds contentPaneBounds() {
 		var content = layout.content;
@@ -670,10 +668,10 @@ public class ConfigShell implements UiView, RowContext {
 		var index = current instanceof UiControl control ? controls.indexOf(control) : -1;
 		int next;
 		switch (keyCode) {
-			case GLFW.GLFW_KEY_UP -> next = index <= 0 ? controls.size() - 1 : index - 1;
-			case GLFW.GLFW_KEY_DOWN -> next = index < 0 || index >= controls.size() - 1 ? 0 : index + 1;
-			case GLFW.GLFW_KEY_HOME -> next = 0;
-			case GLFW.GLFW_KEY_END -> next = controls.size() - 1;
+			case InputConstants.KEY_UP -> next = index <= 0 ? controls.size() - 1 : index - 1;
+			case InputConstants.KEY_DOWN -> next = index < 0 || index >= controls.size() - 1 ? 0 : index + 1;
+			case InputConstants.KEY_HOME -> next = 0;
+			case InputConstants.KEY_END -> next = controls.size() - 1;
 			default -> {
 				return false;
 			}
@@ -874,10 +872,6 @@ public class ConfigShell implements UiView, RowContext {
 	@Override
 	public void endCapture(CaptureTarget target) {
 		if (capture == target) capture = null;
-	}
-	@Override
-	public void saveByKeybind() {
-		session.saveByKeybind();
 	}
 	@Override
 	public void openColorPicker(int color, boolean alpha, IntConsumer onSelected) {

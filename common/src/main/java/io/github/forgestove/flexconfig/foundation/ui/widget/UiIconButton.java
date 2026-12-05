@@ -1,4 +1,5 @@
 package io.github.forgestove.flexconfig.foundation.ui.widget;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiAnim;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiSound;
@@ -47,7 +48,8 @@ public class UiIconButton extends UiControl {
 		return true;
 	}
 	@Override
-	public boolean keyPressed(UiContext ctx, int keyCode, int scanCode, int modifiers) {
+	public boolean keyPressed(UiContext ctx, Key key) {
+		var keyCode = key.keyCode();
 		if (!focusable() || !ctx.focus.is(this) || keyCode != 257 && keyCode != 32) return false;
 		UiSound.click();
 		action.run();

@@ -10,7 +10,7 @@ import io.github.forgestove.flexconfig.foundation.ui.model.KeybindConflictAware;
 import io.github.forgestove.flexconfig.foundation.ui.model.RowContext;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton.Style;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import java.util.List;
 public class KeybindRow extends ValueRow implements CaptureTarget, KeybindConflictAware {
@@ -34,7 +34,7 @@ public class KeybindRow extends ValueRow implements CaptureTarget, KeybindConfli
 	@Override
 	public boolean captureKey(int keyCode) {
 		if (!capturing) return false;
-		if (keyCode == GLFW.GLFW_KEY_ESCAPE) writeValue(Keybinds.support().unboundRawKey());
+		if (keyCode == InputConstants.KEY_ESCAPE) writeValue(Keybinds.support().unboundRawKey());
 		else writeValue(Keybinds.support().rawKey(Keybinds.support().captureKey(keyCode)));
 		finish();
 		return true;

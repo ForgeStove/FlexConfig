@@ -25,10 +25,12 @@ public class ClientLifecycleHandler {
 		if (!FlexConfigServices.PLATFORM.isDevelopmentEnvironment()) return;
 		if (!I18n.exists("menu.singleplayer")) return;
 		var language = ClientUtil.mc.getLanguageManager().getSelected();
-		if (language.equals(scannedLanguage)) return;
-		scannedLanguage = language;
-		ConfigStore.getRegisteredFileKeys().forEach(key -> TranslationChecker.check(ConfigStore.getRootConfigNode(key)));
-		TranslationChecker.checkExternalSources();
+		if (!language.equals(scannedLanguage)) {
+			scannedLanguage = language;
+			TranslationChecker.reset();
+			TranslationChecker.checkExternalSources();
+		}
+		TranslationChecker.checkRecorded();
 	}
 	private static void watchConfigFiles() {
 		if (++watchTicks % ConfigWatchService.INTERVAL_TICKS != 0) return;

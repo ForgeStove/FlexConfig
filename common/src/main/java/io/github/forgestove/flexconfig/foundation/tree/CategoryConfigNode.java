@@ -84,6 +84,10 @@ public class CategoryConfigNode implements ConfigNode {
 		children.forEach(node -> node.flushPending(to));
 	}
 	@Override
+	public void syncPending(Object saved, Object active) {
+		children.forEach(node -> node.syncPending(saved, active));
+	}
+	@Override
 	public void applyRestart(Object saved, Object active, RestartType restartType) {
 		ConfigChangeDispatcher.begin();
 		try {

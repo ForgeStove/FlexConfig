@@ -15,8 +15,8 @@ public class UiScrollPane extends UiScrollView {
 		if (!shown()) return;
 		var b = bounds();
 		var max = maxScroll();
-		var top = (float) Math.min(1D, motion().value() / SHADOW_HEIGHT);
-		var bottom = (float) Math.min(1D, (max - motion().value()) / SHADOW_HEIGHT);
+		var top = (float) Math.min(1D, motion.value() / SHADOW_HEIGHT);
+		var bottom = (float) Math.min(1D, (max - motion.value()) / SHADOW_HEIGHT);
 		if (top > 0) ctx.painter.gradient(new UiBounds(b.x(), b.y(), b.width(), SHADOW_HEIGHT), UiTheme.SHADOW, 0x00000000);
 		if (bottom > 0)
 			ctx.painter.gradient(new UiBounds(b.x(), b.bottom() - SHADOW_HEIGHT, b.width(), SHADOW_HEIGHT), 0x00000000, UiTheme.SHADOW);
@@ -54,7 +54,7 @@ public class UiScrollPane extends UiScrollView {
 	protected int knobY(int knobHeight) {
 		var bar = barBounds();
 		var max = maxScroll();
-		return bar.y() + (max > 0 ? (int) Math.floor((bar.height() - knobHeight) * (motion().value() / max)) : 0);
+		return bar.y() + (max > 0 ? (int) Math.floor((bar.height() - knobHeight) * (motion.value() / max)) : 0);
 	}
 	@Override
 	public boolean mouseClicked(UiContext ctx, double mouseX, double mouseY, int button) {
@@ -85,6 +85,6 @@ public class UiScrollPane extends UiScrollView {
 		var knobHeight = knobHeight();
 		var travel = bar.height() - knobHeight;
 		var fraction = travel <= 0 ? 0 : (knobTop - bar.y()) / travel;
-		motion().snap(clamp(fraction * maxScroll()));
+		motion.snap(clamp(fraction * maxScroll()));
 	}
 }

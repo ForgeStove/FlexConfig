@@ -15,7 +15,6 @@ public interface RowContext {
 	void rebuildTab();
 	void beginCapture(CaptureTarget target);
 	void endCapture(CaptureTarget target);
-	void saveByKeybind();
 	void openColorPicker(int color, boolean alpha, IntConsumer onSelected);
 	void exitRow(Object identity, Runnable action);
 	void exitElements(String collectionPath, Runnable action);

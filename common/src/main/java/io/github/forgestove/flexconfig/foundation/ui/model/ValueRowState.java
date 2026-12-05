@@ -9,7 +9,7 @@ import java.util.List;
 /** 值行的校验、变更和锁定状态。 */
 public class ValueRowState {
 	public @Nullable UiText validationError;
-	public boolean changed, locked, readOnly, hasPendingLock, canLock, showLock;
+	public boolean changed, defaultValue = true, locked, readOnly, hasPendingLock, canLock, showLock;
 	public void refresh(ValueConfigNode node, RowContext ctx) {
 		var file = ctx.fileKey();
 		var path = node.getLockPath();
@@ -19,6 +19,7 @@ public class ValueRowState {
 		hasPendingLock = Boolean.TRUE.equals(pending);
 		validationError = node.validate(ctx.config());
 		changed = hasPendingLock || !readOnly && !node.isActiveValue(ctx.config());
+		defaultValue = node.isDefaultValue(ctx.config());
 		canLock = ClientUtil.mc.player != null && ClientUtil.mc.player.hasPermissions(2);
 		showLock = shouldShowLockButton(node, ctx);
 	}

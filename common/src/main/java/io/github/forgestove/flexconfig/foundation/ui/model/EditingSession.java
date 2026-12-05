@@ -1,5 +1,4 @@
 package io.github.forgestove.flexconfig.foundation.ui.model;
-import io.github.forgestove.flexconfig.api.ConfigType;
 import io.github.forgestove.flexconfig.api.FileKey;
 import io.github.forgestove.flexconfig.api.RestartType;
 import io.github.forgestove.flexconfig.api.registration.ConfigHandler;
@@ -19,7 +18,7 @@ public class EditingSession<C, V> {
 	private final ConfigHandler<C, V> handler;
 	private final RootConfigNode root;
 	private final C config;
-	private @Nullable CategoryConfigNode keybindCategory;
+	public @Nullable CategoryConfigNode keybindCategory;
 	private Map<String, String> savedTriggerKeybinds = Map.of();
 	private boolean initialized;
 	public EditingSession(ConfigHandler<C, V> handler) {
@@ -35,9 +34,6 @@ public class EditingSession<C, V> {
 	}
 	public C config() {
 		return config;
-	}
-	public @Nullable CategoryConfigNode keybindCategory() {
-		return keybindCategory;
 	}
 	public void begin() {
 		if (initialized) return;
@@ -61,7 +57,7 @@ public class EditingSession<C, V> {
 		return list;
 	}
 	public boolean editable() {
-		return handler.getType() != ConfigType.SERVER || Keybinds.support().singleplayerServer();
+		return handler.isEditable();
 	}
 	public boolean lockable() {
 		return ConfigStore.isLockable(new FileKey(root.modId(), root.fileName()));
@@ -78,7 +74,6 @@ public class EditingSession<C, V> {
 	public @Nullable RestartType restartType() {
 		return root.restartType(config);
 	}
-	/** 保存前把编辑值写入配置与按键映射；写盘失败时返回 false，调用方不关闭界面。 */
 	public boolean save() {
 		writeEditingToConfig();
 		Keybinds.support().saveOptions();
@@ -86,9 +81,6 @@ public class EditingSession<C, V> {
 		ClientLockManager.flushPendingLocks();
 		captureTriggerKeybinds();
 		return true;
-	}
-	public void saveByKeybind() {
-		if (editable()) handler.save(config);
 	}
 	public void resetAll() {
 		root.resetToActive(config);

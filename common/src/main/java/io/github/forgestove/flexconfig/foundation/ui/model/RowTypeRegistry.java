@@ -58,8 +58,10 @@ public class RowTypeRegistry {
 		defaults.put(type, factory);
 	}
 	public static ConfigRow create(RowContext ctx, ValueConfigNode node) {
-		for (var entry : defaults.entrySet())
-			if (entry.getKey().isAssignableFrom(node.getValueType())) return entry.getValue().create(ctx, node);
+		var type = node.getValueType();
+		var exact = defaults.get(type);
+		if (exact != null) return exact.create(ctx, node);
+		for (var entry : defaults.entrySet()) if (entry.getKey().isAssignableFrom(type)) return entry.getValue().create(ctx, node);
 		return new UnsupportedTypeRow(ctx, node, 0);
 	}
 	private static ConfigRow integerRow(RowContext ctx, ValueConfigNode node) {

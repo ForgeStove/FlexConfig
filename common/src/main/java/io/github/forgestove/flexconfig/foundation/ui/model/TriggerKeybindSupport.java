@@ -3,7 +3,7 @@ import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
 import io.github.forgestove.flexconfig.foundation.ui.factory.EntryKeybind;
 import io.github.forgestove.flexconfig.foundation.ui.factory.Keybinds;
 import org.jetbrains.annotations.Nullable;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import java.util.Objects;
 public class TriggerKeybindSupport implements CaptureTarget {
@@ -16,20 +16,12 @@ public class TriggerKeybindSupport implements CaptureTarget {
 		this.ctx = ctx;
 		initialSerialized = ctx.handler().getTriggerKeybind(node.getPath());
 	}
-	public void register(Runnable valueChanger) {
+	public void register() {
 		var handler = ctx.handler();
 		var path = node.getPath();
-		var serialized = handler.getTriggerKeybind(path);
 		handler.setTriggerKeybind(
-			path, serialized, () -> {
-				valueChanger.run();
-				writeEditing();
-				ctx.saveByKeybind();
-			}
+			path, handler.getTriggerKeybind(path), () -> TriggerActions.toggle(node, handler)
 		);
-	}
-	private void writeEditing() {
-		node.writeEditingToConfig(ctx.config());
 	}
 	public boolean capturing() {
 		return capturing;
@@ -59,7 +51,7 @@ public class TriggerKeybindSupport implements CaptureTarget {
 		if (!capturing) return false;
 		if (Keybinds.support().isModifier(keyCode)) return true;
 		var handler = ctx.handler();
-		if (keyCode == GLFW.GLFW_KEY_ESCAPE) handler.setTriggerKeybind(node.getPath(), null, null);
+		if (keyCode == InputConstants.KEY_ESCAPE) handler.setTriggerKeybind(node.getPath(), null, null);
 		else handler.setTriggerKeybind(node.getPath(), Keybinds.support().captureKey(keyCode).serialize(), null);
 		finishCapture();
 		return true;

@@ -9,7 +9,6 @@ import java.lang.invoke.VarHandle;
 import java.lang.reflect.Array;
 import java.lang.reflect.Field;
 import java.lang.reflect.InaccessibleObjectException;
-import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
@@ -28,20 +27,6 @@ import java.util.concurrent.ConcurrentHashMap;
 public class FieldAccess {
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private static final Set<Field> WARNED_FIELDS = ConcurrentHashMap.newKeySet();
-	private static @Nullable Object unsafe;
-	private static @Nullable Method allocateInstance;
-	static {
-		try {
-			var unsafeClass = Class.forName("sun.misc.Unsafe");
-			var theUnsafe = unsafeClass.getDeclaredField("theUnsafe");
-			theUnsafe.setAccessible(true);
-			unsafe = theUnsafe.get(null);
-			allocateInstance = unsafeClass.getMethod("allocateInstance", Class.class);
-		} catch (ReflectiveOperationException | InaccessibleObjectException | SecurityException e) {
-			unsafe = null;
-			allocateInstance = null;
-		}
-	}
 	public static Field[] collectOrderedFields(Class<?> clazz) {
 		var fields = Arrays.stream(clazz.getDeclaredFields())
 			.filter(field -> !Modifier.isStatic(field.getModifiers()))
@@ -108,11 +93,7 @@ public class FieldAccess {
 			var constructor = type.getDeclaredConstructor();
 			constructor.setAccessible(true);
 			return constructor.newInstance();
-		} catch (ReflectiveOperationException | InaccessibleObjectException | SecurityException ignored) {}
-		if (unsafe == null || allocateInstance == null) return null;
-		try {
-			return allocateInstance.invoke(unsafe, type);
-		} catch (ReflectiveOperationException e) {
+		} catch (ReflectiveOperationException | InaccessibleObjectException | SecurityException e) {
 			return null;
 		}
 	}
@@ -235,7 +216,8 @@ public class FieldAccess {
 		if (first instanceof Map<?, ?> firstMap) {
 			if (!(second instanceof Map<?, ?> secondMap) || firstMap.size() != secondMap.size()) return false;
 			for (var entry : firstMap.entrySet())
-				if (!secondMap.containsKey(entry.getKey()) || !deepEquals(entry.getValue(), secondMap.get(entry.getKey()))) return false;
+				if (!secondMap.containsKey(entry.getKey()) || !deepEquals(entry.getValue(), secondMap.get(entry.getKey())))
+					return false;
 			return true;
 		}
 		if (isImmutable(first.getClass()) || isDeeplyImmutable(first.getClass()) || first.equals(second)) return first.equals(second);

@@ -1,4 +1,5 @@
 package io.github.forgestove.flexconfig.foundation.ui.widget;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiAnim;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
@@ -8,6 +9,7 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTween;
 import net.minecraft.util.Mth;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import java.util.List;
 import java.util.function.IntConsumer;
@@ -122,14 +124,15 @@ public class UiPopupMenu implements UiPopup {
 		return true;
 	}
 	@Override
-	public boolean popupKeyPressed(UiContext ui, int keyCode, int scanCode, int modifiers) {
+	public boolean popupKeyPressed(UiContext ui, Key key) {
 		if (!open) return false;
-		if (keyCode == 256) {
+		var keyCode = key.keyCode();
+		if (keyCode == InputConstants.KEY_ESCAPE) {
 			close();
 			return true;
 		}
-		if (keyCode == 265 || keyCode == 264) {
-			var direction = keyCode == 265 ? -1 : 1;
+		if (keyCode == InputConstants.KEY_UP || keyCode == InputConstants.KEY_DOWN) {
+			var direction = keyCode == InputConstants.KEY_UP ? -1 : 1;
 			for (var i = 0; i < items.size(); i++) {
 				highlighted = Math.floorMod(highlighted + direction, items.size());
 				if (items.get(highlighted).enabled()) break;
@@ -137,7 +140,7 @@ public class UiPopupMenu implements UiPopup {
 			adjustScroll();
 			return true;
 		}
-		if (keyCode == 257 || keyCode == 335) {
+		if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER) {
 			if (highlighted >= 0 && items.get(highlighted).enabled()) {
 				UiSound.click();
 				close();

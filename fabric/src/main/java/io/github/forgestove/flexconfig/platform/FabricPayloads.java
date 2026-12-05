@@ -23,7 +23,11 @@ public class FabricPayloads implements PayloadRegistrarService {
 	) {
 		ServerPlayNetworking.registerGlobalReceiver(
 			CommonUtil.getFlexRes(channel),
-			(server, player, networkHandler, buf, sender) -> handler.handle(decoder.apply(buf), new FabricServerContext(server, player))
+			(server, player, networkHandler, buf, sender) -> {
+				var payload = decoder.apply(buf);
+				var context = new FabricServerContext(server, player);
+				context.enqueue(() -> handler.handle(payload, context));
+			}
 		);
 	}
 	@Override

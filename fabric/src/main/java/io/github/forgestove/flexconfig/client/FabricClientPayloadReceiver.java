@@ -21,7 +21,11 @@ public class FabricClientPayloadReceiver implements ClientPayloadReceiver {
 	) {
 		ClientPlayNetworking.registerGlobalReceiver(
 			CommonUtil.getFlexRes(channel),
-			(client, networkHandler, buf, sender) -> handler.handle(decoder.apply(buf), new FabricClientContext(client))
+			(client, networkHandler, buf, sender) -> {
+				var payload = decoder.apply(buf);
+				var context = new FabricClientContext(client);
+				context.enqueue(() -> handler.handle(payload, context));
+			}
 		);
 	}
 	/** 客户端侧实现；客户端没有服务端玩家，所以 {@link #player()} 恒为 {@code null}。 */
