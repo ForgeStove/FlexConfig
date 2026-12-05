@@ -9,9 +9,11 @@ import org.gradle.jvm.tasks.Jar
 import org.gradle.kotlin.dsl.extra
 import org.gradle.kotlin.dsl.named
 import org.gradle.kotlin.dsl.register
+import org.gradle.plugins.ide.idea.model.IdeaModel
 
 fun Project.configure(loader: String) {
 	extensions.getByType(BasePluginExtension::class.java).archivesName.set(p("modId"))
+	extensions.getByType(IdeaModel::class.java).module.excludeDirs.add(file("run"))
 	group = p("modGroupId")
 	version = "$loader-${p("mcVersion")}-${p("modVersion")}"
 	val generateMetadata = tasks.register<Copy>("generateMetadata") {
@@ -25,9 +27,22 @@ fun Project.configure(loader: String) {
 	extensions.getByType(SourceSetContainer::class.java).named("main") {
 		resources.srcDir(generateMetadata)
 	}
-	repositories.apply {
-		mavenLocal()
-		mavenCentral()
+	afterEvaluate {
+		extensions.getByType(ModPublishExtension::class.java).apply {
+			val publishJar = tasks.named(if(loader == "fabric") "remapJar" else "reobfJar", AbstractArchiveTask::class.java)
+			file.set(publishJar.flatMap { it.archiveFile })
+			additionalFiles.from(tasks.named<Jar>("sourcesJar").flatMap { it.archiveFile })
+			changelog.set(rootProject.file("CHANGELOG.md").readText())
+			type.set(ReleaseType.BETA)
+			version.set(project.version.toString())
+			displayName.set(version)
+			modLoaders.add(loader)
+			github {
+				repository.set("ForgeStove/FlexConfig")
+				commitish.set(p("mcVersion"))
+				accessToken.set(providers.environmentVariable("GITHUB_TOKEN"))
+			}
+		}
 	}
 	println(buildString {
 		append("Java: ")
@@ -39,26 +54,6 @@ fun Project.configure(loader: String) {
 		append("), Arch: ")
 		append(System.getProperty("os.arch"))
 	})
-	afterEvaluate {
-		extensions.getByType(ModPublishExtension::class.java).apply {
-			val publishJar = tasks.named(
-				if (loader == "fabric") "remapJar" else "reobfJar",
-				AbstractArchiveTask::class.java
-			)
-			file.set(publishJar.flatMap { it.archiveFile })
-			additionalFiles.from(tasks.named<Jar>("sourcesJar").flatMap { it.archiveFile })
-			changelog.set(rootProject.file("CHANGELOG.md").readText())
-			type.set(ReleaseType.BETA)
-			version.set(project.version.toString())
-			displayName.set(version)
-			modLoaders.add(loader)
-			github {
-				repository.set("ForgeStove/FlexConfig")
-				commitish.set(providers.environmentVariable("GITHUB_REF_NAME").orElse(p("mcVersion")))
-				accessToken.set(providers.environmentVariable("GITHUB_TOKEN"))
-			}
-		}
-	}
 }
 
-fun Project.p(key: String) = property(key).toString()
+fun Project.p(key: String) = extra[key].toString()

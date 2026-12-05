@@ -3,7 +3,6 @@ plugins {
 	id("me.modmuss50.mod-publish-plugin")
 	id("fabric-loom") version "1.10.5" // https://maven.fabricmc.net/fabric-loom/fabric-loom.gradle.plugin/maven-metadata.xml
 }
-idea.module.excludeDirs.add(file("run"))
 configure("fabric")
 loom {
 	runs {

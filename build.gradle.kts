@@ -1,5 +1,7 @@
-import org.gradle.jvm.tasks.Jar
-
+plugins {
+	idea
+}
+idea.module.excludeDirs.add(file(".idea"))
 allprojects {
 	group = p("modGroupId")
 }
