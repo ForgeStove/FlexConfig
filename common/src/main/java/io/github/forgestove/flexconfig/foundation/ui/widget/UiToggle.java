@@ -1,6 +1,7 @@
 package io.github.forgestove.flexconfig.foundation.ui.widget;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDown;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDrag;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseUp;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiAnim;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
@@ -13,23 +14,27 @@ import net.minecraft.util.Mth;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 public class UiToggle extends UiControl {
-	private static final int TRACK_WIDTH = 30, TRACK_HEIGHT = 14, KNOB = 16;
-	private final UiAnim knob = new UiAnim(0, UiMotion.CONTROL);
+	private static final double DRAG_THRESHOLD = 2;
+	private final UiAnim knob = new UiAnim(0, UiMotion.CONTROL);	private static final int TRACK_WIDTH = 30, TRACK_HEIGHT = 14, KNOB = 16, KNOB_TRAVEL = TRACK_WIDTH - KNOB;
 	private final UiAnim hover = new UiAnim(0);
 	private final BooleanSupplier value;
 	private final Consumer<Boolean> setter;
+	private boolean dragging;
+	private double pressX;
+	private float pressKnob, dragKnob;
 	public UiToggle(BooleanSupplier value, Consumer<Boolean> setter) {
 		this.value = value;
 		this.setter = setter;
-		knob.jumpTo(value.getAsBoolean() ? TRACK_WIDTH - KNOB : 0);
+		knob.jumpTo(value.getAsBoolean() ? KNOB_TRAVEL : 0);
 	}
 	@Override
 	public void render(UiContext ctx) {
 		if (!visible) return;
 		hover.target(focusable() && (hovered(ctx) || down) ? 1 : 0);
 		hover.update(ctx.delta);
-		knob.target(value.getAsBoolean() ? TRACK_WIDTH - KNOB : 0);
-		knob.update(ctx.delta);
+		knob.target(value.getAsBoolean() ? KNOB_TRAVEL : 0);
+		if (dragging) knob.jumpTo(dragKnob);
+		else knob.update(ctx.delta);
 		var painter = ctx.painter;
 		var accent = ctx.accent();
 		var tx = bounds().x() + (bounds().width() - TRACK_WIDTH) / 2;
@@ -40,7 +45,7 @@ public class UiToggle extends UiControl {
 		var outline = enabled ? UiTheme.WINDOW_EDGE : 0xFF8C8D90;
 		var onFill = enabled ? accent.base() : 0xFFD0D1D4;
 		var offFill = enabled ? 0xFF8C8D90 : 0xFFD0D1D4;
-		double value1 = knob.get() / (TRACK_WIDTH - KNOB);
+		double value1 = knob.get() / KNOB_TRAVEL;
 		var onShare = Mth.clamp(value1, 0D, 1D);
 		painter.rect(track, outline);
 		painter.rect(tx + 1, ty + 1, Math.max(0, knobX - tx - 1), TRACK_HEIGHT - 2, onFill);
@@ -79,6 +84,10 @@ public class UiToggle extends UiControl {
 		if (button != 0 || !focusable() || !hovered(ctx)) return false;
 		ctx.focus.set(this);
 		down = true;
+		dragging = false;
+		pressX = event.x();
+		pressKnob = (float) knob.get();
+		ctx.setDragOwner(this);
 		return true;
 	}
 	@Override
@@ -91,16 +100,36 @@ public class UiToggle extends UiControl {
 		return true;
 	}
 	@Override
+	public boolean mouseDragged(UiContext ctx, MouseDrag event) {
+		if (!down || !enabled) return false;
+		var delta = event.x() - pressX;
+		if (!dragging && Math.abs(delta) < DRAG_THRESHOLD) return true;
+		dragging = true;
+		dragKnob = (float) Mth.clamp(pressKnob + delta, 0, KNOB_TRAVEL);
+		return true;
+	}
+	@Override
 	public boolean mouseReleased(UiContext ctx, MouseUp event) {
 		var mouseX = event.x();
 		var mouseY = event.y();
 		var button = event.button();
 		if (!down) return false;
 		down = false;
-		if (button != 0 || !enabled || !releasedWithin(mouseX, mouseY)) return true;
+		if (button != 0 || !enabled) return true;
+		if (dragging) {
+			dragging = false;
+			var next = dragKnob >= KNOB_TRAVEL / 2F;
+			if (next != value.getAsBoolean()) {
+				UiSound.click(next ? 1.15F : 0.95F);
+				setter.accept(next);
+			}
+			return true;
+		}
+		if (!releasedWithin(mouseX, mouseY)) return true;
 		var next = !value.getAsBoolean();
 		UiSound.click(next ? 1.15F : 0.95F);
 		setter.accept(next);
 		return true;
 	}
+
 }
