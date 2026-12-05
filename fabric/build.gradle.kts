@@ -1,7 +1,7 @@
 plugins {
 	idea
 	id("me.modmuss50.mod-publish-plugin")
-	id("fabric-loom") version "1.19.7" // https://maven.fabricmc.net/fabric-loom/fabric-loom.gradle.plugin/maven-metadata.xml
+	id("fabric-loom") version "1.17.21" // https://maven.fabricmc.net/fabric-loom/fabric-loom.gradle.plugin/maven-metadata.xml
 }
 configure("fabric")
 loom {
