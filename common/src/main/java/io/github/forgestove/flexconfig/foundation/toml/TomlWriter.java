@@ -106,6 +106,8 @@ public class TomlWriter {
 		return switch (value) {
 			case null -> throw new IllegalArgumentException("null value");
 			case Boolean bool -> bool.toString();
+			case Byte ignored -> value.toString();
+			case Short ignored -> value.toString();
 			case Integer ignored -> value.toString();
 			case Long ignored -> value.toString();
 			case Double number -> formatDouble(number);
@@ -151,7 +153,7 @@ public class TomlWriter {
 		}
 		return builder.append(" }").toString();
 	}
-	private String quote(String text) {
+	public static String quote(String text) {
 		var builder = new StringBuilder(text.length() + 2);
 		builder.append('"');
 		for (var index = 0; index < text.length(); index++) {
