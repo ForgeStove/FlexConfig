@@ -17,7 +17,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntConsumer;
 public class SidebarView extends UiScrollPane {
-	private static final int ICON_SIZE = 12, ICON_GAP = 4, LABEL_INSET = 6, SWEEP_REACH = 3;
+	private static final int ICON_SIZE = 12, ICON_GAP = 4, LABEL_INSET = 6, SWEEP_REACH = 3, MARKER_SIZE = 14;
 	private final ConfigUiModel model;
 	private final IntConsumer onSelect;
 	private final List<UiAnim> hovers = new ArrayList<>();
@@ -34,11 +34,6 @@ public class SidebarView extends UiScrollPane {
 		ui.painter.rect(item.x(), item.y() + 1, item.width(), item.height() - 2, fill);
 		ui.painter.rect(item.x(), item.bottom() - 1, item.width(), 1, UiTheme.GROOVE_LIGHT);
 	}
-	public UiBounds tabBounds(int index) {
-		var width = bounds().width() - (shown() ? UiTheme.SCROLLBAR_WIDTH + 2 : 0);
-		return new UiBounds(bounds().x(), bounds().y() + index * UiTheme.TAB_PITCH - (int) Math.round(scroll()), width, UiTheme.TAB_PITCH);
-	}
-	/** 一段定长扫光从左上角同时向右和向下移动，绕图标边框在右下角会合。 */
 	private static void paintIconSweep(UiPainter painter, UiBounds box, float progress) {
 		var runX = box.width() - 1;
 		var runY = box.height() - 1;
@@ -57,7 +52,10 @@ public class SidebarView extends UiScrollPane {
 			else painter.rect(box.x() + step - runY, box.bottom() - 1, 1, 1, UiTheme.TEXT);
 		}
 	}
-	/** 首帧只记录当前选中项，之后选中项变化时才启动扫光。 */
+	public UiBounds tabBounds(int index) {
+		var width = bounds().width() - (shown() ? UiTheme.SCROLLBAR_WIDTH + 2 : 0);
+		return new UiBounds(bounds().x(), bounds().y() + index * UiTheme.TAB_PITCH - (int) Math.round(scroll()), width, UiTheme.TAB_PITCH);
+	}
 	private void trackSelection(int tabCount) {
 		var active = model.activeIndex();
 		if (!activeKnown) {
@@ -108,9 +106,11 @@ public class SidebarView extends UiScrollPane {
 				item.y() + (item.height() - ui.painter.lineHeight()) / 2,
 				active || hover.get() > 0.5 ? UiTheme.TEXT : UiTheme.TEXT_2
 			);
-			var dotY = item.y() + item.height() / 2 - 1;
-			if (tab.hasError()) ui.painter.rect(item.right() - 9, dotY, 2, 2, UiTheme.DANGER);
-			else if (tab.isChanged()) ui.painter.rect(item.right() - 9, dotY, 2, 2, ui.accent().bright());
+			var markerColor = tab.hasError() ? UiTheme.DANGER : tab.isChanged() ? ui.accent().bright() : 0;
+			if (markerColor != 0) {
+				var markerY = item.y() + (item.height() - MARKER_SIZE) / 2;
+				ui.painter.rect(item.right() - 2, markerY, 2, MARKER_SIZE, markerColor);
+			}
 		}
 		if (sweepIndex >= 0 && (sweep.done() || sweepIndex >= tabs.size())) sweepIndex = -1;
 	}

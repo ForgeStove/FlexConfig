@@ -116,7 +116,6 @@ public abstract class ValueRow extends ConfigRow {
 	/** 描述文本的可用宽度；高度计算和绘制共用，避免换行行数与实际渲染不一致。 */
 	private int descriptionWidth(int width) {
 		var inset = UiTheme.INDENT + depth * UiTheme.INDENT + titleRightInset() + UiTheme.PADDING * 2;
-		if (dot.value() > 0.01 || !isDefaultValue()) inset += 6;
 		if (!controlBelow) inset += actionBar.usedWidth();
 		return Math.max(20, width - inset);
 	}
@@ -273,13 +272,11 @@ public abstract class ValueRow extends ConfigRow {
 				UiTheme.mulAlpha(ui.accent().wash(), 1F - t)
 			);
 		}
-		painter.groove(bounds().x(), bounds().right(), bounds().bottom() - 2);
 		var left = bounds().x() + UiTheme.INDENT + depth * UiTheme.INDENT;
-		var dotSize = Math.round(2F * dot.value());
-		if (dotSize > 0) {
-			painter.rect(left, titleTop() + 3, dotSize, dotSize, ui.accent().bright());
-			left += 6;
-		}
+		var markerAlpha = dot.value();
+		if (markerAlpha > 0.01F)
+			painter.rect(bounds().x(), bounds().y(), 2, bounds().height(), UiTheme.mulAlpha(ui.accent().bright(), markerAlpha));
+		painter.groove(bounds().x(), bounds().right(), bounds().y());
 		var available = descriptionWidth(bounds().width());
 		var title = painter.trim(label.getString(), available);
 		var titleY = titleTop();
