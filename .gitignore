@@ -1,13 +1,11 @@
-/.gradle
+.gradle
+*/.gradle
 /build
 /run
 /.idea
-!.idea/icon.png
 !.idea/misc.xml
-!.idea/codeInsightSettings.xml
-/*/build
-/*/run
-# buildSrc
-/buildSrc/build
-/buildSrc/.gradle
-/buildSrc/.kotlin
+*/build
+*/run
+buildSrc/build
+buildSrc/.gradle
+buildSrc/.kotlin

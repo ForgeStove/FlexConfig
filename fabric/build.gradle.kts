@@ -1,26 +1,26 @@
 plugins {
-	id("fabric-loom") version "1.18.4"
+	idea
 	id("me.modmuss50.mod-publish-plugin")
+	id("fabric-loom") version "1.10.5" // https://maven.fabricmc.net/fabric-loom/fabric-loom.gradle.plugin/maven-metadata.xml
 }
+idea.module.excludeDirs.add(file("run"))
 configure("fabric")
 loom {
 	runs {
 		named("client") {
 			client()
-			displayName.set("fabric - Client")
-			appendProjectPathToDisplayName.set(false)
+			configName = "fabric - Client"
+			appendProjectPathToConfigName.set(false)
 		}
 		named("server") {
 			server()
-			runDirectory.set(file("run/server"))
-			displayName.set("fabric - Server")
-			appendProjectPathToDisplayName.set(false)
+			runDir = "run/server"
+			configName = "fabric - Server"
+			appendProjectPathToConfigName.set(false)
 		}
 		configureEach {
-			generateRunConfig.set(true)
-			preferGradleTask.set(false)
-			jvmArguments.add("-XX:+AllowEnhancedClassRedefinition")
-			jvmArguments.add("-XX:+IgnoreUnrecognizedVMOptions")
+			ideConfigGenerated(true)
+			vmArgs("-XX:+AllowEnhancedClassRedefinition", "-XX:+IgnoreUnrecognizedVMOptions")
 		}
 	}
 	mods { create(p("modId")) { sourceSet("main") } }
