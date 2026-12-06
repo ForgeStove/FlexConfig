@@ -21,8 +21,8 @@ import java.util.function.DoubleConsumer;
 import java.util.function.DoubleFunction;
 import java.util.function.DoubleSupplier;
 public class UiSlider extends UiControl {
-	private final double min, max, step;
-	private final int decimals;
+	private final double min, max, step, keyStep;
+	private final int decimals, keyDecimals;
 	private final DoubleSupplier value;
 	private final DoubleConsumer onDrag;
 	private final Runnable onCommit;
@@ -40,6 +40,7 @@ public class UiSlider extends UiControl {
 		double min,
 		double max,
 		double step,
+		double keyStep,
 		DoubleSupplier value,
 		DoubleConsumer onDrag,
 		Runnable onCommit,
@@ -48,8 +49,11 @@ public class UiSlider extends UiControl {
 		this.min = min;
 		this.max = max;
 		this.step = step <= 0 ? 1 : step;
+		this.keyStep = keyStep > 0 ? keyStep : this.step;
 		int value1 = Math.max(decimalPlaces(this.step), decimalPlaces(min));
 		decimals = Mth.clamp(value1, 0, 8);
+		int value2 = Math.max(decimalPlaces(this.keyStep), decimalPlaces(min));
+		keyDecimals = Mth.clamp(value2, 0, 8);
 		this.value = value;
 		this.onDrag = onDrag;
 		this.onCommit = onCommit;
@@ -175,15 +179,9 @@ public class UiSlider extends UiControl {
 		if (editor != null) return editorKeyPressed(ctx, key);
 		if (!focusable() || !ctx.focus.is(this)) return false;
 		var keyCode = key.keyCode();
-		if (keyCode == InputConstants.KEY_LEFT) {
-			double value1 = value.getAsDouble() - step;
-			onDrag.accept(Mth.clamp(value1, min, max));
-			onCommit.run();
-			return true;
-		}
-		if (keyCode == InputConstants.KEY_RIGHT) {
-			double value1 = value.getAsDouble() + step;
-			onDrag.accept(Mth.clamp(value1, min, max));
+		if (keyCode == InputConstants.KEY_LEFT || keyCode == InputConstants.KEY_RIGHT) {
+			var delta = keyCode == InputConstants.KEY_LEFT ? -keyStep : keyStep;
+			onDrag.accept(snap(value.getAsDouble() + delta, keyStep, keyDecimals));
 			onCommit.run();
 			return true;
 		}
@@ -291,9 +289,12 @@ public class UiSlider extends UiControl {
 		if (raw != value.getAsDouble()) onDrag.accept(raw);
 	}
 	private double snap(double raw) {
+		return snap(raw, step, decimals);
+	}
+	private double snap(double raw, double unit, int scale) {
 		var clamped = Mth.clamp(raw, min, max);
-		var n = Math.round((clamped - min) / step);
-		return Mth.clamp(BigDecimal.valueOf(min + n * step).setScale(decimals, RoundingMode.HALF_UP).doubleValue(), min, max);
+		var n = Math.round((clamped - min) / unit);
+		return Mth.clamp(BigDecimal.valueOf(min + n * unit).setScale(scale, RoundingMode.HALF_UP).doubleValue(), min, max);
 	}
 	private double xFor(double raw) {
 		var track = trackBounds();
