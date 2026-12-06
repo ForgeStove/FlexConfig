@@ -19,10 +19,14 @@ public class SliderRow extends ValueRow {
 		super(ctx, node);
 		this.converter = converter;
 		var range = Objects.requireNonNull(node.getSliderRange(), "slider row needs a slider range");
+		var step = range.stepOrAuto();
+		var type = node.getValueType();
+		var keyStep = type == Float.class || type == Double.class ? step / 10 : step;
 		slider = new UiSlider(
 			range.min(),
 			range.max(),
-			range.stepOrAuto(),
+			step,
+			keyStep,
 			() -> ((Number) value()).doubleValue(),
 			value -> writeValue(converter.apply(value)),
 			ctx::refresh,
