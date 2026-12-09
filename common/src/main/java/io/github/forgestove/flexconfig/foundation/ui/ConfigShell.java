@@ -1,7 +1,6 @@
 package io.github.forgestove.flexconfig.foundation.ui;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.forgestove.flexconfig.api.FileKey;
-import io.github.forgestove.flexconfig.api.RestartType;
 import io.github.forgestove.flexconfig.api.registration.ConfigHandler;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
 import io.github.forgestove.flexconfig.foundation.tree.CategoryConfigNode;
@@ -11,14 +10,15 @@ import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDown;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDrag;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseUp;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Scroll;
+import io.github.forgestove.flexconfig.foundation.ui.core.OverlayHost;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiFocus.Target;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiFocusRing;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiMotion;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiOverlay.Space;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiPointerRouter;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiStyle;
-import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTween;
 import io.github.forgestove.flexconfig.foundation.ui.model.CaptureTarget;
@@ -31,7 +31,6 @@ import io.github.forgestove.flexconfig.foundation.ui.row.ConfigRow;
 import io.github.forgestove.flexconfig.foundation.ui.row.SearchEmptyRow;
 import io.github.forgestove.flexconfig.foundation.ui.row.ValueRow;
 import io.github.forgestove.flexconfig.foundation.ui.screen.DialogView;
-import io.github.forgestove.flexconfig.foundation.ui.screen.DialogView.Choice;
 import io.github.forgestove.flexconfig.foundation.ui.screen.FooterView;
 import io.github.forgestove.flexconfig.foundation.ui.screen.HeaderBar;
 import io.github.forgestove.flexconfig.foundation.ui.screen.HeaderBar.Info;
@@ -64,16 +63,16 @@ public class ConfigShell implements UiView, RowContext {
 	private final EditingSession<?, ?> session;
 	private final boolean backdropImmediate;
 	private final UiContext ui;
+	private final OverlayHost overlays = new OverlayHost();
+	private final CloseFlow closeFlow;
 	private final UiTween backdropAnim = new UiTween(0);
 	private final UiTween windowAnim = new UiTween(0);
 	private final UiTween riseAnim = new UiTween(UiMotion.RISE);
-	private final UiTween closeAnim = new UiTween(1);
 	private final UiFocusRing focusRing = new UiFocusRing();
 	private final ToastLayer toast = new ToastLayer();
 	private final UiTween pageOut = new UiTween(1);
 	private final UiTween pageIn = new UiTween(1);
 	private final UiPointerRouter pointer = new UiPointerRouter();
-	private final DialogView dialog = new DialogView();
 	private final UiPopupHost popups = new UiPopupHost();
 	private final SearchSession search;
 	private final RemovalQueue removals = new RemovalQueue();
@@ -88,8 +87,6 @@ public class ConfigShell implements UiView, RowContext {
 	private UiButton doneButton;
 	private HeaderBar header;
 	private boolean opened;
-	private boolean closing;
-	private @Nullable Runnable closeAction;
 	private List<ConfigRow> outgoingRows = List.of();
 	private double outgoingScroll;
 	private int modelVersion;
@@ -100,8 +97,11 @@ public class ConfigShell implements UiView, RowContext {
 		this.host = host;
 		this.backdropImmediate = backdropImmediate;
 		this.ui = ui;
+		var dialog = new DialogView();
+		overlays.add(popups).add(dialog).add(toast);
 		session = new EditingSession<>(handler);
 		search = new SearchSession(this, this::clearSearch);
+		closeFlow = new CloseFlow(host, ui, session, dialog, () -> model, this::dismissTransients);
 	}
 	private void revealRows(List<ConfigRow> rows) {
 		for (var i = 0; i < rows.size(); i++) {
@@ -267,12 +267,10 @@ public class ConfigShell implements UiView, RowContext {
 		ui.focus.clear();
 	}
 	private boolean key(Key key) {
-		if (closing) return true;
+		if (closeFlow.closing()) return true;
 		var keyCode = key.keyCode();
-		if (dialog.open()) return dialog.keyPressed(key);
+		if (overlays.keyPressed(ui, key)) return true;
 		if (capture != null && capture.captureKey(keyCode)) return true;
-		var popup = activePopup();
-		if (popup != null && popup.popupKeyPressed(ui, key)) return true;
 		if (keyCode == InputConstants.KEY_ESCAPE) {
 			var focused = ui.focus.current();
 			if (focused instanceof UiTextField field) {
@@ -320,6 +318,7 @@ public class ConfigShell implements UiView, RowContext {
 	public void init() {
 		capture = null;
 		pointer.clear();
+		overlays.clearInput();
 		popups.clear();
 		removals.flush();
 		dropLeavingRows();
@@ -336,10 +335,8 @@ public class ConfigShell implements UiView, RowContext {
 			windowAnim.start(0, 1, UiMotion.ENTER);
 			riseAnim.start(UiMotion.RISE, 0, UiMotion.ENTER);
 		} else {
-			closing = false;
-			closeAction = null;
+			closeFlow.resetForReopen();
 			backdropAnim.snap(1);
-			closeAnim.snap(1);
 			windowAnim.snap(1);
 			riseAnim.snap(0);
 		}
@@ -349,7 +346,7 @@ public class ConfigShell implements UiView, RowContext {
 		model.build(session.categories());
 		modelVersion++;
 		selectRememberedTab();
-		doneButton = new UiButton(Translation.DONE_LABEL.copy().withStyle(UiStyle.BOLD), Style.PRIMARY, this::done);
+		doneButton = new UiButton(Translation.DONE_LABEL.copy().withStyle(UiStyle.BOLD), Style.PRIMARY, closeFlow::done);
 		header = new HeaderBar(this::onClose, this::undoAll, this::openPageMenu, this::updateSearch, this::toggleChanged);
 		sidebar = new SidebarView(model, this::selectTab);
 		showcase = new ShowcaseView(session.handler().getMenuOptions().icon());
@@ -388,7 +385,6 @@ public class ConfigShell implements UiView, RowContext {
 		backdropAnim.update(ui.delta);
 		windowAnim.update(ui.delta);
 		riseAnim.update(ui.delta);
-		closeAnim.update(ui.delta);
 		if (!removals.isEmpty() && removals.finished()) {
 			suppressRebuildFx = true;
 			try {
@@ -399,16 +395,10 @@ public class ConfigShell implements UiView, RowContext {
 		}
 		var painter = ui.painter;
 		painter.rect(0, 0, ui.viewportWidth(), ui.viewportHeight(), UiTheme.mulAlpha(UiTheme.BACKDROP_TOP, backdropAnim.value()));
-		if (closing && closeAnim.done()) {
-			var action = closeAction;
-			closing = false;
-			closeAction = null;
-			if (action != null) action.run();
-			return;
-		}
+		if (closeFlow.tick(ui.delta)) return;
 		if (layout == null) resize();
-		var closeFactor = closeAnim.value();
-		var rise = riseAnim.value() + (closing ? (1F - closeFactor) * UiMotion.CLOSE_DROP : 0);
+		var closeFactor = closeFlow.closeFactor();
+		var rise = riseAnim.value() + (closeFlow.closing() ? (1F - closeFactor) * UiMotion.CLOSE_DROP : 0);
 		painter.pushAlpha(windowAnim.value() * closeFactor);
 		painter.pushTranslate(0, rise);
 		painter.rect(layout.panel.x() + 4, layout.panel.y() + 4, layout.panel.width(), layout.panel.height(), UiTheme.SHADOW);
@@ -456,18 +446,16 @@ public class ConfigShell implements UiView, RowContext {
 		contentPane.addFocusables(focusables);
 		focusables.addAll(header.focusables());
 		for (var control : footer.controls()) if (control.focusable()) focusables.add(control);
-		var openDropdown = popups.openDropdown();
-		if (openDropdown != null) focusables.add(openDropdown.filterField());
+		overlays.collectFocusables(focusables);
 		ui.focus.setOrder(focusables);
 		if (!search.filtering() && tab != null) tab.scroll = contentPane.scroll();
 		footer.render(ui);
 		focusRing.render(ui);
-		popups.render(ui);
+		overlays.tick(ui);
+		overlays.render(ui, Space.WINDOW);
 		painter.popTranslate();
 		painter.popAlpha();
-		if (dialog.open()) dialog.render(ui, ui.viewportWidth(), ui.viewportHeight());
-		toast.update(ui, ui.delta);
-		toast.render(ui, ui.viewportWidth(), ui.viewportHeight());
+		overlays.render(ui, Space.SCREEN);
 	}
 	@Override
 	public boolean input(UiInputEvent event) {
@@ -486,22 +474,12 @@ public class ConfigShell implements UiView, RowContext {
 	}
 	@Override
 	public void onClose() {
-		if (closing) return;
-		closeDropdown();
-		capture = null;
-		if (isActiveValue()) {
-			beginClose(host::close);
-			return;
-		}
-		showQuitDialog();
-	}
-	@Override
-	public boolean showTooltip() {
-		return !closing;
+		closeFlow.requestClose();
 	}
 	@Override
 	public void onRemoved() {
 		pointer.clear();
+		overlays.clearInput();
 		ui.setDragOwner(null);
 		ui.clearTooltip();
 	}
@@ -511,12 +489,16 @@ public class ConfigShell implements UiView, RowContext {
 		model.refreshAll();
 		if (doneButton == null) return;
 		search.markDirty();
-		var blockedReason = doneBlockedReason();
+		var blockedReason = closeFlow.blockedReason();
 		doneButton.tooltip(blockedReason);
-		doneButton.setEnabled(blockedReason == null || !session.editable() || isActiveValue());
+		doneButton.setEnabled(blockedReason == null || !session.editable() || session.isActiveValue());
 		var changed = model.changedCount();
 		header.setUndo(changed, session.editable());
 		header.setChanged(model.defaultChangedCount(), search.changedOnly());
+	}
+	@Override
+	public boolean showTooltip() {
+		return !closeFlow.closing();
 	}
 	private UiBounds contentPaneBounds() {
 		var content = layout.content;
@@ -551,14 +533,10 @@ public class ConfigShell implements UiView, RowContext {
 		ui.painter.popAlpha();
 	}
 	private boolean mouseDown(double mouseX, double mouseY, int button) {
-		if (closing) return true;
+		if (closeFlow.closing()) return true;
 		ui.setFocusVisible(false);
 		ui.pointer(mouseX, mouseY);
-		if (toast.mouseClicked(mouseX, mouseY, button)) return true;
-		if (dialog.open()) {
-			dialog.mouseDown(ui, pointer, mouseX, mouseY, button);
-			return true;
-		}
+		if (overlays.mouseDown(ui, mouseX, mouseY, button)) return true;
 		if (capture != null) {
 			capture.captureMouse(button);
 			return true;
@@ -575,14 +553,6 @@ public class ConfigShell implements UiView, RowContext {
 			return false;
 		}
 		if (button != 0) return false;
-		var popup = activePopup();
-		if (popup != null) {
-			if (popup.isOverPopup(mouseX, mouseY)) return popup.popupMouseClicked(ui, mouseX, mouseY, button);
-			var openDropdown = popups.openDropdown();
-			var onCell = openDropdown != null && openDropdown.bounds().contains(mouseX, mouseY);
-			closeDropdown();
-			if (onCell) return true;
-		}
 		if (header.press(pointer, ui, mouseX, mouseY, button)) return true;
 		if (pointer.press(ui, sidebar, mouseX, mouseY, button)) return true;
 		for (var control : footer.controls()) if (pointer.press(ui, control, mouseX, mouseY, button)) return true;
@@ -597,26 +567,22 @@ public class ConfigShell implements UiView, RowContext {
 	private boolean mouseUp(double mouseX, double mouseY, int button) {
 		if (button != 0) return false;
 		ui.pointer(mouseX, mouseY);
-		if (toast.mouseReleased(mouseX, mouseY, button)) return true;
+		if (overlays.mouseUp(ui, mouseX, mouseY, button)) return true;
 		if (pointer.pressed() != null) return pointer.release(ui, mouseX, mouseY, button);
-		var handled = false;
-		var popup = activePopup();
-		if (popup != null) handled = popup.popupMouseReleased(ui, mouseX, mouseY, button);
-		if (!handled) handled = contentPane.mouseReleased(ui, mouseX, mouseY, button);
+		var handled = contentPane.mouseReleased(ui, mouseX, mouseY, button);
 		// 左键释放意味着本次手势结束，无论控件是否消费都要清掉拖拽主体，避免残留吞掉后续点击
 		ui.setDragOwner(null);
 		return handled;
 	}
 	private boolean mouseDrag(double mouseX, double mouseY, int button, double dragX, double dragY) {
 		ui.pointer(mouseX, mouseY);
+		if (overlays.capturesPointer()) return true;
 		if (ui.dragOwner() instanceof UiControl control) return control.mouseDragged(ui, mouseX, mouseY, button, dragX, dragY);
 		if (sidebar.mouseDragged(ui, mouseX, mouseY, button, dragX, dragY)) return true;
 		return contentPane.mouseDragged(ui, mouseX, mouseY, button, dragX, dragY);
 	}
 	private boolean scroll(double mouseX, double mouseY, double scrollY) {
-		if (dialog.open()) return true;
-		var popup = activePopup();
-		if (popup != null && popup.isOverPopup(mouseX, mouseY)) return popup.popupMouseScrolled(scrollY);
+		if (overlays.scroll(ui, mouseX, mouseY, scrollY)) return true;
 		if (layout.tabs.contains(mouseX, mouseY)) {
 			sidebar.wheel(scrollY);
 			return true;
@@ -624,10 +590,9 @@ public class ConfigShell implements UiView, RowContext {
 		return contentPane.mouseScrolled(ui, mouseX, mouseY, scrollY);
 	}
 	private boolean charType(char codePoint) {
-		if (closing || dialog.open()) return true;
+		if (closeFlow.closing()) return true;
+		if (overlays.charTyped(ui, codePoint)) return true;
 		if (capture != null) return true;
-		var popup = activePopup();
-		if (popup != null && popup.popupCharTyped(ui, codePoint)) return true;
 		if (header.searchField().charTyped(ui, codePoint)) return true;
 		for (var row : activeRows()) if (row.charTyped(ui, codePoint)) return true;
 		return false;
@@ -671,57 +636,9 @@ public class ConfigShell implements UiView, RowContext {
 		}
 		return merged;
 	}
-	private void showQuitDialog() {
-		var blocked = doneBlockedReason();
-		dialog.open(
-			Translation.QUIT_TITLE,
-			Translation.QUIT_WARNING,
-			null,
-			new Choice(Translation.CANCEL_LABEL, Style.SECONDARY, () -> {}),
-			new Choice(Translation.QUIT_DISCARD_LABEL, Style.SECONDARY, this::discardAndClose),
-			new Choice(Translation.QUIT_SAVE_LABEL, Style.PRIMARY, this::saveAndQuit, blocked == null, blocked)
-		);
-		ui.focus.clear();
-	}
-	private void discardAndClose() {
-		session.restoreTriggerKeybinds();
-		beginClose(host::close);
-	}
-	private void beginClose(Runnable action) {
-		closing = true;
-		closeAction = action;
-		closeAnim.start(1, 0, UiMotion.EXIT);
-	}
-	private void saveAndQuit() {
-		if (!session.editable() || validate() != null || model.hasError()) return;
-		var restartType = session.restartType();
-		if (!session.save()) return;
-		if (restartType == RestartType.WORLD && !host.inWorld()) restartType = null;
-		if (restartType == null) {
-			beginClose(host::close);
-			return;
-		}
-		if (restartType == RestartType.WORLD) {
-			showRestartDialog(
-				Translation.RESTART_REQUIRED_WORLD,
-				host.localServer() ? Translation.RETURN_TO_MENU : UiText.translatable("menu.disconnect"),
-				() -> beginClose(host::disconnectGame)
-			);
-			return;
-		}
-		showRestartDialog(Translation.RESTART_REQUIRED_LABEL, Translation.QUIT_GAME, () -> beginClose(host::stopGame));
-	}
-	private void showRestartDialog(UiText body, UiText confirmLabel, Runnable confirmAction) {
+	private void dismissTransients() {
 		closeDropdown();
 		capture = null;
-		ui.focus.clear();
-		dialog.open(
-			Translation.RESTART_REQUIRED_TITLE,
-			body,
-			() -> beginClose(host::close),
-			new Choice(confirmLabel, Style.PRIMARY, confirmAction),
-			new Choice(Translation.IGNORE_RESTART_LABEL, Style.SECONDARY, () -> beginClose(host::close))
-		);
 	}
 	private void undoAll() {
 		session.resetAll();
@@ -797,25 +714,6 @@ public class ConfigShell implements UiView, RowContext {
 		for (var path : expansions) animateCollection(path);
 		refresh();
 	}
-	private void done() {
-		if (!session.editable() || isActiveValue()) {
-			onClose();
-			return;
-		}
-		saveAndQuit();
-	}
-	private @Nullable UiText doneBlockedReason() {
-		if (!session.editable()) return Translation.tooltip(Translation.SAVE_UNAVAILABLE, Translation.SAVE_UNAVAILABLE_READ_ONLY);
-		if (validate() != null || model.hasError())
-			return Translation.tooltip(Translation.SAVE_UNAVAILABLE, Translation.SAVE_UNAVAILABLE_INVALID);
-		return null;
-	}
-	private @Nullable UiText validate() {
-		return session.validate();
-	}
-	private boolean isActiveValue() {
-		return session.isActiveValue();
-	}
 	@Override
 	public ConfigHandler<?, ?> handler() {
 		return session.handler();
@@ -879,9 +777,6 @@ public class ConfigShell implements UiView, RowContext {
 	@Override
 	public void closeDropdown() {
 		popups.close();
-	}
-	private @Nullable UiPopup activePopup() {
-		return popups.active();
 	}
 	private void openPopup(UiPopup popup) {
 		popups.open(popup);

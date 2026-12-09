@@ -3,6 +3,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiOverlay;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiPainter;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiPointerRouter;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiSound;
@@ -16,16 +17,14 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-public class DialogView {
-	private static final int MAX_WIDTH = 320, PAD = 8, MIN_BUTTON_WIDTH = 70, BUTTON_HEIGHT = 18, BUTTON_TEXT_PAD = 16, SEPARATOR = 2;
+public class DialogView implements UiOverlay {
+	private static final int MAX_WIDTH = 320, PAD = 8, MIN_BUTTON_WIDTH = 70, BUTTON_HEIGHT = 18, BUTTON_TEXT_PAD = 16, SEPARATOR = 2, Z = 300;
 	private final List<UiButton> buttons = new ArrayList<>();
+	private final UiPointerRouter pointer = new UiPointerRouter();
 	private boolean open;
 	private UiText title = UiText.empty(), body = UiText.empty();
 	private @Nullable Choice defaultChoice;
 	private @Nullable Runnable cancelAction;
-	public boolean open() {
-		return open;
-	}
 	public void open(UiText title, UiText body, @Nullable Runnable cancelAction, Choice... choices) {
 		this.title = title;
 		this.body = body;
@@ -42,21 +41,22 @@ public class DialogView {
 		}
 		open = true;
 	}
-	public void mouseDown(UiContext ui, UiPointerRouter pointer, double mouseX, double mouseY, int button) {
-		for (var each : buttons) if (pointer.press(ui, each, mouseX, mouseY, button)) return;
+	@Override
+	public Space space() {
+		return Space.SCREEN;
 	}
-	public boolean keyPressed(Key key) {
-		var keyCode = key.keyCode();
-		if (keyCode == InputConstants.KEY_ESCAPE) cancel();
-		else if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER) {
-			var choice = defaultChoice;
-			if (choice == null || !choice.enabled()) return true;
-			UiSound.click();
-			choose(choice);
-		}
-		return true;
+	@Override
+	public int z() {
+		return Z;
 	}
-	public void render(UiContext ui, int logicalWidth, int logicalHeight) {
+	@Override
+	public boolean visible() {
+		return open;
+	}
+	@Override
+	public void render(UiContext ui) {
+		var logicalWidth = ui.viewportWidth();
+		var logicalHeight = ui.viewportHeight();
 		var painter = ui.painter;
 		var maxContent = Math.max(MIN_BUTTON_WIDTH, Math.min(MAX_WIDTH, logicalWidth - 16) - PAD * 2);
 		var widths = buttonWidths(painter, maxContent);
@@ -75,7 +75,6 @@ public class DialogView {
 		var titleBottom = panel.y() + UiTheme.HEADER_HEIGHT;
 		var buttonY = panel.bottom() - PAD - BUTTON_HEIGHT;
 		var grooveY = buttonY - PAD - SEPARATOR;
-		painter.pushZ(300);
 		painter.rect(0, 0, logicalWidth, logicalHeight, 0x99000000);
 		painter.rect(panel.x() + 3, panel.y() + 3, panel.width(), panel.height(), UiTheme.SHADOW);
 		painter.border(panel.x() - 1, panel.y() - 1, panel.width() + 2, panel.height() + 2, UiTheme.WINDOW_EDGE);
@@ -97,7 +96,44 @@ public class DialogView {
 			buttonX += widths[i] + UiTheme.GAP;
 		}
 		for (var button : buttons) button.render(ui);
-		painter.popZ();
+	}
+	@Override
+	public boolean modal() {
+		return true;
+	}
+	@Override
+	public boolean mouseDown(UiContext ui, double mouseX, double mouseY, int button) {
+		if (!open) return false;
+		for (var each : buttons) if (pointer.press(ui, each, mouseX, mouseY, button)) return true;
+		return true;
+	}
+	@Override
+	public void mouseUp(UiContext ui, double mouseX, double mouseY, int button) {
+		pointer.release(ui, mouseX, mouseY, button);
+	}
+	@Override
+	public boolean scroll(UiContext ui, double mouseX, double mouseY, double amount) {
+		return open;
+	}
+	@Override
+	public boolean keyPressed(UiContext ui, Key key) {
+		var keyCode = key.keyCode();
+		if (keyCode == InputConstants.KEY_ESCAPE) cancel();
+		else if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER) {
+			var choice = defaultChoice;
+			if (choice == null || !choice.enabled()) return true;
+			UiSound.click();
+			choose(choice);
+		}
+		return true;
+	}
+	@Override
+	public boolean charTyped(UiContext ui, char codePoint) {
+		return open;
+	}
+	@Override
+	public void clearInput() {
+		pointer.clear();
 	}
 	private int[] buttonWidths(UiPainter painter, int maxContent) {
 		var widths = new int[buttons.size()];

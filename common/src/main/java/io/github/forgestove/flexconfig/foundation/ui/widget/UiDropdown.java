@@ -160,7 +160,6 @@ public class UiDropdown extends UiControl implements UiPopup {
 		if (t <= 0.01F) return;
 		var drawnHeight = Math.round(popup.height() * (0.92F + 0.08F * t));
 		var drawnTop = above ? popup.bottom() - drawnHeight : popup.y();
-		ctx.painter.pushZ(200);
 		ctx.painter.pushAlpha(t);
 		ctx.painter.border(new UiBounds(popup.x(), drawnTop, popup.width(), drawnHeight), UiTheme.WINDOW_EDGE);
 		ctx.painter.rect(popup.x() + 1, drawnTop + 1, popup.width() - 2, 1, UiTheme.GROOVE_LIGHT);
@@ -185,7 +184,6 @@ public class UiDropdown extends UiControl implements UiPopup {
 		}
 		ctx.painter.scissorOff();
 		ctx.painter.popAlpha();
-		ctx.painter.popZ();
 	}
 	@Override
 	public boolean isOverPopup(double mouseX, double mouseY) {

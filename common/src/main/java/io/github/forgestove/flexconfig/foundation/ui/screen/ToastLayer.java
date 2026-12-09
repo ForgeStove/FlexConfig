@@ -2,12 +2,13 @@ package io.github.forgestove.flexconfig.foundation.ui.screen;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiMotion;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiOverlay;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTween;
 import org.jetbrains.annotations.Nullable;
-public class ToastLayer {
-	private static final int HEIGHT = 20, PAD = 6, MAX_WIDTH = 315;
+public class ToastLayer implements UiOverlay {
+	private static final int HEIGHT = 20, PAD = 6, MAX_WIDTH = 315, Z = 400;
 	private final UiTween in = new UiTween(0);
 	private final UiTween swap = new UiTween(1);
 	private @Nullable Message current;
@@ -40,23 +41,41 @@ public class ToastLayer {
 		leaving = true;
 		in.start(in.value(), 0, UiMotion.POPUP_OUT);
 	}
-	public boolean mouseClicked(double mouseX, double mouseY, int button) {
+	@Override
+	public Space space() {
+		return Space.SCREEN;
+	}
+	@Override
+	public int z() {
+		return Z;
+	}
+	@Override
+	public boolean visible() {
+		return current != null;
+	}
+	@Override
+	public boolean mouseDown(UiContext ui, double mouseX, double mouseY, int button) {
 		if (current == null || leaving || button != 0 || current.action() == null || !bounds.contains(mouseX, mouseY)) return false;
 		pressed = true;
 		return true;
 	}
-	public boolean mouseReleased(double mouseX, double mouseY, int button) {
-		if (!pressed) return false;
+	@Override
+	public void mouseUp(UiContext ui, double mouseX, double mouseY, int button) {
+		if (!pressed) return;
 		pressed = false;
-		if (current == null || leaving || button != 0 || current.action() == null || !bounds.contains(mouseX, mouseY)) return true;
+		if (current == null || leaving || button != 0 || current.action() == null || !bounds.contains(mouseX, mouseY)) return;
 		var action = current.action();
 		dismiss();
 		action.run();
-		return true;
 	}
-	public void update(UiContext ui, float delta) {
-		in.update(delta);
-		swap.update(delta);
+	@Override
+	public void clearInput() {
+		pressed = false;
+	}
+	@Override
+	public void tick(UiContext ui) {
+		in.update(ui.delta);
+		swap.update(ui.delta);
 		if (swap.done()) previous = null;
 		if (current == null) return;
 		if (leaving) {
@@ -68,9 +87,13 @@ public class ToastLayer {
 			return;
 		}
 		if (!pressed && !bounds.contains(ui.mouseX, ui.mouseY)) {
-			remainingMs -= delta * 1000F;
+			remainingMs -= ui.delta * 1000F;
 			if (remainingMs <= 0F) dismiss();
 		}
+	}
+	@Override
+	public void render(UiContext ui) {
+		render(ui, ui.viewportWidth(), ui.viewportHeight());
 	}
 	public void render(UiContext ui, int screenWidth, int screenHeight) {
 		if (current == null) return;

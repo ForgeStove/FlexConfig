@@ -70,7 +70,6 @@ public class UiPopupMenu implements UiPopup {
 		}
 		highlight.target(highlighted);
 		highlight.update(ui.delta);
-		ui.painter.pushZ(200);
 		ui.painter.pushAlpha(t);
 		ui.painter.border(popup.x(), top, popup.width(), drawnH, UiTheme.WINDOW_EDGE);
 		ui.painter.rect(popup.x() + 1, top + 1, popup.width() - 2, 1, UiTheme.GROOVE_LIGHT);
@@ -88,7 +87,6 @@ public class UiPopupMenu implements UiPopup {
 		}
 		ui.painter.scissorOff();
 		ui.painter.popAlpha();
-		ui.painter.popZ();
 	}
 	@Override
 	public boolean isOverPopup(double mouseX, double mouseY) {
