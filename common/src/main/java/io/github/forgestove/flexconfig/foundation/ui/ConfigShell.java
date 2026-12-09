@@ -32,6 +32,7 @@ import io.github.forgestove.flexconfig.foundation.ui.row.ConfigRow;
 import io.github.forgestove.flexconfig.foundation.ui.row.SearchEmptyRow;
 import io.github.forgestove.flexconfig.foundation.ui.row.ValueRow;
 import io.github.forgestove.flexconfig.foundation.ui.screen.DialogView;
+import io.github.forgestove.flexconfig.foundation.ui.screen.DialogView.Choice;
 import io.github.forgestove.flexconfig.foundation.ui.screen.FooterView;
 import io.github.forgestove.flexconfig.foundation.ui.screen.HeaderBar;
 import io.github.forgestove.flexconfig.foundation.ui.screen.HeaderBar.Info;
@@ -514,10 +515,7 @@ public class ConfigShell implements UiView, RowContext {
 			beginClose(host::close);
 			return;
 		}
-		showDialog(() -> {
-			session.restoreTriggerKeybinds();
-			beginClose(host::close);
-		});
+		showQuitDialog();
 	}
 	@Override
 	public void onRemoved() {
@@ -699,11 +697,21 @@ public class ConfigShell implements UiView, RowContext {
 		}
 		return merged;
 	}
-	private void showDialog(Runnable action) {
-		closeDropdown();
-		capture = null;
-		dialog.open(Translation.QUIT_CONFIRM_TITLE, Translation.QUIT_CONFIRM_WARNING, action);
+	private void showQuitDialog() {
+		var blocked = doneBlockedReason();
+		dialog.open(
+			Translation.QUIT_TITLE,
+			Translation.QUIT_WARNING,
+			null,
+			new Choice(Translation.CANCEL_LABEL, Style.SECONDARY, () -> {}),
+			new Choice(Translation.QUIT_DISCARD_LABEL, Style.SECONDARY, this::discardAndClose),
+			new Choice(Translation.QUIT_SAVE_LABEL, Style.PRIMARY, this::saveAndQuit, blocked == null, blocked)
+		);
 		ui.focus.clear();
+	}
+	private void discardAndClose() {
+		session.restoreTriggerKeybinds();
+		beginClose(host::close);
 	}
 	private void beginClose(Runnable action) {
 		closing = true;
@@ -711,7 +719,7 @@ public class ConfigShell implements UiView, RowContext {
 		closeAnim.start(1, 0, UiMotion.EXIT);
 	}
 	private void saveAndQuit() {
-		if (!session.editable()) return;
+		if (!session.editable() || validate() != null || model.hasError()) return;
 		var restartType = session.restartType();
 		if (!session.save()) return;
 		if (restartType == RestartType.WORLD && !host.inWorld()) restartType = null;
@@ -736,10 +744,9 @@ public class ConfigShell implements UiView, RowContext {
 		dialog.open(
 			Translation.RESTART_REQUIRED_TITLE,
 			body,
-			confirmLabel,
-			Translation.IGNORE_RESTART_LABEL,
-			confirmAction,
-			() -> beginClose(host::close)
+			() -> beginClose(host::close),
+			new Choice(confirmLabel, Style.PRIMARY, confirmAction),
+			new Choice(Translation.IGNORE_RESTART_LABEL, Style.SECONDARY, () -> beginClose(host::close))
 		);
 	}
 	private void undoAll() {
@@ -821,7 +828,6 @@ public class ConfigShell implements UiView, RowContext {
 			onClose();
 			return;
 		}
-		if (validate() != null || model.hasError()) return;   // 无效值不保存也不关闭
 		saveAndQuit();
 	}
 	private @Nullable UiText doneBlockedReason() {

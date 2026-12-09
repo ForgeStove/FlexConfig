@@ -88,11 +88,17 @@ public class UiButton extends UiControl {
 		action.run();
 		return true;
 	}
+	public int labelWidth(UiPainter painter) {
+		return painter.textWidth(displayText());
+	}
 	private UiText displayLabel(UiPainter painter) {
-		var text = style == Style.PRIMARY ? label.replaceText(label.getString().toUpperCase(Locale.ROOT)) : label;
+		var text = displayText();
 		var max = bounds().width() - 8;
 		if (painter.textWidth(text) <= max) return text;
 		return text.replaceText(painter.trim(text.getString(), max));
+	}
+	private UiText displayText() {
+		return style == Style.PRIMARY ? label.replaceText(label.getString().toUpperCase(Locale.ROOT)) : label;
 	}
 	private void drawKeybind(UiContext ctx) {
 		var painter = ctx.painter;
