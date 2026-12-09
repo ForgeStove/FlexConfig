@@ -1,5 +1,6 @@
 {
 	"flexconfig.color_picker.tooltip": "Выбор цвета",
+	"flexconfig.comment.range": "Диапазон: %s ~ %s",
 	"flexconfig.keybinds": "Настройка клавиш",
 	"flexconfig.locked.tooltip": "Это значение конфигурации заблокировано на сервере",
 	"flexconfig.quit.discard": "Не сохранять",

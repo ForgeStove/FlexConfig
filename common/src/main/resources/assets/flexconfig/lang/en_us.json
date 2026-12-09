@@ -1,6 +1,7 @@
 {
 	"flexconfig.close": "Close",
 	"flexconfig.color_picker.tooltip": "Color Picker",
+	"flexconfig.comment.range": "Range: %s ~ %s",
 	"flexconfig.config.file.client": "Client Config",
 	"flexconfig.config.file.common": "Common Config",
 	"flexconfig.config.file.server": "Server Config",

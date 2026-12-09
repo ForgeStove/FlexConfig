@@ -1,5 +1,6 @@
 {
 	"flexconfig.color_picker.tooltip": "Selettore colore",
+	"flexconfig.comment.range": "Intervallo: %s ~ %s",
 	"flexconfig.config.file.client": "Configurazione client",
 	"flexconfig.config.file.common": "Configurazione comune",
 	"flexconfig.config.file.server": "Configurazione server",

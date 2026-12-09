@@ -1,6 +1,7 @@
 {
 	"flexconfig.close": "关闭",
 	"flexconfig.color_picker.tooltip": "选择颜色",
+	"flexconfig.comment.range": "范围: %s ~ %s",
 	"flexconfig.config.file.client": "客户端配置",
 	"flexconfig.config.file.common": "通用配置",
 	"flexconfig.config.file.server": "服务器配置",

@@ -1,5 +1,6 @@
 {
 	"flexconfig.color_picker.tooltip": "Escolha a cor",
+	"flexconfig.comment.range": "Intervalo: %s ~ %s",
 	"flexconfig.keybinds": "Atalhos do teclado",
 	"flexconfig.locked.tooltip": "Este valor de configuração está bloqueado pelo servidor",
 	"flexconfig.quit.discard": "Sair sem salvar",
