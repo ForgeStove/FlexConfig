@@ -4,8 +4,8 @@ public class ConfigTranslationKeys {
 	public static String category(String modId, String path) {
 		return "%s.config.category.%s".formatted(modId, path);
 	}
-	public static String file(String modId, ConfigType type) {
-		return "%s.config.file.%s".formatted(modId, type.extension());
+	public static String file(ConfigType type) {
+		return "flexconfig.config.file.%s".formatted(type.extension());
 	}
 	public static String option(String modId, String path, String name) {
 		return path == null || path.isBlank() ? option(modId, name) : "%s.config.option.%s.%s".formatted(modId, path, name);

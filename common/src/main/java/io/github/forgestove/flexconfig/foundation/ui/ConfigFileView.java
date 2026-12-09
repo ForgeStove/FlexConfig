@@ -30,7 +30,6 @@ import java.util.Locale;
 public class ConfigFileView extends UiScreenView {
 	private static final int BUTTON_HEIGHT = 20, SPACING = 6;
 	private final ConfigActions actions;
-	private final String modId;
 	private final List<ConfigHandler<?, ?>> handlers;
 	private final boolean backdropImmediate;
 	private final List<UiButton> fileButtons = new ArrayList<>();
@@ -42,10 +41,9 @@ public class ConfigFileView extends UiScreenView {
 	private UiBounds panel = UiBounds.EMPTY;
 	private boolean opened, closing;
 	private @Nullable Runnable closeAction;
-	public ConfigFileView(ConfigActions host, UiContext ui, UiText title, String modId, List<ConfigHandler<?, ?>> handlers, boolean backdropImmediate) {
+	public ConfigFileView(ConfigActions host, UiContext ui, UiText title, List<ConfigHandler<?, ?>> handlers, boolean backdropImmediate) {
 		super(host, ui, title);
 		actions = host;
-		this.modId = modId;
 		this.handlers = handlers;
 		this.backdropImmediate = backdropImmediate;
 	}
@@ -106,7 +104,7 @@ public class ConfigFileView extends UiScreenView {
 		panel = new UiBounds((ui.viewportWidth() - width) / 2, (ui.viewportHeight() - height) / 2, width, height);
 	}
 	private UiText label(ConfigHandler<?, ?> handler) {
-		return UiText.translatable(ConfigTranslationKeys.file(modId, handler.getType()));
+		return UiText.translatable(ConfigTranslationKeys.file(handler.getType()));
 	}
 	@Override
 	protected void renderUi(UiContext ui) {

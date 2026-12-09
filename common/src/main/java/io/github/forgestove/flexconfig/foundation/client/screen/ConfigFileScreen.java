@@ -11,7 +11,7 @@ public class ConfigFileScreen extends MinecraftScreen {
 	public ConfigFileScreen(String modId, List<ConfigHandler<?, ?>> handlers) {
 		super(UiText.from(ClientUtil.modName(modId)), ClientUtil.mc.screen);
 		this.handlers = handlers;
-		setView(new ConfigFileView(this, ui, uiTitle(), modId, handlers, parent instanceof MinecraftScreen));
+		setView(new ConfigFileView(this, ui, uiTitle(), handlers, parent instanceof MinecraftScreen));
 	}
 	@Override
 	public Accent accent() {

@@ -127,7 +127,7 @@ public class UiContext {
 		}
 		tooltipFade.update(delta);
 		var text = shownContent == null ? null : shownContent.get();
-		if (text == null) {
+		if (text == null || text.isEmpty()) {
 			if (shownFor != null && tooltipFade.target() > 0) tooltipFade.start(tooltipFade.value(), 0, UiMotion.TOOLTIP_FADE);
 			shownFor = null;
 			return;

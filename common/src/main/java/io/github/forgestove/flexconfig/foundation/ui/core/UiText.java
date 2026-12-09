@@ -10,7 +10,13 @@ public sealed interface UiText {
 	}
 	static UiText translatable(@com.demonwav.mcdev.annotations.Translatable(foldMethod = true) String key, Object... args) {
 		TranslationKeyRegistry.record(key);
-		return new Translatable(key, null, args, UiStyle.EMPTY);
+		return new Translatable(key, fallbackName(key), args, UiStyle.EMPTY);
+	}
+	private static String fallbackName(String key) {
+		// tooltip/unit 缺翻译时不显示，避免和项名重复
+		if (key.endsWith(".tooltip") || key.endsWith(".unit")) return "";
+		var dot = key.lastIndexOf('.');
+		return key.substring(dot + 1);
 	}
 	static UiText nativeText(Object value) {
 		return new Native(value, UiStyle.EMPTY);
