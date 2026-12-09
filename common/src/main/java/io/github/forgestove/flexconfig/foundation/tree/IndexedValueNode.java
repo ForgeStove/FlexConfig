@@ -8,7 +8,6 @@ import java.lang.reflect.Array;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
-/** 集合元素没有静态节点；按路径每次从活动配置重新定位，避免持有会被整体替换的列表或元素引用。 */
 public class IndexedValueNode {
 	private static final String INDEX_PREFIX = " #";
 	public static @Nullable ValueConfigNode resolve(RootConfigNode root, String path, Object config) {
@@ -108,11 +107,8 @@ public class IndexedValueNode {
 		}
 		var length = Array.getLength(node);
 		var copy = Array.newInstance(node.getClass().getComponentType(), length);
-		for (var i = 0; i < length; i++) Array.set(
-			copy,
-			i,
-			i == index ? writeAt(Array.get(node, i), selectors, depth + 1, value) : Array.get(node, i)
-		);
+		for (var i = 0; i < length; i++)
+			Array.set(copy, i, i == index ? writeAt(Array.get(node, i), selectors, depth + 1, value) : Array.get(node, i));
 		return copy;
 	}
 	private static @Nullable Field fieldOf(Class<?> type, String name) {
@@ -162,8 +158,8 @@ public class IndexedValueNode {
 		}
 		return builder.toString();
 	}
-	private record Part(String name, List<Integer> indices) {}
 	private sealed interface Selector permits FieldSelector, IndexSelector {}
+	private record Part(String name, List<Integer> indices) {}
 	private record FieldSelector(Field field) implements Selector {}
 	private record IndexSelector(int index) implements Selector {}
 }

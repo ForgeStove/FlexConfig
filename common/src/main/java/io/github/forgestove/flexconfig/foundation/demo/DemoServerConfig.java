@@ -15,7 +15,7 @@ import io.github.forgestove.flexconfig.api.annotation.WarnCheat;
 import java.util.ArrayList;
 import java.util.List;
 @Config(value = FlexConfig.ID, type = ConfigType.SERVER)
-@SuppressWarnings("unused") // 配置字段全部由反射读取
+@SuppressWarnings("unused")
 public class DemoServerConfig {
 	@Category public Gameplay gameplay = new Gameplay();
 	@Category public Limits limits = new Limits();

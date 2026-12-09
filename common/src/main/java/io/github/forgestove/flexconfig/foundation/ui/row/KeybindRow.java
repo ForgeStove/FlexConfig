@@ -69,7 +69,6 @@ public class KeybindRow extends ValueRow implements CaptureTarget, KeybindConfli
 			button.tooltip(UiText.translatable("controls.keybinds.duplicateKeybinds", used));
 		} else button.tooltip(null);
 	}
-	/** 按键名的翻译由实现提供，损坏时退回原始键名，避免一行拖垮整个界面构建。 */
 	private UiText displayName() {
 		var name = Keybinds.support().displayValue(key());
 		return name != null ? name : UiText.literal(String.valueOf(key()));

@@ -208,7 +208,6 @@ public record RootConfigNode(
 			if (!evaluatePathCondition(path)) return;
 			var rawType = valueField.getType();
 			var defaultValue = FieldAccess.getFieldValue(valueField, defaultCategory);
-			// 数组在配置树里按 List 编辑，写入文件时再转回数组
 			var type = rawType.isArray() ? List.class : FieldAccess.boxed(rawType);
 			var treeDefault = rawType.isArray() ? FieldAccess.arrayToList(defaultValue) : defaultValue;
 			var elementType = FieldAccess.elementShape(valueField);

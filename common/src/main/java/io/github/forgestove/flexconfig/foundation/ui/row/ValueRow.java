@@ -153,7 +153,6 @@ public abstract class ValueRow extends ConfigRow {
 	protected String defaultText() {
 		return displayValue(node.getDefaultValue());
 	}
-	/** 值的显示文本：集合递归、枚举用翻译、按键用显示名、布尔用开关标记。 */
 	protected String displayValue(@Nullable Object value) {
 		var keybindName = value == null ? null : Keybinds.support().displayValue(value);
 		if (keybindName != null) return keybindName.getString();
@@ -178,7 +177,6 @@ public abstract class ValueRow extends ConfigRow {
 			default -> {
 			}
 		}
-		// 没有自定义 toString 的对象只显示类型名，避免默认值提示里出现 Class@hash
 		if (hasCustomToString(value.getClass())) try {
 			return value.toString();
 		} catch (RuntimeException ignored) {}
@@ -194,7 +192,6 @@ public abstract class ValueRow extends ConfigRow {
 		writeActive();
 		ctx.refresh();
 	}
-	/** 只改节点、不刷新；集合行要等重建出新行之后再刷新。 */
 	protected void writeDefault() {
 		if (!node.isElement()) ClientLockManager.clearPendingLock(ctx.fileKey(), node.getLockPath());
 		node.resetToDefault();

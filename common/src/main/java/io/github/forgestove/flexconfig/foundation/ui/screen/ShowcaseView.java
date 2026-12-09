@@ -17,7 +17,6 @@ public class ShowcaseView {
 		var area = bounds.inset(4, 4);
 		var size = painter.imageSize(icon);
 		if (size == null || size[0] <= 0 || size[1] <= 0) return;
-		// 按原始宽高比等比缩放到可用区域内，避免非正方形图标被拉扁
 		var scale = Math.min(area.width() / (float) size[0], area.height() / (float) size[1]);
 		var drawWidth = Math.max(1, Math.round(size[0] * scale));
 		var drawHeight = Math.max(1, Math.round(size[1] * scale));

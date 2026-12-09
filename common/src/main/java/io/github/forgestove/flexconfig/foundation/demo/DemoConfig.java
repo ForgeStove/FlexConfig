@@ -32,7 +32,6 @@ public class DemoConfig {
 		Dark,
 		Light
 	}
-	/** 超过四个值走下拉框而不是分段按钮。 */
 	public enum Corner {
 		TopLeft,
 		TopRight,

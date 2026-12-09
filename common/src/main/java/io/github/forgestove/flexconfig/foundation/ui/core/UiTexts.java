@@ -29,7 +29,6 @@ public class UiTexts {
 	public static List<UiText> split(UiText text, int maxWidth) {
 		return engine.split(text, maxWidth);
 	}
-	/** 实现安装前使用的兜底：只做字符串拼接和近似宽度，保证界面代码不会因为后端缺失而崩溃。 */
 	private enum Fallback implements UiTextEngine {
 		INSTANCE;
 		private static String string(UiText text) {

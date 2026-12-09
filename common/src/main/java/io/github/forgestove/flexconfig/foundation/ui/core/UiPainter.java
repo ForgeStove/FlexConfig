@@ -14,11 +14,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-/** 所有界面都通过这里绘制。透明度和缩放在这里统一处理，具体图形操作交给 GuiGraphics。 */
 public class UiPainter {
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private static final Map<ResourceLocation, Optional<int[]>> IMAGE_SIZES = new HashMap<>();
-	/** 字体渲染会把 α 低于 4 的颜色补成不透明，淡入淡出时会在阈值附近闪一下，低于该值直接不画。 */
 	private static final int MIN_TEXT_ALPHA = 8;
 	private final GuiGraphics gui;
 	private final ArrayDeque<Float> alphaStack = new ArrayDeque<>();
@@ -151,7 +149,6 @@ public class UiPainter {
 		rect(x1, y, x2 - x1, 1, UiTheme.SEP);
 		rect(x1, y + 1, x2 - x1, 1, UiTheme.GROOVE_LIGHT);
 	}
-	/** 凹槽背景：1px 描边、深色底和顶部内阴影，输入框与按键槽共用；light 是悬停提亮比例。 */
 	public void well(UiBounds bounds, int borderColor, float light) {
 		rect(bounds, borderColor);
 		rect(
@@ -163,7 +160,6 @@ public class UiPainter {
 		);
 		rect(bounds.x() + 1, bounds.y() + 1, bounds.width() - 2, 1, 0xFF242425);
 	}
-	/** 7×4 的下拉箭头，像素画法。 */
 	public void chevron(int x, int y, int argb) {
 		for (var i = 0; i < 4; i++) {
 			rect(x + i, y + i, 1, 1, argb);

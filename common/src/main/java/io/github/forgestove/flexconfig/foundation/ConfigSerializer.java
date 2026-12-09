@@ -3,7 +3,6 @@ import com.mojang.logging.LogUtils;
 import io.github.forgestove.flexconfig.api.ConfigTranslationKeys;
 import io.github.forgestove.flexconfig.api.annotation.Category;
 import io.github.forgestove.flexconfig.api.annotation.ColorValue;
-import io.github.forgestove.flexconfig.api.registration.ConfigHandler;
 import io.github.forgestove.flexconfig.api.registration.ConfigValueRegistry;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
 import io.github.forgestove.flexconfig.foundation.toml.TomlHexInt;
@@ -30,7 +29,6 @@ public class ConfigSerializer<C> {
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private final Class<C> configClass;
 	private final String translationPrefix;
-	/** 由 {@link ConfigHandler} 解析路径后注入。 */
 	private Path targetPath;
 	private ConfigSerializer(Builder<C> builder) {
 		configClass = builder.configClass;
@@ -40,7 +38,6 @@ public class ConfigSerializer<C> {
 	public static <C> Builder<C> builder(Class<C> configClass) {
 		return new Builder<>(configClass);
 	}
-	/** 嵌套配置类型必须有无参构造器，否则读取时只能静默保留默认值；在注册阶段直接失败。 */
 	public static void validateTypes(Class<?> configClass) {
 		validateType(configClass, new HashSet<>());
 	}
@@ -76,12 +73,10 @@ public class ConfigSerializer<C> {
 		}
 		validateType(type, visited);
 	}
-	/** 不支持或非法的值返回 {@code null}，由调用方跳过该条。 */
 	private static @Nullable Object toTomlValue(Field field, @Nullable Object value) {
 		if (value == null) return warnNull(field, "value is null");
 		return toTomlElement(field, value);
 	}
-	/** 标量、点、集合与普通对象统一转换；任意一层失败则整条放弃。 */
 	@Nullable
 	private static Object toTomlElement(Field field, @Nullable Object value) {
 		if (value == null) return warnNull(field, "value is null");
@@ -98,13 +93,11 @@ public class ConfigSerializer<C> {
 		if (!isConfigObject(value.getClass())) return warnNull(field, "unsupported type " + value.getClass().getName());
 		return objectConfig(value);
 	}
-	/** 只有用户自己的普通对象才写成子表；引擎与 JDK 类型保持原有的「跳过」行为。 */
 	private static boolean isConfigObject(Class<?> type) {
 		var name = type.getName();
 		return !name.startsWith("java.") && !name.startsWith("javax.") && !name.startsWith("com.mojang.") && !name.startsWith(
 			"net.minecraft.");
 	}
-	/** 出现不支持的列表元素时整条放弃，返回 {@code null}。 */
 	@Nullable
 	private static List<Object> toTomlList(Field field, List<?> list) {
 		var result = new ArrayList<>(list.size());
@@ -119,7 +112,6 @@ public class ConfigSerializer<C> {
 		}
 		return result;
 	}
-	/** 普通对象写成子表；{@code @Category} 字段同样递归成子表。 */
 	private static TomlTable objectConfig(Object value) {
 		var config = inMemory();
 		for (var subField : FieldAccess.collectOrderedFields(value.getClass())) {
@@ -133,7 +125,6 @@ public class ConfigSerializer<C> {
 		LOGGER.warn("Skipping option '{}': {}", field.getName(), reason);
 		return null;
 	}
-	/** 出现不支持的元素时整条放弃，返回 {@code null}。 */
 	@Nullable
 	private static List<Object> toList(Field field, @Nullable ElementType shape, List<?> raw) {
 		if (shape == null) {
@@ -163,7 +154,6 @@ public class ConfigSerializer<C> {
 		var converted = convert(field, shape.raw(), element, false);
 		return converted == null ? warnNull(field, "list element does not match " + shape.raw().getSimpleName()) : converted;
 	}
-	/** 字段与列表元素共用的转换；列表元素不做范围校正。 */
 	private static @Nullable Object convert(Field field, Class<?> type, Object value, boolean validate) {
 		if ((field.getType() == int.class || field.getType() == Integer.class) && field.isAnnotationPresent(ColorValue.class)) {
 			var color = parseColor(value, field.getAnnotation(ColorValue.class).value());
@@ -231,7 +221,6 @@ public class ConfigSerializer<C> {
 	private static @Nullable Integer channel(Object value) {
 		return value instanceof Number number ? Math.clamp(number.intValue(), 0, 255) : null;
 	}
-	/** 列表元素是普通对象时按字段名反序列化。 */
 	@Nullable
 	private static Object readObject(Field field, Class<?> type, TomlTable config) {
 		var instance = FieldAccess.newInstance(type);
@@ -252,14 +241,12 @@ public class ConfigSerializer<C> {
 		}
 		return instance;
 	}
-	/** 快捷键段：键是配置路径（含点号），必须按字面键写入，否则点号会被解析成层级。 */
 	private static void writeKeybinds(TomlTable toml, Map<String, String> keybinds) {
 		if (keybinds.isEmpty()) return;
 		var section = inMemory();
 		keybinds.forEach(section::set);
 		toml.set(KEYBINDS_SECTION, section);
 	}
-	/** 读取快捷键段；兼容旧的、点号被解析成层级的写法。 */
 	public static Map<String, String> readKeybinds(@Nullable TomlTable toml) {
 		var result = new LinkedHashMap<String, String>();
 		Object raw = toml == null ? null : toml.get(KEYBINDS_SECTION);
@@ -285,7 +272,6 @@ public class ConfigSerializer<C> {
 	public static TomlTable inMemory() {
 		return new TomlTable();
 	}
-	/** 含范围校正；类型不匹配或不受支持时返回 {@code false}，由调用方保留默认值。 */
 	private static boolean applyValue(Object category, Field field, Object value) throws IllegalAccessException {
 		field.setAccessible(true);
 		var converted = convert(field, field.getType(), value, true);
@@ -296,7 +282,6 @@ public class ConfigSerializer<C> {
 	public void setTargetPath(Path targetPath) {
 		this.targetPath = targetPath;
 	}
-	/** 先写临时文件再原子替换，写入失败时原文件保持完整。 */
 	public void serialize(C config, Map<String, String> keybinds) throws SerializationException {
 		try {
 			var toml = toConfig(config);
@@ -308,7 +293,6 @@ public class ConfigSerializer<C> {
 			throw new SerializationException(e);
 		}
 	}
-	/** 不含快捷键段，网络下发时使用。 */
 	public String writeToString(C config) throws SerializationException {
 		try {
 			return new TomlWriter().writeToString(toConfig(config));
@@ -316,7 +300,6 @@ public class ConfigSerializer<C> {
 			throw new SerializationException(e);
 		}
 	}
-	/** 文件不存在时返回 {@code null}。 */
 	public @Nullable TomlTable read() throws SerializationException {
 		return read(targetPath());
 	}
@@ -336,7 +319,6 @@ public class ConfigSerializer<C> {
 			throw new SerializationException(e);
 		}
 	}
-	/** 从已解析的 {@link TomlTable} 反序列化，不经文件读取。 */
 	public C deserializeFrom(TomlTable config) throws SerializationException {
 		try {
 			var instance = newInstance();
@@ -376,7 +358,6 @@ public class ConfigSerializer<C> {
 				writeCategory(section, field.get(category), "%s.%s".formatted(path, fieldName));
 				continue;
 			}
-			// 先算值：不支持的值直接跳过，避免留下悬空注释
 			var value = toTomlValue(field, field.get(category));
 			if (value == null) continue;
 			var fieldComment = buildFieldComment(path, fieldName);
@@ -397,12 +378,10 @@ public class ConfigSerializer<C> {
 		return sb.toString();
 	}
 	private String translate(String key) {
-		// Translation 依赖客户端 I18n，专用服务端调用会加载客户端类；服务端不生成注释，不会进入这个方法
 		if (translationPrefix == null || !FlexConfigServices.PLATFORM.isClient()) return null;
 		key = "%s.%s".formatted(translationPrefix, key);
 		return Translation.getString(key);
 	}
-	/** 字段名到值的平铺映射：字段被移到别的分类路径后，仍可按名称找回旧值。 */
 	private Map<String, Object> buildFlatValueMap(TomlTable config) {
 		var map = new HashMap<String, Object>();
 		buildFlatValueMapRecursive(config, map);
@@ -428,7 +407,6 @@ public class ConfigSerializer<C> {
 			Object value = subConfig != null ? subConfig.get(field.getName()) : null;
 			if (value == null && fallbackValues != null) value = fallbackValues.get(field.getName());
 			if (value == null) continue;
-			// 单条非法或类型不符时跳过该条并保留默认值，避免一个坏值把整份配置拖回默认
 			try {
 				if (!applyValue(category, field, value)) LOGGER.warn(
 					"Ignoring option '{}': value '{}' does not match type {}",

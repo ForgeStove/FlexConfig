@@ -48,7 +48,6 @@ public class EnumRow extends ValueRow implements KeybindConflictAware, TriggerKe
 		}
 		keybind.register();
 	}
-	/** 默认与按键按钮同宽，选项文字更长时按最长项加左右留白放宽。 */
 	private static int dropdownWidth(List<Option> options) {
 		var widest = 0;
 		for (var option : options) widest = Math.max(widest, option.label().width());

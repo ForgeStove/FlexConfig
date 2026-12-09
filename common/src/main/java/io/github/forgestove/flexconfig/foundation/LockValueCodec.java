@@ -18,7 +18,6 @@ public class LockValueCodec {
 		var adapter = ConfigValueRegistry.adapterFor(value.getClass());
 		return adapter == null ? String.valueOf(value) : adapter.format(value.getClass(), value);
 	}
-	/** 元素逐个按适配器格式化成 TOML 字符串，元素内出现逗号或引号也不会破坏边界。 */
 	private static String join(ValueConfigNode node, Collection<?> values) {
 		var parts = new ArrayList<String>(values.size());
 		var shape = node.getElementType();
@@ -52,7 +51,6 @@ public class LockValueCodec {
 			return null;
 		}
 	}
-	/** 集合按 TOML 字符串数组解析；嵌套集合不支持锁定。 */
 	private static @Nullable Object toList(@Nullable ElementType shape, String raw) {
 		if (shape == null || shape.isCollection()) return null;
 		var elementType = shape.raw();

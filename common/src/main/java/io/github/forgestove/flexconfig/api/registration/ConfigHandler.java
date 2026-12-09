@@ -97,7 +97,6 @@ public class ConfigHandler<C, V> {
 		}
 		var fresh = toml == null ? newInstance() : deserialize(toml);
 		configTree.copy(fresh, savedConfig);
-		// 初始加载没有运行中的旧值可保护，延迟生效的字段直接落到活动配置
 		if (live) configTree.syncPending(savedConfig, activeConfig);
 		configTree.copyForRuntime(fresh, activeConfig);
 		triggerKeybinds.clear();
@@ -196,11 +195,9 @@ public class ConfigHandler<C, V> {
 		ConfigWatchService.markCurrent(new FileKey(modId, fileName));
 		return true;
 	}
-	/** 退出世界或服务端停止时调用，让 WORLD 型延迟生效的改动写入活动配置。 */
 	public void applyWorldRestart() {
 		configTree.applyRestart(savedConfig, activeConfig, RestartType.WORLD);
 	}
-	/** {@code serialized} 为空时清除绑定；{@code action} 为 {@code null} 时保留已有动作。 */
 	public void setTriggerKeybind(String path, @Nullable String serialized, @Nullable Runnable action) {
 		if (serialized == null || serialized.isEmpty()) triggerKeybinds.remove(path);
 		else triggerKeybinds.put(path, serialized);
@@ -212,7 +209,6 @@ public class ConfigHandler<C, V> {
 	public Map<String, String> getAllTriggerKeybinds() {
 		return Collections.unmodifiableMap(triggerKeybinds);
 	}
-	/** 删除列表元素后，同级后续元素的快捷键路径整体前移一位；被删元素自身的绑定一并丢弃。 */
 	public void shiftElementKeybinds(String parentPath, int removedIndex) {
 		var prefix = parentPath + "[";
 		var shiftedBindings = new ArrayList<Entry<String, String>>();
@@ -241,7 +237,6 @@ public class ConfigHandler<C, V> {
 		shiftedBindings.forEach(entry -> triggerKeybinds.put(entry.getKey(), entry.getValue()));
 		triggerActions.putAll(shiftedActions);
 	}
-	/** 列表整体重置时丢弃挂在其元素上的全部快捷键。 */
 	public void clearElementKeybinds(String parentPath) {
 		var prefix = parentPath + "[";
 		triggerKeybinds.keySet().removeIf(path -> path.startsWith(prefix));
@@ -260,7 +255,6 @@ public class ConfigHandler<C, V> {
 			if (action != null) action.run();
 		});
 	}
-	/** 动作只随配置界面里的行注册，重启后表为空；这里按路径从配置树恢复。 */
 	private @Nullable Runnable resolveTriggerAction(String path) {
 		var node = configTree.getValueNode(path);
 		if (node == null) node = IndexedValueNode.resolve(configTree, path, activeConfig);
@@ -269,7 +263,6 @@ public class ConfigHandler<C, V> {
 		if (action != null) triggerActions.put(path, action);
 		return action;
 	}
-	/** 用快照整体覆盖当前快捷键绑定，取消编辑时回撤到快照。 */
 	public void restoreTriggerKeybinds(Map<String, String> snapshot) {
 		triggerKeybinds.clear();
 		triggerKeybinds.putAll(snapshot);

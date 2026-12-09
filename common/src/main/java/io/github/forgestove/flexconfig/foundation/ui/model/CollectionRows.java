@@ -55,7 +55,6 @@ public class CollectionRows {
 		var shape = node.getElementType();
 		return shape == null || shape.isCollection() ? null : defaultValueOf(shape.raw());
 	}
-	/** 默认列表里存在同索引的元素才算有默认值；超出的元素是新增的，重置值只是兜底。 */
 	private static boolean hasDefaultElement(ValueConfigNode node, int index) {
 		return node.getDefaultValue() instanceof List<?> list && index < list.size();
 	}
@@ -63,7 +62,6 @@ public class CollectionRows {
 		var shape = node.getElementType();
 		if (shape == null || isReadOnly(ctx, node)) return;
 		var element = shape.isCollection() ? newNestedElement(shape) : defaultValueOf(shape.raw());
-		// 没有无参构造、无法新建的类型，只能复制第一个默认元素
 		if (element == null) element = FieldAccess.deepCopy(defaultElement(node, 0));
 		if (element == null) return;
 		var list = values(node, ctx);
@@ -81,7 +79,6 @@ public class CollectionRows {
 		var element = list.get(index);
 		ctx.exitRow(
 			elementPath(node, index), () -> {
-				// 动画期间列表可能已被别处改动，按元素引用重新定位后再删
 				var elements = values(node, ctx);
 				var current = indexOfIdentity(elements, element);
 				if (current < 0) return;
@@ -112,7 +109,6 @@ public class CollectionRows {
 			.title(node.getTitle().copy().append(" #" + (index + 1)))
 			.defaultValue(defaultElement(node, index))
 			.hasDefault(hasDefaultElement(node, index))
-			// 撤销/重置会用新的列表替换编辑值，读写必须每次取当前列表，不能闭包旧的引用
 			.valueReader(ignored -> {
 				var current = values(node, ctx);
 				return index < current.size() ? current.get(index) : null;
@@ -143,7 +139,6 @@ public class CollectionRows {
 			reader = ignored -> {
 				var current = values(node, ctx);
 				var element = index < current.size() ? current.get(index) : null;
-				// 列表被整体替换后（撤销/重置），数组元素也要重新绑定一次
 				if (element != source[0]) {
 					source[0] = element;
 					holder[0] = new WriteBackList(

@@ -8,7 +8,6 @@ import io.github.forgestove.flexconfig.foundation.ui.row.ConfigRow;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-/** 同页行间与原版按键的冲突检查。 */
 public class KeybindConflictIndex {
 	public static void apply(List<ConfigRow> rows) {
 		var aware = new ArrayList<KeybindConflictAware>();

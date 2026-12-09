@@ -9,7 +9,6 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.Set;
-/** 有序的 TOML 表，键是字面名称，带点号的键不会被拆分。 */
 public class TomlTable {
 	private final Map<String, Object> values = new LinkedHashMap<>();
 	private final Map<String, String> comments = new LinkedHashMap<>();
@@ -31,7 +30,6 @@ public class TomlTable {
 	public void set(String key, Object value) {
 		values.put(Objects.requireNonNull(key, "key"), Objects.requireNonNull(value, "value"));
 	}
-	/** 按段顺序写入子表，段名按字面处理；中间层不存在时创建。 */
 	public void setPath(List<String> path, Object value) {
 		if (path.isEmpty()) throw new IllegalArgumentException("path is empty");
 		var parent = this;
@@ -42,7 +40,6 @@ public class TomlTable {
 		comments.remove(key);
 		return values.remove(key);
 	}
-	/** 删除路径末端，并清掉因此变空的中间层。 */
 	public void removePath(List<String> path) {
 		if (path.isEmpty()) return;
 		var tables = new ArrayList<TomlTable>(path.size());

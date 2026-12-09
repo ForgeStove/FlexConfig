@@ -123,7 +123,7 @@ public class ValueConfigNode implements ConfigNode {
 	}
 	@Override
 	public void writeEditingToConfig(Object config) {
-		if (writeThrough) return;   // 已经直接写进集合元素
+		if (writeThrough) return;
 		var oldValue = getActiveValue(config);
 		var newValue = getEditingValue(config);
 		if (requiredRestart == null) {
@@ -156,14 +156,12 @@ public class ValueConfigNode implements ConfigNode {
 	}
 	public Object getEditingValue(Object config) {
 		if (writeThrough) return valueReader.read(config);
-		// null 也是合法编辑值（如默认为 null 的字段），不能用它判断是否初始化
 		if (!editingInitialized) {
 			editingValue = copyForEditing(currentBase(config));
 			editingInitialized = true;
 		}
 		return editingValue;
-	}
-	/**
+	}	/**
 	 * 编辑副本：除集合外的值在界面上都是整体替换，不会就地修改，直接复用引用；
 	 * 集合需要独立容器，元素深拷贝保证就地编辑不会写回活动配置。
 	 */
@@ -173,7 +171,6 @@ public class ValueConfigNode implements ConfigNode {
 	public void setActiveValue(Object config, Object value) {
 		valueWriter.write(config, value);
 	}
-	/** 集合元素视图：元素类型由 {@link ElementType} 在运行时描述，列表元素只能按 Object 操作。 */
 	@SuppressWarnings("unchecked")
 	public List<Object> getEditingElements(Object config) {
 		return (List<Object>) getEditingValue(config);

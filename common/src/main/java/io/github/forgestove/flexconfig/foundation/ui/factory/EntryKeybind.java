@@ -37,17 +37,12 @@ public record EntryKeybind(Type type, int code, int modifierFlags) {
 	public boolean isUnbound() {
 		return type == Type.KEYSYM && code == -1;
 	}
-	/** 冲突判断只看物理按键，不区分修饰键。 */
 	public EntryKeybind physicalKey() {
 		return modifierFlags == NONE ? this : new EntryKeybind(type, code, NONE);
 	}
 	public UiText getDisplayName() {
 		return Keybinds.support().displayName(this);
 	}
-	/**
-	 * 序列化为 {@code "[modifiers+]code"}，修饰键记单字母 {@code c}/{@code s}/{@code a}，如 {@code "c+s+83"}；鼠标与扫描码分别带 {@code mouse:}、{@code scan:}
-	 * 前缀。
-	 */
 	public String serialize() {
 		if (isUnbound()) return "";
 		var sb = new StringBuilder();

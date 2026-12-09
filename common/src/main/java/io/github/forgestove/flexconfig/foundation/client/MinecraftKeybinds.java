@@ -107,7 +107,6 @@ public class MinecraftKeybinds implements KeybindSupport {
 			|| keyCode == InputConstants.KEY_LALT
 			|| keyCode == InputConstants.KEY_RALT;
 	}
-	/** 未绑定修饰键时要求当前没有修饰键按下，否则 Ctrl+S 也会触发绑定为 S 的动作。 */
 	@Override
 	public boolean isPressed(long window, EntryKeybind keybind) {
 		if (keybind.isUnbound()) return false;

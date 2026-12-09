@@ -7,19 +7,15 @@ import java.util.List;
 public class SearchSession {
 	private final RowContext ctx;
 	private final Runnable clearAction;
-	private String query = "";
+	public String query = "";
 	private boolean changedOnly;
 	private List<ConfigRow> results = List.of();
 	private boolean dirty;
 	private int count;
 	private int version = -1;
-	/** {@code clearAction} 供空结果提示行使用，由界面负责清空搜索框和开关。 */
 	public SearchSession(RowContext ctx, Runnable clearAction) {
 		this.ctx = ctx;
 		this.clearAction = clearAction;
-	}
-	public String query() {
-		return query;
 	}
 	public boolean changedOnly() {
 		return changedOnly;
@@ -44,7 +40,6 @@ public class SearchSession {
 		this.changedOnly = changedOnly;
 		dirty = true;
 	}
-	/** 只清查询词，保留「已修改」开关；界面重新初始化时沿用用户的筛选状态。 */
 	public void clearQuery() {
 		if (query.isEmpty()) return;
 		query = "";
@@ -55,7 +50,6 @@ public class SearchSession {
 		changedOnly = false;
 		dirty = true;
 	}
-	/** 编辑后调用；只有筛选生效时才需要重算。 */
 	public void markDirty() {
 		if (filtering()) dirty = true;
 	}
