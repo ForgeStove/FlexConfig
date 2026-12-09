@@ -42,8 +42,8 @@ public class ConfigFileView extends UiScreenView {
 	private UiBounds panel = UiBounds.EMPTY;
 	private boolean opened, closing;
 	private @Nullable Runnable closeAction;
-	public ConfigFileView(ConfigActions host, UiText title, String modId, List<ConfigHandler<?, ?>> handlers, boolean backdropImmediate) {
-		super(host, title);
+	public ConfigFileView(ConfigActions host, UiContext ui, UiText title, String modId, List<ConfigHandler<?, ?>> handlers, boolean backdropImmediate) {
+		super(host, ui, title);
 		actions = host;
 		this.modId = modId;
 		this.handlers = handlers;
@@ -103,20 +103,20 @@ public class ConfigFileView extends UiScreenView {
 	private void updatePanel() {
 		var width = 200;
 		var height = 50 + Math.max(1, fileButtons.size()) * (BUTTON_HEIGHT + SPACING) + BUTTON_HEIGHT;
-		panel = new UiBounds((logicalWidth - width) / 2, (logicalHeight - height) / 2, width, height);
+		panel = new UiBounds((ui.viewportWidth() - width) / 2, (ui.viewportHeight() - height) / 2, width, height);
 	}
 	private UiText label(ConfigHandler<?, ?> handler) {
 		return UiText.translatable(ConfigTranslationKeys.file(modId, handler.getType()));
 	}
 	@Override
-	protected void renderUi(UiContext ui, int mouseX, int mouseY, float seconds) {
+	protected void renderUi(UiContext ui) {
 		ui.onRefresh(() -> {});
-		backdropAnim.update(seconds);
-		windowAnim.update(seconds);
-		riseAnim.update(seconds);
-		closeAnim.update(seconds);
+		backdropAnim.update(ui.delta);
+		windowAnim.update(ui.delta);
+		riseAnim.update(ui.delta);
+		closeAnim.update(ui.delta);
 		var painter = ui.painter;
-		painter.rect(0, 0, logicalWidth, logicalHeight, UiTheme.mulAlpha(UiTheme.BACKDROP_TOP, backdropAnim.value()));
+		painter.rect(0, 0, ui.viewportWidth(), ui.viewportHeight(), UiTheme.mulAlpha(UiTheme.BACKDROP_TOP, backdropAnim.value()));
 		if (closing && closeAnim.done()) {
 			var action = closeAction;
 			closing = false;
@@ -161,7 +161,7 @@ public class ConfigFileView extends UiScreenView {
 		painter.popAlpha();
 	}
 	@Override
-	protected boolean showTooltip() {
+	public boolean showTooltip() {
 		return !closing;
 	}
 	private boolean key(Key key) {

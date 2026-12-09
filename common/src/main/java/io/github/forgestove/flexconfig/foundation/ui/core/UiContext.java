@@ -1,7 +1,6 @@
 package io.github.forgestove.flexconfig.foundation.ui.core;
 import io.github.forgestove.flexconfig.api.menu.Accent;
 import net.minecraft.Util;
-import net.minecraft.client.gui.GuiGraphics;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Supplier;
@@ -30,8 +29,8 @@ public class UiContext {
 	public void setAccent(Accent accent) {
 		this.accent = accent;
 	}
-	public void beginFrame(GuiGraphics gui, float delta, double mouseX, double mouseY) {
-		painter = new UiPainter(gui);
+	public void beginFrame(UiPainter painter, float delta, double mouseX, double mouseY) {
+		this.painter = painter;
 		this.delta = delta;
 		pointer(mouseX, mouseY);
 		hoveredOwner = null;
@@ -40,6 +39,12 @@ public class UiContext {
 	public void viewport(int width, int height) {
 		viewportWidth = width;
 		viewportHeight = height;
+	}
+	public int viewportWidth() {
+		return viewportWidth;
+	}
+	public int viewportHeight() {
+		return viewportHeight;
 	}
 	public void pointer(double mouseX, double mouseY) {
 		this.mouseX = mouseX;

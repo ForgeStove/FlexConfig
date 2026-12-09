@@ -17,7 +17,6 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiFocus.Target;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiFocusRing;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiMotion;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiPointerRouter;
-import io.github.forgestove.flexconfig.foundation.ui.core.UiPrefs;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiStyle;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
@@ -50,8 +49,6 @@ import io.github.forgestove.flexconfig.foundation.ui.widget.UiPopupHost;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiPopupMenu;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiPopupMenu.Item;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiTextField;
-import net.minecraft.client.gui.GuiGraphics;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -66,7 +63,7 @@ public class ConfigShell implements UiView, RowContext {
 	private final ConfigActions host;
 	private final EditingSession<?, ?> session;
 	private final boolean backdropImmediate;
-	private final UiContext ui = new UiContext();
+	private final UiContext ui;
 	private final UiTween backdropAnim = new UiTween(0);
 	private final UiTween windowAnim = new UiTween(0);
 	private final UiTween riseAnim = new UiTween(UiMotion.RISE);
@@ -90,20 +87,19 @@ public class ConfigShell implements UiView, RowContext {
 	private RowListView contentPane;
 	private UiButton doneButton;
 	private HeaderBar header;
-	private int zoom = 1, logicalWidth, logicalHeight;
 	private boolean opened;
 	private boolean closing;
 	private @Nullable Runnable closeAction;
 	private List<ConfigRow> outgoingRows = List.of();
 	private double outgoingScroll;
 	private int modelVersion;
-	private int lastWidth, lastHeight;
 	private @Nullable CaptureTarget capture;
 	private boolean suppressRebuildFx;
 	private boolean ready;
-	public ConfigShell(ConfigActions host, ConfigHandler<?, ?> handler, boolean backdropImmediate) {
+	public ConfigShell(ConfigActions host, ConfigHandler<?, ?> handler, boolean backdropImmediate, UiContext ui) {
 		this.host = host;
 		this.backdropImmediate = backdropImmediate;
+		this.ui = ui;
 		session = new EditingSession<>(handler);
 		search = new SearchSession(this, this::clearSearch);
 	}
@@ -270,11 +266,6 @@ public class ConfigShell implements UiView, RowContext {
 		}
 		ui.focus.clear();
 	}
-	private void recomputeZoom() {
-		zoom = UiPrefs.zoom(host.guiWidth(), host.guiHeight());
-		logicalWidth = Math.max(1, host.guiWidth() / zoom);
-		logicalHeight = Math.max(1, host.guiHeight() / zoom);
-	}
 	private boolean key(Key key) {
 		if (closing) return true;
 		var keyCode = key.keyCode();
@@ -352,10 +343,7 @@ public class ConfigShell implements UiView, RowContext {
 			windowAnim.snap(1);
 			riseAnim.snap(0);
 		}
-		recomputeZoom();
-		layout = new ScreenLayout(logicalWidth, logicalHeight, session.handler().getMenuOptions().icon() != null);
-		lastWidth = host.guiWidth();
-		lastHeight = host.guiHeight();
+		layout = new ScreenLayout(ui.viewportWidth(), ui.viewportHeight(), session.handler().getMenuOptions().icon() != null);
 		session.buildKeybindCategory();
 		model = new ConfigUiModel(this);
 		model.build(session.categories());
@@ -382,10 +370,7 @@ public class ConfigShell implements UiView, RowContext {
 	@Override
 	public void resize() {
 		if (model == null) return;
-		recomputeZoom();
-		layout = new ScreenLayout(logicalWidth, logicalHeight, session.handler().getMenuOptions().icon() != null);
-		lastWidth = host.guiWidth();
-		lastHeight = host.guiHeight();
+		layout = new ScreenLayout(ui.viewportWidth(), ui.viewportHeight(), session.handler().getMenuOptions().icon() != null);
 		sidebar.setBounds(layout.tabs);
 		footer.setBounds(layout.footer);
 		contentPane.setBounds(contentPaneBounds());
@@ -397,17 +382,13 @@ public class ConfigShell implements UiView, RowContext {
 		}
 	}
 	@Override
-	public void frame(@NotNull GuiGraphics gui, int mouseX, int mouseY, float seconds) {
+	public void frame() {
 		if (!ready) return;
 		ui.onRefresh(this::refresh);
-		var virtualX = mouseX / (double) zoom;
-		var virtualY = mouseY / (double) zoom;
-		ui.beginFrame(gui, seconds, virtualX, virtualY);
-		ui.viewport(logicalWidth, logicalHeight);
-		backdropAnim.update(seconds);
-		windowAnim.update(seconds);
-		riseAnim.update(seconds);
-		closeAnim.update(seconds);
+		backdropAnim.update(ui.delta);
+		windowAnim.update(ui.delta);
+		riseAnim.update(ui.delta);
+		closeAnim.update(ui.delta);
 		if (!removals.isEmpty() && removals.finished()) {
 			suppressRebuildFx = true;
 			try {
@@ -417,7 +398,7 @@ public class ConfigShell implements UiView, RowContext {
 			}
 		}
 		var painter = ui.painter;
-		painter.rect(0, 0, host.guiWidth(), host.guiHeight(), UiTheme.mulAlpha(UiTheme.BACKDROP_TOP, backdropAnim.value()));
+		painter.rect(0, 0, ui.viewportWidth(), ui.viewportHeight(), UiTheme.mulAlpha(UiTheme.BACKDROP_TOP, backdropAnim.value()));
 		if (closing && closeAnim.done()) {
 			var action = closeAction;
 			closing = false;
@@ -425,9 +406,8 @@ public class ConfigShell implements UiView, RowContext {
 			if (action != null) action.run();
 			return;
 		}
-		if (layout == null || lastWidth != host.guiWidth() || lastHeight != host.guiHeight()) resize();
+		if (layout == null) resize();
 		var closeFactor = closeAnim.value();
-		painter.pushScale(zoom);
 		var rise = riseAnim.value() + (closing ? (1F - closeFactor) * UiMotion.CLOSE_DROP : 0);
 		painter.pushAlpha(windowAnim.value() * closeFactor);
 		painter.pushTranslate(0, rise);
@@ -458,8 +438,8 @@ public class ConfigShell implements UiView, RowContext {
 		if (search.needsRebuild(modelVersion) && ui.dragOwner() == null) rebuildSearchResults();
 		var tab = model.activeTab();
 		contentPane.updateContentHeight();
-		pageOut.update(seconds);
-		pageIn.update(seconds);
+		pageOut.update(ui.delta);
+		pageIn.update(ui.delta);
 		if (!pageOut.done() && !outgoingRows.isEmpty()) renderOutgoing(ui, outgoingRows, outgoingScroll);
 		ui.painter.pushAlpha(pageIn.value());
 		ui.painter.pushTranslate((1F - pageIn.value()) * UiMotion.PAGE_SLIDE_IN * pageDirection, 0);
@@ -485,11 +465,9 @@ public class ConfigShell implements UiView, RowContext {
 		popups.render(ui);
 		painter.popTranslate();
 		painter.popAlpha();
-		if (dialog.open()) dialog.render(ui, logicalWidth, logicalHeight);
-		toast.update(ui, seconds);
-		toast.render(ui, logicalWidth, logicalHeight);
-		if (!closing) ui.renderTooltip();
-		painter.popScale();
+		if (dialog.open()) dialog.render(ui, ui.viewportWidth(), ui.viewportHeight());
+		toast.update(ui, ui.delta);
+		toast.render(ui, ui.viewportWidth(), ui.viewportHeight());
 	}
 	@Override
 	public boolean input(UiInputEvent event) {
@@ -516,6 +494,10 @@ public class ConfigShell implements UiView, RowContext {
 			return;
 		}
 		showQuitDialog();
+	}
+	@Override
+	public boolean showTooltip() {
+		return !closing;
 	}
 	@Override
 	public void onRemoved() {
@@ -570,8 +552,6 @@ public class ConfigShell implements UiView, RowContext {
 	}
 	private boolean mouseDown(double mouseX, double mouseY, int button) {
 		if (closing) return true;
-		mouseX /= zoom;
-		mouseY /= zoom;
 		ui.setFocusVisible(false);
 		ui.pointer(mouseX, mouseY);
 		if (toast.mouseClicked(mouseX, mouseY, button)) return true;
@@ -616,8 +596,6 @@ public class ConfigShell implements UiView, RowContext {
 	}
 	private boolean mouseUp(double mouseX, double mouseY, int button) {
 		if (button != 0) return false;
-		mouseX /= zoom;
-		mouseY /= zoom;
 		ui.pointer(mouseX, mouseY);
 		if (toast.mouseReleased(mouseX, mouseY, button)) return true;
 		if (pointer.pressed() != null) return pointer.release(ui, mouseX, mouseY, button);
@@ -630,8 +608,6 @@ public class ConfigShell implements UiView, RowContext {
 		return handled;
 	}
 	private boolean mouseDrag(double mouseX, double mouseY, int button, double dragX, double dragY) {
-		mouseX /= zoom;
-		mouseY /= zoom;
 		ui.pointer(mouseX, mouseY);
 		if (ui.dragOwner() instanceof UiControl control) return control.mouseDragged(ui, mouseX, mouseY, button, dragX, dragY);
 		if (sidebar.mouseDragged(ui, mouseX, mouseY, button, dragX, dragY)) return true;
@@ -639,8 +615,6 @@ public class ConfigShell implements UiView, RowContext {
 	}
 	private boolean scroll(double mouseX, double mouseY, double scrollY) {
 		if (dialog.open()) return true;
-		mouseX /= zoom;
-		mouseY /= zoom;
 		var popup = activePopup();
 		if (popup != null && popup.isOverPopup(mouseX, mouseY)) return popup.popupMouseScrolled(scrollY);
 		if (layout.tabs.contains(mouseX, mouseY)) {
