@@ -15,7 +15,7 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
-public final class MinecraftKeybinds implements KeybindSupport {
+public class MinecraftKeybinds implements KeybindSupport {
 	public static final MinecraftKeybinds INSTANCE = new MinecraftKeybinds();
 	static {
 		RowTypeRegistry.register(Key.class, KeybindRow::new);

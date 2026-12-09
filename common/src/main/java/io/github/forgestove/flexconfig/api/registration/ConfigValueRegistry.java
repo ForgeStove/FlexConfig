@@ -5,8 +5,7 @@ import org.jetbrains.annotations.Nullable;
 import java.awt.Point;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
-/** 配置值类型的编解码注册表；后注册的具体类型优先于先注册的父类型。 */
-public final class ConfigValueRegistry {
+public class ConfigValueRegistry {
 	private static final List<Entry> ADAPTERS = new CopyOnWriteArrayList<>();
 	static {
 		register(Boolean.class, new BooleanAdapter());

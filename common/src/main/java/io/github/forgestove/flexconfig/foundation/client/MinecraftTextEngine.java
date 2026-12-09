@@ -13,7 +13,7 @@ import net.minecraft.util.FormattedCharSequence;
 
 import java.util.ArrayList;
 import java.util.List;
-public final class MinecraftTextEngine implements UiTextEngine {
+public class MinecraftTextEngine implements UiTextEngine {
 	public static final MinecraftTextEngine INSTANCE = new MinecraftTextEngine();
 	static {
 		UiTexts.install(INSTANCE);

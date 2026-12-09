@@ -6,7 +6,7 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiText.Translatable;
 
 import java.util.ArrayList;
 import java.util.List;
-public final class UiTexts {
+public class UiTexts {
 	private static UiTextEngine engine = Fallback.INSTANCE;
 	public static void install(UiTextEngine engine) {
 		if (engine != null) UiTexts.engine = engine;
