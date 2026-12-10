@@ -10,6 +10,7 @@ public class SectionRow extends ConfigRow {
 		super(ctx);
 		this.category = category;
 		this.depth = depth;
+		stableKey(category);
 	}
 	@Override
 	public int height() {

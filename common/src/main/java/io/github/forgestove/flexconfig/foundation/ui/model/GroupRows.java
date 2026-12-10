@@ -32,7 +32,9 @@ public class GroupRows {
 		boolean canDelete,
 		List<ConfigRow> out
 	) {
-		out.add(new GroupHeaderRow(ctx, path, label, depth, canDelete, onDelete));
+		var header = new GroupHeaderRow(ctx, path, label, depth, canDelete, onDelete);
+		header.stableKey(new GroupKey(element, bindingPrefix));
+		out.add(header);
 		appendChildren(ctx, element, defaults, path, keyPrefix, bindingPrefix, lockOwner, depth + 1, out);
 	}
 	public static void appendChildren(
@@ -100,11 +102,19 @@ public class GroupRows {
 		var isArray = rawType.isArray();
 		var valueType = isArray ? List.class : FieldAccess.boxed(rawType);
 		var elementType = FieldAccess.elementShape(field);
+		var fieldName = field.getName();
+		var fullPath = "%s.%s".formatted(path, fieldName);
+		var fieldKey = "%s.%s".formatted(keyPrefix, fieldName);
 		Object defaultValue = defaults == null ? null : FieldAccess.getFieldValue(field, defaults);
 		if (isArray) defaultValue = FieldAccess.arrayToList(defaultValue);
+		var title = ConfigText.translatable(fieldKey);
+		var cachedNode = element.fieldNode(bindingKey);
+		if (cachedNode != null) {
+			cachedNode.updateDisplay(fieldName, fullPath, title, defaultValue, true);
+			return cachedNode;
+		}
 		Object baseline = FieldAccess.getFieldValue(field, target);
 		if (isArray) baseline = FieldAccess.arrayToList(baseline);
-		var fieldKey = "%s.%s".formatted(keyPrefix, field.getName());
 		ValueReader reader;
 		ValueWriter writer;
 		if (isArray) {
@@ -122,13 +132,13 @@ public class GroupRows {
 			writer = (ignored, value) -> FieldAccess.setFieldValue(field, target, value);
 		}
 		var binding = element.fieldBinding(bindingKey);
-		binding.initialize(ctx.handler().triggerKeybinds().get("%s.%s".formatted(path, field.getName())));
-		return ValueConfigNode.builder()
+		binding.initialize(ctx.handler().triggerKeybinds().get(fullPath));
+		var built = ValueConfigNode.builder()
 			.valueType(valueType)
 			.field(field)
-			.name(field.getName())
-			.path("%s.%s".formatted(path, field.getName()))
-			.title(ConfigText.translatable(fieldKey))
+			.name(fieldName)
+			.path(fullPath)
+			.title(title)
 			.tooltip(ConfigText.translatable(ConfigTranslationKeys.tooltip(fieldKey)))
 			.defaultValue(defaultValue)
 			.elementType(elementType)
@@ -143,5 +153,8 @@ public class GroupRows {
 			.valueReader(reader)
 			.valueWriter(writer)
 			.build();
+		element.fieldNode(bindingKey, built);
+		return built;
 	}
+	private record GroupKey(CollectionElement element, String prefix) {}
 }

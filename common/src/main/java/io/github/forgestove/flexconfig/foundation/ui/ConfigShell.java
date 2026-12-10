@@ -1,6 +1,5 @@
 package io.github.forgestove.flexconfig.foundation.ui;
 import com.mojang.blaze3d.platform.InputConstants;
-import io.github.forgestove.flexconfig.api.FileKey;
 import io.github.forgestove.flexconfig.api.registration.ConfigHandler;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
 import io.github.forgestove.flexconfig.foundation.tree.CategoryConfigNode;
@@ -24,7 +23,6 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiTween;
 import io.github.forgestove.flexconfig.foundation.ui.model.CaptureTarget;
 import io.github.forgestove.flexconfig.foundation.ui.model.ConfigUiModel;
 import io.github.forgestove.flexconfig.foundation.ui.model.EditingSession;
-import io.github.forgestove.flexconfig.foundation.ui.model.RemovalQueue;
 import io.github.forgestove.flexconfig.foundation.ui.model.RowContext;
 import io.github.forgestove.flexconfig.foundation.ui.model.SearchSession;
 import io.github.forgestove.flexconfig.foundation.ui.row.ConfigRow;
@@ -75,7 +73,6 @@ public class ConfigShell implements UiView, RowContext {
 	private final UiPointerRouter pointer = new UiPointerRouter();
 	private final UiPopupHost popups = new UiPopupHost();
 	private final SearchSession search;
-	private final RemovalQueue removals = new RemovalQueue();
 	private final List<LeavingRow> leaving = new ArrayList<>();
 	private byte pageDirection = 1;
 	private ScreenLayout layout;
@@ -91,7 +88,6 @@ public class ConfigShell implements UiView, RowContext {
 	private double outgoingScroll;
 	private int modelVersion;
 	private @Nullable CaptureTarget capture;
-	private boolean suppressRebuildFx;
 	private boolean ready;
 	public ConfigShell(ConfigActions host, ConfigHandler<?, ?> handler, boolean backdropImmediate, UiContext ui) {
 		this.host = host;
@@ -119,7 +115,6 @@ public class ConfigShell implements UiView, RowContext {
 			}
 	}
 	private void updateSearch(String query) {
-		if (!removals.isEmpty()) rebuildActiveTab();
 		dropLeavingRows();
 		search.setQuery(query);
 		search.rebuild(model, modelVersion);
@@ -135,34 +130,24 @@ public class ConfigShell implements UiView, RowContext {
 			dropLeavingRows();
 			return;
 		}
-		startLeavingRows(before, search.rows());
+		leaveRows(before, search.rows());
 	}
-	private void startLeavingRows(List<ConfigRow> before, List<ConfigRow> after) {
-		var afterById = new HashMap<Object, ConfigRow>();
+	private void leaveRows(List<ConfigRow> before, List<ConfigRow> after) {
 		var afterSet = Collections.newSetFromMap(new IdentityHashMap<ConfigRow, Boolean>());
-		for (var row : after) {
-			afterSet.add(row);
-			var id = row.identity();
-			if (id != null) afterById.put(id, row);
-		}
+		afterSet.addAll(after);
 		leaving.removeIf(item -> {
 			var row = item.row();
-			var id = row.identity();
-			if (!afterSet.contains(row) && (id == null || !afterById.containsKey(id))) return false;
+			if (!afterSet.contains(row)) return false;
 			row.cancelExit();
 			return true;
 		});
 		for (var i = 0; i < before.size(); i++) {
 			var row = before.get(i);
-			if (!(row instanceof ValueRow) || row.exiting()) continue;
-			var id = row.identity();
-			if (id != null && afterById.containsKey(id) || afterSet.contains(row)) continue;
+			if (row.exiting() || afterSet.contains(row)) continue;
 			ConfigRow anchor = null;
 			for (var j = i + 1; j < before.size() && anchor == null; j++) {
 				var next = before.get(j);
-				var nextId = next.identity();
-				if (nextId != null) anchor = afterById.get(nextId);
-				if (anchor == null && afterSet.contains(next)) anchor = next;
+				if (afterSet.contains(next)) anchor = next;
 			}
 			if (anchor == null && after.size() == 1 && after.getFirst() instanceof SearchEmptyRow) anchor = after.getFirst();
 			row.onExit();
@@ -207,7 +192,6 @@ public class ConfigShell implements UiView, RowContext {
 		refresh();
 		toast.info(
 			Translation.pageResetToast(restores.size()), Translation.UNDO_TOOLTIP, () -> {
-				removals.flush();
 				for (var restore : restores) restore.run();
 				rebuildActiveTab();
 				toast.info(Translation.TOAST_UNDONE);
@@ -223,7 +207,6 @@ public class ConfigShell implements UiView, RowContext {
 		openPopup(menu);
 	}
 	private void selectTab(int index) {
-		if (!removals.isEmpty()) rebuildActiveTab();
 		closeDropdown();
 		var wasFiltering = search.filtering();
 		if (index == model.activeIndex()) {
@@ -315,9 +298,7 @@ public class ConfigShell implements UiView, RowContext {
 		pointer.clear();
 		overlays.clearInput();
 		popups.clear();
-		removals.flush();
 		dropLeavingRows();
-		suppressRebuildFx = false;
 		outgoingRows = List.of();
 		ui.setDragOwner(null);
 		ui.focus.clear();
@@ -380,14 +361,6 @@ public class ConfigShell implements UiView, RowContext {
 		backdropAnim.update(ui.delta);
 		windowAnim.update(ui.delta);
 		riseAnim.update(ui.delta);
-		if (!removals.isEmpty() && removals.finished()) {
-			suppressRebuildFx = true;
-			try {
-				rebuildActiveTab();
-			} finally {
-				suppressRebuildFx = false;
-			}
-		}
 		var painter = ui.painter;
 		painter.rect(0, 0, ui.viewportWidth(), ui.viewportHeight(), UiTheme.mulAlpha(UiTheme.BACKDROP_TOP, backdropAnim.value()));
 		if (closeFlow.tick(ui.delta)) return;
@@ -641,33 +614,18 @@ public class ConfigShell implements UiView, RowContext {
 		for (var tab : model.tabs()) for (var row : tab.rows) if (row instanceof ValueRow valueRow) valueRow.wash();
 		toast.info(Translation.TOAST_UNDONE);
 	}
-	private void animateCollection(String collectionPath) {
-		if (model == null) return;
-		var tab = model.activeTab();
-		if (tab == null) return;
-		var prefix = collectionPath + "[";
-		for (var row : tab.rows) {
-			var id = row.identity();
-			if (id == null) continue;
-			var path = id.toString();
-			if (path.startsWith(prefix)) row.expandFrom(0);
-			else if (path.equals(collectionPath) && row instanceof ValueRow valueRow) valueRow.wash();
-		}
-	}
 	public void rebuildActiveTab() {
 		if (model == null) return;
 		closeDropdown();
 		dropLeavingRows();
-		var hadPending = !removals.isEmpty();
-		var expansions = removals.flush();
-		var quiet = suppressRebuildFx || hadPending;
 		var tab = model.activeTab();
+		var before = tab == null ? List.<ConfigRow>of() : List.copyOf(tab.rows);
 		var oldIds = new HashSet<>();
 		var activeOldIds = new HashSet<>();
 		var expanding = new HashMap<Object, Float>();
 		for (var each : model.tabs())
 			for (var row : each.rows) {
-				var id = row.identity();
+				var id = row.stableKey();
 				if (id == null) continue;
 				oldIds.add(id);
 				if (each == tab) activeOldIds.add(id);
@@ -675,26 +633,28 @@ public class ConfigShell implements UiView, RowContext {
 			}
 		model.rebuildAll();
 		modelVersion++;
+		var after = tab == null ? List.<ConfigRow>of() : List.copyOf(tab.rows);
+		if (search.filtering()) dropLeavingRows();
+		else leaveRows(before, after);
 		var activeNewIds = new HashSet<>();
 		for (var each : model.tabs()) {
 			var newIds = new HashSet<>();
 			for (var row : each.rows) {
-				var id = row.identity();
+				var id = row.stableKey();
 				if (id != null) newIds.add(id);
 			}
 			for (var row : each.rows) {
-				var id = row.identity();
+				var id = row.stableKey();
 				if (id == null) continue;
-				if (!oldIds.contains(id)) {
-					if (!quiet) row.onEnter();
-				} else if (!quiet) {
+				if (!oldIds.contains(id)) row.onEnter();
+				else {
 					var scale = expanding.get(id);
 					if (scale != null) row.expandFrom(scale);
 				}
 			}
 			if (each == tab) activeNewIds = newIds;
 		}
-		if (!quiet && tab != null) for (var id : activeOldIds)
+		if (tab != null) for (var id : activeOldIds)
 			if (!activeNewIds.contains(id)) {
 				pageIn.start(0.5F, 1, UiMotion.TAB_ROWS_IN);
 				break;
@@ -703,7 +663,6 @@ public class ConfigShell implements UiView, RowContext {
 			tab.clampScroll(layout.content.height(), layout.content.width());
 			contentPane.setScroll(tab.scroll);
 		}
-		for (var path : expansions) animateCollection(path);
 		refresh();
 	}
 	@Override
@@ -713,10 +672,6 @@ public class ConfigShell implements UiView, RowContext {
 	@Override
 	public Object config() {
 		return session.config();
-	}
-	@Override
-	public FileKey fileKey() {
-		return new FileKey(session.root().modId(), session.root().fileName());
 	}
 	@Override
 	public String modId() {
@@ -747,14 +702,6 @@ public class ConfigShell implements UiView, RowContext {
 	@Override
 	public void openColorPicker(int color, boolean alpha, IntConsumer onSelected) {
 		host.openColorPicker(color, alpha, onSelected);
-	}
-	@Override
-	public void exitRow(Object identity, Runnable action) {
-		if (removals.exitRow(identity, activeRows(), action)) rebuildActiveTab();
-	}
-	@Override
-	public void exitElements(String collectionPath, Runnable action) {
-		removals.exitElements(collectionPath, activeRows(), action);
 	}
 	@Override
 	public void openDropdown(UiDropdown dropdown) {

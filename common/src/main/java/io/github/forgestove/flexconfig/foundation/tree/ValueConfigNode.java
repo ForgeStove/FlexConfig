@@ -37,6 +37,7 @@ public class ValueConfigNode implements ConfigNode {
 	private boolean writeThrough;
 	private boolean element;
 	private List<CollectionElement> elements;
+	private @Nullable ValueConfigNode elementParent;
 	private @Nullable TriggerBinding triggerBinding;
 	private final NodeLock lock = new NodeLock();
 	private @Nullable ValueConfigNode lockOwner;
@@ -112,6 +113,16 @@ public class ValueConfigNode implements ConfigNode {
 	}
 	public boolean isWarnCheat() {
 		return warnCheat;
+	}
+	public @Nullable ValueConfigNode getElementParent() {
+		return elementParent;
+	}
+	public void updateDisplay(String name, String path, ConfigText title, @Nullable Object defaultValue, boolean hasDefault) {
+		this.name = name;
+		this.path = path;
+		this.title = title;
+		this.defaultValue = defaultValue;
+		this.hasDefault = hasDefault;
 	}
 	@NotNull
 	public String getName() {
@@ -427,6 +438,10 @@ public class ValueConfigNode implements ConfigNode {
 		}
 		public Builder triggerBinding(TriggerBinding triggerBinding) {
 			node.triggerBinding = triggerBinding;
+			return this;
+		}
+		public Builder elementParent(ValueConfigNode elementParent) {
+			node.elementParent = elementParent;
 			return this;
 		}
 		public Builder baselineValue(@Nullable Object baselineValue) {

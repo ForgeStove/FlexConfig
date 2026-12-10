@@ -31,8 +31,8 @@ public abstract class ValueRow extends ConfigRow {
 	protected final UiActionBar actionBar = new UiActionBar();
 	protected final UiActionBar buttons = new UiActionBar();
 	protected final UiIconButton reset, lock;
-	private final UiText label;
-	private final @Nullable UiText tooltip;
+	private UiText label;
+	private @Nullable UiText tooltip;
 	private final UiAnim hoverAnim = new UiAnim(0, UiMotion.HOVER_IN);
 	private final UiTween marker = new UiTween(0);
 	private final UiTween wash = new UiTween(1);
@@ -43,16 +43,22 @@ public abstract class ValueRow extends ConfigRow {
 		super(ctx);
 		this.node = node;
 		label = UiText.from(node.getTitle());
-		var nodeTooltip = UiText.fromNullable(node.getTooltip());
-		if (node.isWarnCheat()) {
-			var warning = UiText.from(ConfigText.WARN_CHEAT_TOOLTIP).withStyle(UiStyle.RED);
-			nodeTooltip = nodeTooltip == null ? warning : nodeTooltip.append("\n").append(warning);
-		}
-		tooltip = nodeTooltip;
+		tooltip = buildTooltip();
 		reset = new UiIconButton(FlexGuiTextures.ICON_RESET.id, this::resetToDefault);
 		reset.tooltip(Translation.RESET_TOOLTIP);
 		lock = new UiIconButton(FlexGuiTextures.ICON_UNLOCK.id, this::toggleLock);
 		buttons.add(lock, UiTheme.ACTION_SIZE).add(reset, UiTheme.ACTION_SIZE);
+	}
+	private @Nullable UiText buildTooltip() {
+		var nodeTooltip = UiText.fromNullable(node.getTooltip());
+		if (!node.isWarnCheat()) return nodeTooltip;
+		var warning = UiText.from(ConfigText.WARN_CHEAT_TOOLTIP).withStyle(UiStyle.RED);
+		return nodeTooltip == null ? warning : nodeTooltip.append("\n").append(warning);
+	}
+	@Override
+	public void rebind(ConfigRow fresh) {
+		label = UiText.from(node.getTitle());
+		tooltip = buildTooltip();
 	}
 	private static boolean hasCustomToString(Class<?> type) {
 		try {

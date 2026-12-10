@@ -9,6 +9,7 @@ import io.github.forgestove.flexconfig.foundation.ui.row.NumberRow;
 import io.github.forgestove.flexconfig.foundation.ui.row.PointRow;
 import io.github.forgestove.flexconfig.foundation.ui.row.SliderRow;
 import io.github.forgestove.flexconfig.foundation.ui.row.TextRow;
+import io.github.forgestove.flexconfig.foundation.ui.row.ValueRow;
 
 import java.awt.Point;
 import java.util.List;
@@ -40,6 +41,7 @@ class DefaultRowProviders {
 	}
 	private static List<ConfigRow> row(ConfigRow row, int depth) {
 		row.setDepth(depth);
+		row.stableKey(row instanceof ValueRow valueRow ? valueRow.node() : row);
 		return List.of(row);
 	}
 	private static List<ConfigRow> color(RowContext ctx, ValueConfigNode node, int depth) {

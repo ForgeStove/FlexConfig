@@ -20,7 +20,9 @@ public final class RowRegistry {
 		for (var priority : Priority.values())
 			for (var entry : PROVIDERS.get(priority))
 				if (entry.predicate().test(node)) return entry.provider().provide(ctx, node, depth);
-		return List.of(new UnsupportedTypeRow(ctx, node, depth));
+		var row = new UnsupportedTypeRow(ctx, node, depth);
+		row.stableKey(node);
+		return List.of(row);
 	}
 	@SafeVarargs
 	public static void registerAnnotationProvider(

@@ -19,6 +19,7 @@ public class CollectionRows {
 		var out = new ArrayList<ConfigRow>();
 		var header = new CollectionHeaderRow(ctx, node);
 		header.setDepth(depth);
+		header.stableKey(node);
 		out.add(header);
 		appendElements(ctx, node, depth + 1, out);
 		return out;
@@ -64,15 +65,8 @@ public class CollectionRows {
 	}
 	public static void remove(RowContext ctx, ValueConfigNode node, CollectionElement element) {
 		if (isReadOnly(ctx, node)) return;
-		var index = node.indexOfElement(ctx.config(), element);
-		if (index < 0) return;
-		ctx.exitRow(
-			elementPath(node, index), () -> {
-				var current = node.indexOfElement(ctx.config(), element);
-				if (current < 0) return;
-				node.removeElement(ctx.config(), element);
-			}
-		);
+		node.removeElement(ctx.config(), element);
+		ctx.rebuildTab();
 	}
 	private static String elementPath(ValueConfigNode node, int index) {
 		return "%s[%d]".formatted(node.getPath(), index);
@@ -81,21 +75,34 @@ public class CollectionRows {
 		return !ctx.editable() || node.effectiveLocked();
 	}
 	private static ValueConfigNode elementNode(ValueConfigNode node, CollectionElement element, int index, Class<?> elementType) {
-		return ValueConfigNode.builder()
+		var name = "%s[%d]".formatted(node.getName(), index);
+		var path = elementPath(node, index);
+		var title = node.getTitle().copy().append(" #" + (index + 1));
+		var defaultValue = defaultElement(node, index);
+		var hasDefault = hasDefaultElement(node, index);
+		var cached = element.cachedNode();
+		if (cached != null && cached.getElementParent() == node) {
+			cached.updateDisplay(name, path, title, defaultValue, hasDefault);
+			return cached;
+		}
+		var built = ValueConfigNode.builder()
 			.valueType(FieldAccess.boxed(elementType))
-			.name("%s[%d]".formatted(node.getName(), index))
-			.path(elementPath(node, index))
-			.title(node.getTitle().copy().append(" #" + (index + 1)))
-			.defaultValue(defaultElement(node, index))
-			.hasDefault(hasDefaultElement(node, index))
+			.name(name)
+			.path(path)
+			.title(title)
+			.defaultValue(defaultValue)
+			.hasDefault(hasDefault)
 			.valueReader(ignored -> element.value())
 			.valueWriter((ignored, value) -> node.setElementValue(element, value))
 			.triggerBinding(element.binding())
 			.writeThrough(true)
 			.element(true)
+			.elementParent(node)
 			.lockOwner(node.lockOwner())
 			.baselineValue(element.baseline())
 			.build();
+		element.cachedNode(built);
+		return built;
 	}
 	private static void appendElements(RowContext ctx, ValueConfigNode node, int depth, List<ConfigRow> out) {
 		var shape = node.getElementType();

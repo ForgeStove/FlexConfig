@@ -25,6 +25,7 @@ public class MinecraftKeybinds implements KeybindSupport {
 			(ctx, node, depth) -> {
 				var row = new KeybindRow(ctx, node);
 				row.setDepth(depth);
+				row.stableKey(node);
 				return List.of(row);
 			},
 			Key.class

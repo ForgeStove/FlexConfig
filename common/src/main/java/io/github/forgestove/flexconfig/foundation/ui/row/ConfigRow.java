@@ -18,6 +18,7 @@ public abstract class ConfigRow implements UiPointerTarget, ConfigStatus {
 	private final UiTween heightAnim = new UiTween(1);
 	protected int depth;
 	private UiBounds bounds = UiBounds.EMPTY;
+	private @Nullable Object stableKey;
 	private boolean exiting;
 	protected ConfigRow(RowContext ctx) {
 		this.ctx = ctx;
@@ -28,6 +29,13 @@ public abstract class ConfigRow implements UiPointerTarget, ConfigStatus {
 	public @Nullable Object identity() {
 		return configPath();
 	}
+	public @Nullable Object stableKey() {
+		return stableKey != null ? stableKey : identity();
+	}
+	public void stableKey(Object stableKey) {
+		this.stableKey = stableKey;
+	}
+	public void rebind(ConfigRow fresh) {}
 	public void reveal(float delayMs) {
 		reveal.start(0, 1, UiMotion.CONTENT_ROWS_IN.durationMs(), UiMotion.CONTENT_ROWS_IN.easing(), delayMs);
 	}

@@ -5,6 +5,8 @@ import io.github.forgestove.flexconfig.foundation.ui.row.ConfigRow;
 import net.minecraft.util.Mth;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 public class ConfigTabModel implements ConfigStatus {
 	public final CategoryConfigNode node;
@@ -19,8 +21,25 @@ public class ConfigTabModel implements ConfigStatus {
 		title = UiText.from(node.getTitle());
 	}
 	public void build(RowContext ctx) {
+		var previous = new HashMap<Object, ConfigRow>();
+		for (var row : rows) {
+			var key = row.stableKey();
+			if (key != null) previous.putIfAbsent(key, row);
+		}
+		var built = new ArrayList<ConfigRow>();
+		RowBuilder.buildInto(ctx, node, built);
+		var next = new ArrayList<ConfigRow>(built.size());
+		var reused = new HashSet<>();
+		for (var row : built) {
+			var key = row.stableKey();
+			var old = key == null ? null : previous.get(key);
+			if (old != null && reused.add(key)) {
+				old.rebind(row);
+				next.add(old);
+			} else next.add(row);
+		}
 		rows.clear();
-		RowBuilder.buildInto(ctx, node, rows);
+		rows.addAll(next);
 		refresh();
 	}
 	public void refresh() {

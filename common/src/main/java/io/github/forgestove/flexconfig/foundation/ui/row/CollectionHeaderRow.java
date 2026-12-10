@@ -16,23 +16,17 @@ public class CollectionHeaderRow extends ValueRow {
 	@Override
 	public void resetToDefault() {
 		if (state.readOnly) return;
-		ctx.exitElements(
-			node.getPath(), () -> {
-				writeDefault();
-				ctx.handler().triggerKeybinds().clearPrefix(node.getPath());
-				node.clearElementTriggerKeybinds();
-			}
-		);
+		ctx.handler().triggerKeybinds().clearPrefix(node.getPath());
+		node.clearElementTriggerKeybinds();
+		writeDefault();
+		ctx.rebuildTab();
 	}
 	@Override
 	public void resetToActive() {
-		ctx.exitElements(
-			node.getPath(), () -> {
-				writeActive();
-				ctx.handler().triggerKeybinds().clearPrefix(node.getPath());
-				node.clearElementTriggerKeybinds();
-			}
-		);
+		ctx.handler().triggerKeybinds().clearPrefix(node.getPath());
+		node.clearElementTriggerKeybinds();
+		writeActive();
+		ctx.rebuildTab();
 	}
 	@Override
 	public void refresh() {

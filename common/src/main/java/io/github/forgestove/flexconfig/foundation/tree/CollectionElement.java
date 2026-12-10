@@ -11,6 +11,8 @@ public class CollectionElement {
 	private final TriggerBinding binding = new TriggerBinding();
 	private final Map<String, TriggerBinding> fieldBindings = new HashMap<>();
 	private final Map<String, List<CollectionElement>> nestedElements = new HashMap<>();
+	private final Map<String, ValueConfigNode> fieldNodes = new HashMap<>();
+	private @Nullable ValueConfigNode node;
 	private Object value;
 	CollectionElement(Object value, Object baseline) {
 		this.value = value;
@@ -62,11 +64,24 @@ public class CollectionElement {
 	public void putNestedElements(String key, List<CollectionElement> elements) {
 		nestedElements.put(key, elements);
 	}
+	public @Nullable ValueConfigNode cachedNode() {
+		return node;
+	}
+	public void cachedNode(ValueConfigNode node) {
+		this.node = node;
+	}
+	public @Nullable ValueConfigNode fieldNode(String key) {
+		return fieldNodes.get(key);
+	}
+	public void fieldNode(String key, ValueConfigNode node) {
+		fieldNodes.put(key, node);
+	}
 	void setValue(Object value) {
 		syncValue(value);
 	}
 	private void syncValue(Object value) {
 		this.value = value;
+		fieldNodes.clear();
 		nestedElements.entrySet().removeIf(entry -> {
 			var values = resolveField(value, entry.getKey());
 			if (values == null) return true;
