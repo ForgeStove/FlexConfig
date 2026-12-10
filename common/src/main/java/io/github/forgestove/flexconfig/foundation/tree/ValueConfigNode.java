@@ -8,6 +8,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 public class ValueConfigNode implements ConfigNode {
@@ -34,6 +35,7 @@ public class ValueConfigNode implements ConfigNode {
 	private boolean writeThrough;
 	private boolean element;
 	private String lockPath;
+	private List<CollectionElement> elements;
 	public static Builder builder() {
 		return new Builder();
 	}
@@ -106,12 +108,6 @@ public class ValueConfigNode implements ConfigNode {
 		setActiveValue(to, pendingValue);
 	}
 	@Override
-	public void syncPending(Object saved, Object active) {
-		if (writeThrough || requiredRestart == null) return;
-		var savedValue = getActiveValue(saved);
-		pendingValue = Objects.equals(getActiveValue(active), savedValue) ? null : savedValue;
-	}
-	@Override
 	public void applyRestart(Object saved, Object active, RestartType restartType) {
 		if (writeThrough || requiredRestart != restartType || pendingValue == null) return;
 		var oldValue = getActiveValue(active);
@@ -120,6 +116,12 @@ public class ValueConfigNode implements ConfigNode {
 		if (Objects.equals(oldValue, newValue)) return;
 		setActiveValue(active, newValue);
 		if (changeCallback != null) changeCallback.onChange(oldValue, newValue);
+	}
+	@Override
+	public void syncPending(Object saved, Object active) {
+		if (writeThrough || requiredRestart == null) return;
+		var savedValue = getActiveValue(saved);
+		pendingValue = Objects.equals(getActiveValue(active), savedValue) ? null : savedValue;
 	}
 	@Override
 	public void writeEditingToConfig(Object config) {
@@ -138,6 +140,10 @@ public class ValueConfigNode implements ConfigNode {
 		return path;
 	}
 	public void setEditingValue(Object value) {
+		if (elements != null) {
+			replaceElementValues(value);
+			return;
+		}
 		if (writeThrough) {
 			valueWriter.write(null, value);
 			return;
@@ -155,28 +161,65 @@ public class ValueConfigNode implements ConfigNode {
 		return valueReader.read(config);
 	}
 	public Object getEditingValue(Object config) {
+		if (elements != null) return editingValues();
 		if (writeThrough) return valueReader.read(config);
 		if (!editingInitialized) {
 			editingValue = copyForEditing(currentBase(config));
 			editingInitialized = true;
 		}
 		return editingValue;
-	}	/**
-	 * 编辑副本：除集合外的值在界面上都是整体替换，不会就地修改，直接复用引用；
-	 * 集合需要独立容器，元素深拷贝保证就地编辑不会写回活动配置。
-	 */
+	}
 	public Object copyForEditing(Object value) {
 		return valueType == List.class ? FieldAccess.deepCopy(value) : value;
 	}
 	public void setActiveValue(Object config, Object value) {
 		valueWriter.write(config, value);
 	}
-	@SuppressWarnings("unchecked")
-	public List<Object> getEditingElements(Object config) {
-		return (List<Object>) getEditingValue(config);
+	public List<CollectionElement> getElements(Object config) {
+		if (elements == null) initializeElements(config);
+		return elements;
 	}
-	public void setEditingElements(List<Object> elements) {
-		setEditingValue(elements);
+	public int indexOfElement(Object config, CollectionElement element) {
+		return getElements(config).indexOf(element);
+	}
+	public void addElement(Object config, Object value) {
+		var list = getElements(config);
+		list.add(new CollectionElement(value, FieldAccess.deepCopy(value)));
+		syncElements();
+	}
+	public void removeElement(Object config, CollectionElement element) {
+		if (!getElements(config).remove(element)) return;
+		syncElements();
+	}
+	public void setElementValue(CollectionElement element, Object value) {
+		element.setValue(value);
+		syncElements();
+	}
+	private void initializeElements(Object config) {
+		var raw = getEditingValue(config);
+		var current = raw instanceof List<?> list ? list : List.of();
+		var built = new ArrayList<CollectionElement>(current.size());
+		for (var value : current) built.add(new CollectionElement(FieldAccess.deepCopy(value), FieldAccess.deepCopy(value)));
+		elements = built;
+		syncElements();
+	}
+	private List<Object> editingValues() {
+		var values = new ArrayList<>(elements.size());
+		for (var element : elements) values.add(element.value());
+		return values;
+	}
+	private void replaceElementValues(Object value) {
+		if (!(value instanceof List<?> list)) return;
+		var size = list.size();
+		for (var i = 0; i < size; i++)
+			if (i < elements.size()) elements.get(i).setValue(list.get(i));
+			else elements.add(new CollectionElement(list.get(i), FieldAccess.deepCopy(list.get(i))));
+		if (elements.size() > size) elements.subList(size, elements.size()).clear();
+		syncElements();
+	}
+	private void syncElements() {
+		if (!writeThrough || elements == null) return;
+		valueWriter.write(null, editingValues());
 	}
 	@Nullable
 	public SliderRange getSliderRange() {

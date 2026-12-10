@@ -3,6 +3,7 @@ import io.github.forgestove.flexconfig.api.ConfigTranslationKeys;
 import io.github.forgestove.flexconfig.foundation.ElementType;
 import io.github.forgestove.flexconfig.foundation.FieldAccess;
 import io.github.forgestove.flexconfig.foundation.client.ClientLockManager;
+import io.github.forgestove.flexconfig.foundation.tree.CollectionElement;
 import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
 import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode.ValueReader;
 import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode.ValueWriter;
@@ -41,12 +42,8 @@ public class CollectionRows {
 		}
 		return FieldAccess.newInstance(type);
 	}
-	private static List<Object> values(ValueConfigNode node, RowContext ctx) {
-		var value = node.getEditingElements(ctx.config());
-		if (value != null) return value;
-		value = new ArrayList<>();
-		node.setEditingElements(value);
-		return value;
+	private static List<CollectionElement> elementsOf(ValueConfigNode node, RowContext ctx) {
+		return node.getElements(ctx.config());
 	}
 	@Nullable
 	private static Object defaultElement(ValueConfigNode node, int index) {
@@ -64,44 +61,34 @@ public class CollectionRows {
 		var element = shape.isCollection() ? newNestedElement(shape) : defaultValueOf(shape.raw());
 		if (element == null) element = FieldAccess.deepCopy(defaultElement(node, 0));
 		if (element == null) return;
-		var list = values(node, ctx);
-		list.add(element);
-		node.setEditingElements(list);
+		node.addElement(ctx.config(), element);
 		ctx.rebuildTab();
 	}
 	private static Object newNestedElement(ElementType shape) {
 		return shape.isArray() ? FieldAccess.listToArray(shape.raw().getComponentType(), List.of()) : new ArrayList<>();
 	}
-	public static void remove(RowContext ctx, ValueConfigNode node, int index) {
+	public static void remove(RowContext ctx, ValueConfigNode node, CollectionElement element) {
 		if (isReadOnly(ctx, node)) return;
-		var list = values(node, ctx);
-		if (index < 0 || index >= list.size()) return;
-		var element = list.get(index);
+		var index = node.indexOfElement(ctx.config(), element);
+		if (index < 0) return;
 		ctx.exitRow(
 			elementPath(node, index), () -> {
-				var elements = values(node, ctx);
-				var current = indexOfIdentity(elements, element);
+				var current = node.indexOfElement(ctx.config(), element);
 				if (current < 0) return;
 				ctx.handler().shiftElementKeybinds(node.getPath(), current);
-				elements.remove(current);
+				node.removeElement(ctx.config(), element);
 			}
 		);
 	}
 	private static String elementPath(ValueConfigNode node, int index) {
 		return "%s[%d]".formatted(node.getPath(), index);
 	}
-	private static int indexOfIdentity(List<Object> list, Object element) {
-		for (var i = 0; i < list.size(); i++) if (list.get(i) == element) return i;
-		return -1;
-	}
 	private static boolean isReadOnly(RowContext ctx, ValueConfigNode node) {
 		if (!ctx.editable()) return true;
 		var pending = ClientLockManager.getPendingLock(ctx.fileKey(), node.getLockPath());
 		return pending != null ? pending : ClientLockManager.isLocked(ctx.fileKey(), node.getLockPath());
 	}
-	private static ValueConfigNode elementNode(ValueConfigNode node, RowContext ctx, int index, Class<?> elementType) {
-		var list = values(node, ctx);
-		var baseline = index < list.size() ? FieldAccess.deepCopy(list.get(index)) : null;
+	private static ValueConfigNode elementNode(ValueConfigNode node, CollectionElement element, int index, Class<?> elementType) {
 		return ValueConfigNode.builder()
 			.valueType(FieldAccess.boxed(elementType))
 			.name("%s[%d]".formatted(node.getName(), index))
@@ -109,22 +96,15 @@ public class CollectionRows {
 			.title(node.getTitle().copy().append(" #" + (index + 1)))
 			.defaultValue(defaultElement(node, index))
 			.hasDefault(hasDefaultElement(node, index))
-			.valueReader(ignored -> {
-				var current = values(node, ctx);
-				return index < current.size() ? current.get(index) : null;
-			})
-			.valueWriter((ignored, value) -> {
-				var current = values(node, ctx);
-				if (index < current.size()) current.set(index, value);
-			})
+			.valueReader(ignored -> element.value())
+			.valueWriter((ignored, value) -> node.setElementValue(element, value))
 			.writeThrough(true)
 			.element(true)
 			.lockPath(node.getLockPath())
-			.baselineValue(baseline)
+			.baselineValue(element.baseline())
 			.build();
 	}
-	private static ValueConfigNode nestedElementNode(ValueConfigNode node, RowContext ctx, int index, ElementType shape) {
-		var list = values(node, ctx);
+	private static ValueConfigNode nestedElementNode(ValueConfigNode node, CollectionElement element, int index, ElementType shape) {
 		var raw = shape.raw();
 		var array = raw.isArray();
 		Object defaultValue = defaultElement(node, index);
@@ -137,15 +117,13 @@ public class CollectionRows {
 			var holder = new WriteBackList[1];
 			var source = new Object[1];
 			reader = ignored -> {
-				var current = values(node, ctx);
-				var element = index < current.size() ? current.get(index) : null;
-				if (element != source[0]) {
-					source[0] = element;
+				var current = element.value();
+				if (current != source[0]) {
+					source[0] = current;
+					var values = current == null ? new ArrayList<>() : FieldAccess.arrayToList(current);
 					holder[0] = new WriteBackList(
-						element == null ? new ArrayList<>() : FieldAccess.arrayToList(element), () -> {
-						var now = values(node, ctx);
-						if (index < now.size()) now.set(index, FieldAccess.listToArray(componentType, holder[0]));
-					}
+						values,
+						() -> node.setElementValue(element, FieldAccess.listToArray(componentType, holder[0]))
 					);
 				}
 				return holder[0];
@@ -153,18 +131,11 @@ public class CollectionRows {
 			writer = (ignored, value) -> ((WriteBackList) reader.read(null)).replaceContents(value instanceof List<?> values
 				? values
 				: List.of());
-			baseline = FieldAccess.deepCopy(reader.read(null));
 		} else {
-			reader = ignored -> {
-				var current = values(node, ctx);
-				return index < current.size() ? current.get(index) : null;
-			};
-			writer = (ignored, value) -> {
-				var current = values(node, ctx);
-				if (index < current.size()) current.set(index, value);
-			};
-			baseline = FieldAccess.deepCopy(list.get(index));
+			reader = ignored -> element.value();
+			writer = (ignored, value) -> node.setElementValue(element, value);
 		}
+		baseline = FieldAccess.deepCopy(reader.read(null));
 		if (defaultValue == null) defaultValue = new ArrayList<>();
 		return ValueConfigNode.builder()
 			.valueType(List.class)
@@ -185,35 +156,34 @@ public class CollectionRows {
 	private static void appendElements(RowContext ctx, ValueConfigNode node, int depth, List<ConfigRow> out) {
 		var shape = node.getElementType();
 		if (shape == null) return;
-		var list = values(node, ctx);
-		for (var i = 0; i < list.size(); i++) {
-			var position = i;
+		var elements = elementsOf(node, ctx);
+		for (var i = 0; i < elements.size(); i++) {
+			var element = elements.get(i);
 			if (shape.isCollection()) {
 				var start = out.size();
-				append(ctx, nestedElementNode(node, ctx, i, shape), depth, out);
-				if (out.size() > start) addDelete(out.get(start), ctx, node, position);
+				append(ctx, nestedElementNode(node, element, i, shape), depth, out);
+				if (out.size() > start) addDelete(out.get(start), ctx, node, element);
 				continue;
 			}
 			if (shape.isSimple()) {
-				var row = RowTypeRegistry.create(ctx, elementNode(node, ctx, i, shape.raw()));
+				var row = RowTypeRegistry.create(ctx, elementNode(node, element, i, shape.raw()));
 				row.setDepth(depth);
-				addDelete(row, ctx, node, position);
+				addDelete(row, ctx, node, element);
 				out.add(row);
 				continue;
 			}
-			var element = list.get(i);
-			var key = "%s.%s".formatted(optionKey(ctx, node), element.getClass().getSimpleName());
+			var key = "%s.%s".formatted(optionKey(ctx, node), element.value().getClass().getSimpleName());
 			var path = elementPath(node, i);
 			GroupRows.appendGroup(
 				ctx,
-				element,
+				element.value(),
 				defaultElement(node, i),
 				UiText.translatable(key),
 				path,
 				key,
 				node.getLockPath(),
 				depth,
-				() -> remove(ctx, node, position),
+				() -> remove(ctx, node, element),
 				!isReadOnly(ctx, node),
 				out
 			);
@@ -222,9 +192,9 @@ public class CollectionRows {
 	private static String optionKey(RowContext ctx, ValueConfigNode node) {
 		return ConfigTranslationKeys.option(ctx.modId(), node.getPath());
 	}
-	private static void addDelete(ConfigRow row, RowContext ctx, ValueConfigNode node, int index) {
+	private static void addDelete(ConfigRow row, RowContext ctx, ValueConfigNode node, CollectionElement element) {
 		if (!(row instanceof ValueRow valueRow)) return;
-		var delete = new UiButton(UiText.literal("-"), Style.DANGER, () -> remove(ctx, node, index));
+		var delete = new UiButton(UiText.literal("-"), Style.DANGER, () -> remove(ctx, node, element));
 		delete.setEnabled(!isReadOnly(ctx, node));
 		valueRow.addAction(delete, UiTheme.ACTION_SIZE);
 	}
