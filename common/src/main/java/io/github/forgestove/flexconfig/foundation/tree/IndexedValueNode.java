@@ -2,6 +2,7 @@ package io.github.forgestove.flexconfig.foundation.tree;
 import io.github.forgestove.flexconfig.api.ConfigTranslationKeys;
 import io.github.forgestove.flexconfig.foundation.ConfigText;
 import io.github.forgestove.flexconfig.foundation.FieldAccess;
+import io.github.forgestove.flexconfig.foundation.descriptor.ValueRegistry;
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.Array;
@@ -10,19 +11,19 @@ import java.util.ArrayList;
 import java.util.List;
 public class IndexedValueNode {
 	private static final String INDEX_PREFIX = " #";
-	public static @Nullable ValueConfigNode resolve(RootConfigNode root, String path, Object config) {
+	public static @Nullable ValueConfigNode resolve(ValueRegistry registry, String path, Object config) {
 		var parts = parse(path);
 		if (parts == null) return null;
 		var first = firstIndexed(parts);
 		if (first < 0) return null;
 		var basePath = join(parts, first + 1);
-		var base = root.getValueNode(basePath);
-		if (base == null || base.getElementType() == null) return null;
+		var base = registry.byPath(basePath);
+		if (base == null || base.elementType() == null) return null;
 		var selectors = new ArrayList<Selector>();
-		var declared = base.getValueType();
-		var shape = base.getElementType();
-		var keyPrefix = ConfigTranslationKeys.option(root.modId(), basePath);
-		var collectionTitle = base.getTitle();
+		var declared = base.valueType();
+		var shape = base.elementType();
+		var keyPrefix = ConfigTranslationKeys.option(registry.modId(), basePath);
+		var collectionTitle = base.title();
 		var title = collectionTitle;
 		for (var p = first; p < parts.size(); p++) {
 			var part = parts.get(p);
@@ -62,11 +63,11 @@ public class IndexedValueNode {
 			.hasDefault(false)
 			.writeThrough(true)
 			.element(true)
-			.valueReader(ignored -> read(base.getActiveValue(config), selectors))
+			.valueReader(ignored -> read(base.reader().read(config), selectors))
 			.valueWriter((ignored, value) -> {
-				var current = base.getActiveValue(config);
+				var current = base.reader().read(config);
 				if (current == null) return;
-				base.setActiveValue(config, writeAt(current, selectors, 0, value));
+				base.writer().write(config, writeAt(current, selectors, 0, value));
 			})
 			.build();
 	}

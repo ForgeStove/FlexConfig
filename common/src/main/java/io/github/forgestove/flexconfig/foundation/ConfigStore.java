@@ -4,7 +4,7 @@ import io.github.forgestove.flexconfig.api.FileKey;
 import io.github.forgestove.flexconfig.api.annotation.Config;
 import io.github.forgestove.flexconfig.api.client.FlexConfigScreenFactory;
 import io.github.forgestove.flexconfig.api.registration.ConfigHandler;
-import io.github.forgestove.flexconfig.foundation.tree.RootConfigNode;
+import io.github.forgestove.flexconfig.foundation.descriptor.ConfigRuntime;
 import io.github.forgestove.flexconfig.platform.FlexConfigClientServices;
 import io.github.forgestove.flexconfig.platform.FlexConfigServices;
 import net.minecraft.server.MinecraftServer;
@@ -97,8 +97,8 @@ public class ConfigStore {
 		return handler;
 	}
 	@Internal
-	public static RootConfigNode getRootConfigNode(FileKey key) {
-		return getHandler(key).cast().getConfigTree();
+	public static ConfigRuntime getRuntime(FileKey key) {
+		return getHandler(key).cast().getRuntime();
 	}
 	@Internal
 	public static void resetToSaved(FileKey key) {

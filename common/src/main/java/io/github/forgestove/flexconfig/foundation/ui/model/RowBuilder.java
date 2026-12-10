@@ -1,26 +1,23 @@
 package io.github.forgestove.flexconfig.foundation.ui.model;
-import io.github.forgestove.flexconfig.foundation.tree.CategoryConfigNode;
-import io.github.forgestove.flexconfig.foundation.tree.ConfigNode;
-import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
+import io.github.forgestove.flexconfig.foundation.descriptor.DescriptorGroup;
 import io.github.forgestove.flexconfig.foundation.ui.row.ConfigRow;
 import io.github.forgestove.flexconfig.foundation.ui.row.SectionRow;
 
 import java.util.List;
 public class RowBuilder {
-	public static void buildInto(RowContext ctx, CategoryConfigNode root, List<ConfigRow> out) {
-		addChildren(ctx, root, 0, out);
+	public static void buildInto(RowContext ctx, DescriptorGroup group, List<ConfigRow> out) {
+		addChildren(ctx, group, 0, out);
 	}
-	private static void addChildren(RowContext ctx, CategoryConfigNode category, int depth, List<ConfigRow> out) {
-		for (var child : category.getChildren()) addChild(ctx, child, depth, out);
-	}
-	private static void addChild(RowContext ctx, ConfigNode child, int depth, List<ConfigRow> out) {
-		if (child instanceof ValueConfigNode valueNode) {
-			out.addAll(RowRegistry.get(ctx, valueNode, depth));
-			return;
-		}
-		if (child instanceof CategoryConfigNode sub) {
-			out.add(new SectionRow(ctx, sub, depth));
-			addChildren(ctx, sub, depth + 1, out);
+	private static void addChildren(RowContext ctx, DescriptorGroup group, int depth, List<ConfigRow> out) {
+		for (var childKey : group.children()) {
+			var subgroup = ctx.registry().group(childKey);
+			if (subgroup != null) {
+				out.add(new SectionRow(ctx, subgroup, depth));
+				addChildren(ctx, subgroup, depth + 1, out);
+				continue;
+			}
+			var binding = ctx.binding(childKey);
+			if (binding != null) out.addAll(RowRegistry.get(ctx, binding, depth));
 		}
 	}
 }

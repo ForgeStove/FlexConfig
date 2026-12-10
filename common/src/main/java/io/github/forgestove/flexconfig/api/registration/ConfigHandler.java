@@ -15,7 +15,9 @@ import io.github.forgestove.flexconfig.foundation.ConfigWatchService;
 import io.github.forgestove.flexconfig.foundation.SerializationException;
 import io.github.forgestove.flexconfig.foundation.TomlConfigSerializer;
 import io.github.forgestove.flexconfig.foundation.TriggerKeybinds;
-import io.github.forgestove.flexconfig.foundation.tree.RootConfigNode;
+import io.github.forgestove.flexconfig.foundation.descriptor.ConfigRuntime;
+import io.github.forgestove.flexconfig.foundation.descriptor.DescriptorRegistryBuilder;
+import io.github.forgestove.flexconfig.foundation.descriptor.ValueRegistry;
 import io.github.forgestove.flexconfig.platform.FlexConfigServices;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -29,7 +31,8 @@ import java.util.Map;
 public class ConfigHandler<C, V> {
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private final Class<C> configClass;
-	private final RootConfigNode configTree;
+	private final ValueRegistry registry;
+	private final ConfigRuntime runtime;
 	private final ConfigSerializer<C> serializer;
 	private final C savedConfig;
 	private final C activeConfig;
@@ -50,7 +53,9 @@ public class ConfigHandler<C, V> {
 		menuOptions = buildMenuOptions(builder);
 		accent = builder.accent;
 		serializer = builder.serializerFactory.create(configClass, modId);
-		configTree = RootConfigNode.create(newInstance(), modId, fileName, type);
+		var built = DescriptorRegistryBuilder.build(newInstance(), modId, fileName, type);
+		registry = built.registry();
+		runtime = new ConfigRuntime(built);
 		savedConfig = newInstance();
 		activeConfig = newInstance();
 		if (loadsAtRegistration()) loadFromDisk(null);
@@ -90,11 +95,11 @@ public class ConfigHandler<C, V> {
 			return;
 		}
 		var fresh = loaded == null ? newInstance() : loaded.config();
-		configTree.copy(fresh, savedConfig);
-		if (live) configTree.syncPending(savedConfig, activeConfig);
-		configTree.copyForRuntime(fresh, activeConfig);
+		runtime.copy(fresh, savedConfig);
+		if (live) runtime.syncPending(savedConfig, activeConfig);
+		runtime.copyForRuntime(fresh, activeConfig);
 		triggerKeybinds.load(loaded == null ? Map.of() : loaded.keybinds());
-		configTree.assignTriggerKeybinds(triggerKeybinds.all());
+		runtime.assignTriggerKeybinds(triggerKeybinds.all());
 		ConfigWatchService.markCurrent(new FileKey(modId, fileName));
 	}
 	public boolean applySynced(String toml) {
@@ -105,23 +110,27 @@ public class ConfigHandler<C, V> {
 			LOGGER.error("Failed to load synced configuration", e);
 			return false;
 		}
-		configTree.copy(fresh, savedConfig);
-		configTree.copy(fresh, activeConfig);
-		configTree.syncPending(savedConfig, activeConfig);
+		runtime.copy(fresh, savedConfig);
+		runtime.copy(fresh, activeConfig);
+		runtime.syncPending(savedConfig, activeConfig);
 		return true;
 	}
 	public void unload() {
 		resolvedPath = null;
 		var defaults = newInstance();
-		configTree.copy(defaults, savedConfig);
-		configTree.copy(defaults, activeConfig);
-		configTree.syncPending(savedConfig, activeConfig);
+		runtime.copy(defaults, savedConfig);
+		runtime.copy(defaults, activeConfig);
+		runtime.syncPending(savedConfig, activeConfig);
 		triggerKeybinds.clearAll();
-		configTree.assignTriggerKeybinds(Map.of());
+		runtime.assignTriggerKeybinds(Map.of());
 	}
 	@Internal
-	public RootConfigNode getConfigTree() {
-		return configTree;
+	public ValueRegistry getRegistry() {
+		return registry;
+	}
+	@Internal
+	public ConfigRuntime getRuntime() {
+		return runtime;
 	}
 	public C getConfig() {
 		return activeConfig;
@@ -168,9 +177,9 @@ public class ConfigHandler<C, V> {
 		return (ConfigHandler<Object, Object>) this;
 	}
 	public boolean save(C config) {
-		configTree.copy(config, savedConfig);
-		configTree.flushPending(savedConfig);
-		configTree.copyForRuntime(config, activeConfig);
+		runtime.copy(config, savedConfig);
+		runtime.flushPending(savedConfig);
+		runtime.copyForRuntime(config, activeConfig);
 		if (resolvedPath == null) return true;
 		try {
 			serializer.serialize(savedConfig, triggerKeybinds.all());
@@ -181,7 +190,7 @@ public class ConfigHandler<C, V> {
 		return true;
 	}
 	public void applyWorldRestart() {
-		configTree.applyRestart(savedConfig, activeConfig, RestartType.WORLD);
+		runtime.applyRestart(savedConfig, activeConfig, RestartType.WORLD);
 	}
 	public TriggerKeybinds triggerKeybinds() {
 		return triggerKeybinds;

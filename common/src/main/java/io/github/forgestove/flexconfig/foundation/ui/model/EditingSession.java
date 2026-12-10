@@ -5,98 +5,142 @@ import io.github.forgestove.flexconfig.api.registration.ConfigHandler;
 import io.github.forgestove.flexconfig.foundation.ConfigStore;
 import io.github.forgestove.flexconfig.foundation.ConfigText;
 import io.github.forgestove.flexconfig.foundation.client.ClientLockManager;
-import io.github.forgestove.flexconfig.foundation.tree.CategoryConfigNode;
-import io.github.forgestove.flexconfig.foundation.tree.RootConfigNode;
+import io.github.forgestove.flexconfig.foundation.descriptor.ConfigRuntime;
+import io.github.forgestove.flexconfig.foundation.descriptor.DescriptorGroup;
+import io.github.forgestove.flexconfig.foundation.descriptor.KeybindCategory;
+import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
 import io.github.forgestove.flexconfig.foundation.ui.factory.Keybinds;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.function.Consumer;
 public class EditingSession<C, V> {
 	private final ConfigHandler<C, V> handler;
-	private final RootConfigNode root;
+	private final ConfigRuntime runtime;
 	private final C config;
-	public @Nullable CategoryConfigNode keybindCategory;
+	public @Nullable KeybindCategory keybindCategory;
 	private boolean initialized;
 	public EditingSession(ConfigHandler<C, V> handler) {
 		this.handler = handler;
-		root = handler.getConfigTree();
+		runtime = handler.getRuntime();
 		config = handler.getConfig();
 	}
 	public ConfigHandler<C, V> handler() {
 		return handler;
 	}
-	public RootConfigNode root() {
-		return root;
+	public ConfigRuntime runtime() {
+		return runtime;
 	}
 	public C config() {
 		return config;
 	}
+	public String modId() {
+		return handler.getModId();
+	}
+	public String fileName() {
+		return handler.getFileName();
+	}
 	public void begin() {
 		if (initialized) return;
 		initialized = true;
-		root.clearPendingLocks();
+		runtime.clearPendingLocks();
 		handler.triggerKeybinds().beginSession();
-		root.beginTriggerSession();
-		root.resetToActive(config);
+		runtime.beginTriggerSession();
+		runtime.resetToActive(config);
+		forEachKeybind(node -> node.resetToActive(config));
 	}
 	public void buildKeybindCategory() {
-		var built = Keybinds.support().buildCategory(root.modId());
+		var built = Keybinds.support().buildCategory(handler.getModId());
 		if (built == null) {
 			keybindCategory = null;
 			return;
 		}
-		built.resetToActive(config);
+		built.bindings().values().forEach(node -> node.resetToActive(config));
 		keybindCategory = built;
 	}
-	public List<CategoryConfigNode> categories() {
-		var list = new ArrayList<>(root.categories());
-		if (keybindCategory != null) list.add(keybindCategory);
+	public List<DescriptorGroup> categories() {
+		var list = new ArrayList<>(runtime.registry().groups());
+		if (keybindCategory != null) list.add(keybindCategory.group());
 		return list;
+	}
+	public @Nullable ValueConfigNode binding(String key) {
+		if (keybindCategory != null) {
+			var node = keybindCategory.bindings().get(key);
+			if (node != null) return node;
+		}
+		return runtime.binding(key);
 	}
 	public boolean editable() {
 		return handler.isEditable();
 	}
 	public boolean lockable() {
-		return ConfigStore.isLockable(new FileKey(root.modId(), root.fileName()));
+		return ConfigStore.isLockable(new FileKey(handler.getModId(), handler.getFileName()));
 	}
 	public @Nullable ConfigText validate() {
-		var rootError = root.validate(config);
-		if (rootError != null) return rootError;
-		return keybindCategory == null ? null : keybindCategory.validate(config);
+		var error = runtime.validate(config);
+		if (error != null) return error;
+		if (keybindCategory != null) for (var node : keybindCategory.bindings().values()) {
+			var result = node.validate(config);
+			if (result != null) return result;
+		}
+		return null;
 	}
 	public void writeEditingToConfig() {
-		root.writeEditingToConfig(config);
-		if (keybindCategory != null) keybindCategory.writeEditingToConfig(config);
+		runtime.writeEditingToConfig(config);
+		forEachKeybind(node -> node.writeEditingToConfig(config));
 	}
 	public @Nullable RestartType restartType() {
-		return root.restartType(config);
+		var worst = runtime.restartType(config);
+		if (keybindCategory != null) for (var node : keybindCategory.bindings().values()) {
+			var type = node.restartType(config);
+			if (type == RestartType.GAME) return RestartType.GAME;
+			if (type != null) worst = type;
+		}
+		return worst;
 	}
 	public boolean save() {
 		writeEditingToConfig();
 		Keybinds.support().saveOptions();
-		handler.triggerKeybinds().replace(root.collectTriggerKeybinds());
+		var bindings = new LinkedHashMap<String, String>();
+		runtime.collectTriggerKeybinds(bindings);
+		forEachKeybind(node -> node.collectTriggerKeybinds(bindings));
+		handler.triggerKeybinds().replace(bindings);
 		if (!handler.save(config)) return false;
 		ClientLockManager.flushPendingLocks(handler);
 		handler.triggerKeybinds().beginSession();
-		root.beginTriggerSession();
+		runtime.beginTriggerSession();
+		forEachKeybind(ValueConfigNode::beginTriggerSession);
 		return true;
 	}
 	public void resetAll() {
-		root.resetToActive(config);
-		if (keybindCategory != null) keybindCategory.resetToActive(config);
+		runtime.resetToActive(config);
+		forEachKeybind(node -> node.resetToActive(config));
 		handler.triggerKeybinds().restoreSession();
-		root.assignTriggerKeybinds(handler.triggerKeybinds().all());
-		root.clearPendingLocks();
+		assignTriggerKeybinds();
+		runtime.clearPendingLocks();
 	}
 	public void restoreTriggerKeybinds() {
 		handler.triggerKeybinds().restoreSession();
-		root.assignTriggerKeybinds(handler.triggerKeybinds().all());
+		assignTriggerKeybinds();
 	}
 	public boolean isActiveValue() {
-		if (root.hasPendingLocks()) return false;
-		if (!root.isActiveValue(config)) return false;
-		if (keybindCategory != null && !keybindCategory.isActiveValue(config)) return false;
-		return !root.triggerKeybindsChanged();
+		if (runtime.hasPendingLocks()) return false;
+		if (!runtime.isActiveValue(config)) return false;
+		if (keybindCategory != null) for (var node : keybindCategory.bindings().values()) {
+			if (!node.isActiveValue(config)) return false;
+			if (node.triggerKeybindsChanged()) return false;
+		}
+		return !runtime.triggerKeybindsChanged();
+	}
+	private void assignTriggerKeybinds() {
+		var bindings = handler.triggerKeybinds().all();
+		runtime.assignTriggerKeybinds(bindings);
+		forEachKeybind(node -> node.assignTriggerKeybinds(bindings));
+	}
+	private void forEachKeybind(Consumer<ValueConfigNode> action) {
+		if (keybindCategory == null) return;
+		keybindCategory.bindings().values().forEach(action);
 	}
 }

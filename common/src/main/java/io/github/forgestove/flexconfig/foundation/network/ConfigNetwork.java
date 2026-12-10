@@ -58,7 +58,7 @@ public class ConfigNetwork {
 		if (lockStore == null) return;
 		if (payload.value().isEmpty()) lockStore.unlockEntry(payload.configId());
 		else {
-			var node = ConfigStore.getRootConfigNode(key).getValueNode(payload.configId());
+			var node = ConfigStore.getRuntime(key).bindingByPath(payload.configId());
 			var typed = node == null ? null : LockValueCodec.toToml(node, payload.value());
 			if (typed == null) return;
 			lockStore.lockEntry(payload.configId(), typed);

@@ -90,7 +90,7 @@ public class SidebarView extends UiScrollPane {
 				ui.painter.rect(item.x(), item.y() + 1, item.width(), item.height() - 2, UiTheme.mulAlpha(UiTheme.PANEL, amount));
 				ui.painter.rect(item.x(), item.bottom() - 1, item.width(), 1, UiTheme.mulAlpha(UiTheme.BORDER, amount));
 			}
-			var icon = FlexGuiTextures.of(tab.node.getIcon());
+			var icon = FlexGuiTextures.of(tab.group.icon());
 			if (icon != null) {
 				var iconBounds = new UiBounds(item.x() + LABEL_INSET, item.y() + (item.height() - ICON_SIZE) / 2, ICON_SIZE, ICON_SIZE);
 				ui.painter.sprite(icon.id, iconBounds);

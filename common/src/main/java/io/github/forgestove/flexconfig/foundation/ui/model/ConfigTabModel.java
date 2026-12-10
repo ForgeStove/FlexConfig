@@ -1,5 +1,5 @@
 package io.github.forgestove.flexconfig.foundation.ui.model;
-import io.github.forgestove.flexconfig.foundation.tree.CategoryConfigNode;
+import io.github.forgestove.flexconfig.foundation.descriptor.DescriptorGroup;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.row.ConfigRow;
 import net.minecraft.util.Mth;
@@ -9,16 +9,16 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 public class ConfigTabModel implements ConfigStatus {
-	public final CategoryConfigNode node;
+	public final DescriptorGroup group;
 	public final UiText title;
 	public final List<ConfigRow> rows = new ArrayList<>();
 	public double scroll;
 	public int changedCount;
 	public int defaultChangedCount;
 	private boolean error;
-	public ConfigTabModel(CategoryConfigNode node) {
-		this.node = node;
-		title = UiText.from(node.getTitle());
+	public ConfigTabModel(DescriptorGroup group) {
+		this.group = group;
+		title = UiText.from(group.title());
 	}
 	public void build(RowContext ctx) {
 		var previous = new HashMap<Object, ConfigRow>();
@@ -27,7 +27,7 @@ public class ConfigTabModel implements ConfigStatus {
 			if (key != null) previous.putIfAbsent(key, row);
 		}
 		var built = new ArrayList<ConfigRow>();
-		RowBuilder.buildInto(ctx, node, built);
+		RowBuilder.buildInto(ctx, group, built);
 		var next = new ArrayList<ConfigRow>(built.size());
 		var reused = new HashSet<>();
 		for (var row : built) {

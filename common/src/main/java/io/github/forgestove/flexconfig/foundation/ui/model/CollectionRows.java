@@ -122,6 +122,7 @@ public class CollectionRows {
 			GroupRows.appendGroup(
 				ctx,
 				element,
+				element.value(),
 				defaultElement(node, i),
 				UiText.translatable(key),
 				path,

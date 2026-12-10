@@ -2,9 +2,12 @@ package io.github.forgestove.flexconfig.foundation.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.InputConstants.Key;
 import com.mojang.blaze3d.platform.InputConstants.Type;
+import io.github.forgestove.flexconfig.api.CategoryIcon;
 import io.github.forgestove.flexconfig.foundation.ClientEnvironment;
 import io.github.forgestove.flexconfig.foundation.ConfigText;
-import io.github.forgestove.flexconfig.foundation.tree.CategoryConfigNode;
+import io.github.forgestove.flexconfig.foundation.descriptor.DescriptorGroup;
+import io.github.forgestove.flexconfig.foundation.descriptor.KeybindCategory;
+import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.keybind.EntryKeybind;
 import io.github.forgestove.flexconfig.foundation.ui.factory.KeybindState;
@@ -16,6 +19,7 @@ import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 public class MinecraftKeybinds implements KeybindSupport {
 	public static final MinecraftKeybinds INSTANCE = new MinecraftKeybinds();
@@ -145,21 +149,29 @@ public class MinecraftKeybinds implements KeybindSupport {
 		return usages;
 	}
 	@Override
-	public @Nullable CategoryConfigNode buildCategory(String modId) {
+	public @Nullable KeybindCategory buildCategory(String modId) {
 		var modMappings = new ArrayList<KeyMapping>();
 		for (var mapping : ClientUtil.mc.options.keyMappings)
 			if (mapping.getCategory().equals("key.categories." + modId)) modMappings.add(mapping);
 		if (modMappings.isEmpty()) return null;
-		var builder = CategoryConfigNode.builder().title(ConfigText.KEYBINDS_LABEL);
-		modMappings.forEach(mapping -> builder.value(value -> value.valueType(Key.class)
-			.name(mapping.getName())
-			.path("keybinds." + mapping.getName())
-			.title(ConfigText.translatable(mapping.getName()))
-			.defaultValue(mapping.getDefaultKey())
-			.valueReader(config -> ClientUtil.boundKey(mapping))
-			.valueWriter((config, valueKey) -> mapping.setKey((Key) valueKey))
-			.restartType(null)));
-		return builder.build();
+		var group = new DescriptorGroup("keybinds", null, ConfigText.KEYBINDS_LABEL, null, CategoryIcon.NONE);
+		var bindings = new LinkedHashMap<String, ValueConfigNode>();
+		for (var mapping : modMappings) {
+			var path = "keybinds." + mapping.getName();
+			var node = ValueConfigNode.builder()
+				.valueType(Key.class)
+				.name(mapping.getName())
+				.path(path)
+				.title(ConfigText.translatable(mapping.getName()))
+				.defaultValue(mapping.getDefaultKey())
+				.valueReader(config -> ClientUtil.boundKey(mapping))
+				.valueWriter((config, valueKey) -> mapping.setKey((Key) valueKey))
+				.restartType(null)
+				.build();
+			bindings.put(path, node);
+			group.addChild(path);
+		}
+		return new KeybindCategory(group, bindings);
 	}
 	@Override
 	public void saveOptions() {

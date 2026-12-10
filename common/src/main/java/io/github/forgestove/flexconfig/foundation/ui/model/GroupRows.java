@@ -21,6 +21,7 @@ public class GroupRows {
 	public static void appendGroup(
 		RowContext ctx,
 		CollectionElement element,
+		Object target,
 		@Nullable Object defaults,
 		UiText label,
 		String path,
@@ -35,11 +36,12 @@ public class GroupRows {
 		var header = new GroupHeaderRow(ctx, path, label, depth, canDelete, onDelete);
 		header.stableKey(new GroupKey(element, bindingPrefix));
 		out.add(header);
-		appendChildren(ctx, element, defaults, path, keyPrefix, bindingPrefix, lockOwner, depth + 1, out);
+		appendChildren(ctx, element, target, defaults, path, keyPrefix, bindingPrefix, lockOwner, depth + 1, out);
 	}
 	public static void appendChildren(
 		RowContext ctx,
 		CollectionElement element,
+		Object target,
 		@Nullable Object defaults,
 		String path,
 		String keyPrefix,
@@ -48,7 +50,6 @@ public class GroupRows {
 		int depth,
 		List<ConfigRow> out
 	) {
-		var target = element.value();
 		for (var field : FieldAccess.collectOrderedFields(target.getClass())) {
 			if (!ConfigCondition.evaluate(field)) continue;
 			var bindingKey = bindingPrefix.isEmpty() ? field.getName() : bindingPrefix + "." + field.getName();
@@ -64,6 +65,7 @@ public class GroupRows {
 				appendGroup(
 					ctx,
 					element,
+					childTarget,
 					childDefaults,
 					UiText.translatable(childKey),
 					"%s.%s".formatted(path, field.getName()),
@@ -77,7 +79,7 @@ public class GroupRows {
 				);
 				continue;
 			}
-			var node = fieldNode(ctx, field, element, defaults, path, keyPrefix, bindingKey, lockOwner);
+			var node = fieldNode(ctx, field, element, target, defaults, path, keyPrefix, bindingKey, lockOwner);
 			var collection = node.getValueType() == List.class;
 			if (collection) {
 				var cached = element.nestedElements(bindingKey);
@@ -91,13 +93,13 @@ public class GroupRows {
 		RowContext ctx,
 		Field field,
 		CollectionElement element,
+		Object target,
 		@Nullable Object defaults,
 		String path,
 		String keyPrefix,
 		String bindingKey,
 		ValueConfigNode lockOwner
 	) {
-		var target = element.value();
 		var rawType = field.getType();
 		var isArray = rawType.isArray();
 		var valueType = isArray ? List.class : FieldAccess.boxed(rawType);

@@ -1,8 +1,10 @@
 package io.github.forgestove.flexconfig.foundation.ui;
 import com.mojang.blaze3d.platform.InputConstants;
+import io.github.forgestove.flexconfig.api.FileKey;
 import io.github.forgestove.flexconfig.api.registration.ConfigHandler;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
-import io.github.forgestove.flexconfig.foundation.tree.CategoryConfigNode;
+import io.github.forgestove.flexconfig.foundation.descriptor.ValueRegistry;
+import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Char;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDown;
@@ -52,11 +54,12 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.function.IntConsumer;
 public class ConfigShell implements UiView, RowContext {
-	public static CategoryConfigNode lastSelectedCategory;
+	private static final Map<FileKey, String> LAST_SELECTED = new HashMap<>();
 	private final ConfigActions host;
 	private final EditingSession<?, ?> session;
 	private final boolean backdropImmediate;
@@ -106,13 +109,17 @@ public class ConfigShell implements UiView, RowContext {
 		}
 	}
 	private void selectRememberedTab() {
-		if (lastSelectedCategory == null) return;
+		var remembered = LAST_SELECTED.get(fileKey());
+		if (remembered == null) return;
 		var tabs = model.tabs();
 		for (var i = 0; i < tabs.size(); i++)
-			if (tabs.get(i).node == lastSelectedCategory) {
+			if (tabs.get(i).group.key().equals(remembered)) {
 				model.setActive(i);
 				return;
 			}
+	}
+	private FileKey fileKey() {
+		return new FileKey(session.modId(), session.fileName());
 	}
 	private void updateSearch(String query) {
 		dropLeavingRows();
@@ -236,7 +243,7 @@ public class ConfigShell implements UiView, RowContext {
 			ui.focus.clear();
 			return;
 		}
-		lastSelectedCategory = next.node;
+		LAST_SELECTED.put(fileKey(), next.group.key());
 		if (!wasFiltering) {
 			next.clampScroll(layout.content.height(), layout.content.width());
 			contentPane.setScroll(next.scroll);
@@ -475,8 +482,8 @@ public class ConfigShell implements UiView, RowContext {
 	private Info headerInfo() {
 		var tab = model.activeTab();
 		return new Info(
-			session.root().modId(),
-			session.root().fileName(),
+			session.modId(),
+			session.fileName(),
 			session.restartType() != null,
 			search.filtering(),
 			search.count(),
@@ -670,12 +677,20 @@ public class ConfigShell implements UiView, RowContext {
 		return session.handler();
 	}
 	@Override
+	public ValueRegistry registry() {
+		return session.runtime().registry();
+	}
+	@Override
+	public ValueConfigNode binding(String key) {
+		return session.binding(key);
+	}
+	@Override
 	public Object config() {
 		return session.config();
 	}
 	@Override
 	public String modId() {
-		return session.root().modId();
+		return session.modId();
 	}
 	@Override
 	public boolean editable() {

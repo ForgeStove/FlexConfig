@@ -30,7 +30,7 @@ public class ClientLockManager {
 		var newLocks = new HashSet<String>();
 		collectPaths(tomlConfig, "", newLocks);
 		var handler = ConfigStore.getHandler(key).cast();
-		var root = handler.getConfigTree();
+		var runtime = handler.getRuntime();
 		var config = handler.getConfig();
 		Object instance = null;
 		try {
@@ -38,13 +38,13 @@ public class ClientLockManager {
 		} catch (Exception e) {
 			LOGGER.error(e.getMessage());
 		}
-		for (var node : root.valueNodes())
+		for (var node : runtime.bindings())
 			if (node.isLocked() && !newLocks.contains(node.getPath())) {
 				node.applyUnlock(config);
 				node.resetToActive(config);
 			}
 		for (var path : newLocks) {
-			var node = root.getValueNode(path);
+			var node = runtime.bindingByPath(path);
 			if (node == null) continue;
 			node.applyLock(config, instance == null ? null : node.getActiveValue(instance));
 			node.resetToActive(config);
@@ -52,21 +52,21 @@ public class ClientLockManager {
 	}
 	public static void reapply(FileKey key) {
 		var handler = ConfigStore.getHandler(key).cast();
-		var root = handler.getConfigTree();
+		var runtime = handler.getRuntime();
 		var config = handler.getConfig();
-		for (var node : root.valueNodes())
+		for (var node : runtime.bindings())
 			if (node.isLocked()) {
 				node.reapplyLocked(config);
 				node.resetToActive(config);
 			}
 	}
 	public static void flushPendingLocks(ConfigHandler<?, ?> handler) {
-		var root = handler.getConfigTree();
+		var runtime = handler.getRuntime();
 		var config = handler.getConfig();
 		var player = ClientUtil.mc.player;
-		var file = new FileKey(root.modId(), root.fileName());
+		var file = new FileKey(handler.getModId(), handler.getFileName());
 		var lockable = player != null && ConfigStore.isLockable(file);
-		for (var node : root.valueNodes()) {
+		for (var node : runtime.bindings()) {
 			if (!node.hasPendingLock()) continue;
 			if (lockable) {
 				var active = node.getActiveValue(config);
@@ -81,7 +81,7 @@ public class ClientLockManager {
 	}
 	public static void clear() {
 		for (var key : ConfigStore.getRegisteredFileKeys()) {
-			ConfigStore.getHandler(key).cast().getConfigTree().clearLocks();
+			ConfigStore.getHandler(key).cast().getRuntime().clearLocks();
 			ConfigStore.resetToSaved(key);
 		}
 		receivedSync = false;

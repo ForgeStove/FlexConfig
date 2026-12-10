@@ -69,8 +69,8 @@ public class TriggerKeybinds {
 		});
 	}
 	private @Nullable Runnable resolve(ConfigHandler<?, ?> handler, String path, @Nullable TriggerFeedback feedback) {
-		var node = handler.getConfigTree().getValueNode(path);
-		if (node == null) node = IndexedValueNode.resolve(handler.getConfigTree(), path, handler.getConfig());
+		var node = handler.getRuntime().bindingByPath(path);
+		if (node == null) node = IndexedValueNode.resolve(handler.getRegistry(), path, handler.getConfig());
 		if (node == null) return null;
 		var action = TriggerActions.create(node, handler, feedback);
 		if (action != null) actions.put(path, action);

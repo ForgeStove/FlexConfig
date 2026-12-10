@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-public class ValueConfigNode implements ConfigNode {
+public class ValueConfigNode {
 	private String name;
 	private String path;
 	private ConfigText title;
@@ -129,49 +129,38 @@ public class ValueConfigNode implements ConfigNode {
 		return name;
 	}
 	@Nullable
-	@Override
 	public ConfigText getTooltip() {
 		return tooltip;
 	}
-	@Override
 	public void resetToDefault() {
 		setEditingValue(copyForEditing(getDefaultValue()));
 	}
-	@Override
 	public void resetToActive(Object config) {
 		setEditingValue(copyForEditing(writeThrough ? baselineValue : currentBase(config)));
 	}
-	@Override
 	public @Nullable RestartType restartType(Object config) {
 		return pendingValue != null ? requiredRestart : null;
 	}
-	@Override
 	public boolean isDefaultValue(Object config) {
 		return hasDefault && FieldAccess.deepEquals(getDefaultValue(), getEditingValue(config));
 	}
-	@Override
 	public boolean isActiveValue(Object config) {
 		return FieldAccess.deepEquals(writeThrough ? baselineValue : currentBase(config), getEditingValue(config));
 	}
-	@Override
 	public @Nullable ConfigText validate(Object config) {
 		return validator == null ? null : validator.validate(getEditingValue(config));
 	}
-	@Override
 	public void copy(Object from, Object to) {
 		setActiveValue(to, getActiveValue(from));
 	}
-	@Override
 	public void copyForRuntime(Object from, Object to) {
 		if (pendingValue != null) return;
 		setActiveValue(to, getActiveValue(from));
 	}
-	@Override
 	public void flushPending(Object to) {
 		if (pendingValue == null) return;
 		setActiveValue(to, pendingValue);
 	}
-	@Override
 	public void applyRestart(Object saved, Object active, RestartType restartType) {
 		if (writeThrough || requiredRestart != restartType || pendingValue == null) return;
 		var oldValue = getActiveValue(active);
@@ -181,13 +170,11 @@ public class ValueConfigNode implements ConfigNode {
 		setActiveValue(active, newValue);
 		if (changeCallback != null) changeCallback.onChange(oldValue, newValue);
 	}
-	@Override
 	public void syncPending(Object saved, Object active) {
 		if (writeThrough || requiredRestart == null) return;
 		var savedValue = getActiveValue(saved);
 		pendingValue = Objects.equals(getActiveValue(active), savedValue) ? null : savedValue;
 	}
-	@Override
 	public void writeEditingToConfig(Object config) {
 		if (writeThrough) return;
 		var oldValue = getActiveValue(config);
@@ -199,7 +186,6 @@ public class ValueConfigNode implements ConfigNode {
 		}
 		pendingValue = Objects.equals(oldValue, newValue) ? null : newValue;
 	}
-	@Override
 	public String getPath() {
 		return path;
 	}

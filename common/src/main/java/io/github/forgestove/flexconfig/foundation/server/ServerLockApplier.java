@@ -23,9 +23,9 @@ public class ServerLockApplier {
 			LOGGER.error("Failed to apply config locks for '{}'", key, e);
 			return;
 		}
-		var root = handler.getConfigTree();
+		var runtime = handler.getRuntime();
 		for (var path : paths) {
-			var node = root.getValueNode(path);
+			var node = runtime.bindingByPath(path);
 			if (node == null) continue;
 			var value = node.getActiveValue(locked);
 			if (value == null) continue;
