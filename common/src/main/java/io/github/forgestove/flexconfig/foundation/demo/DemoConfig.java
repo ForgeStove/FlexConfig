@@ -65,7 +65,6 @@ public class DemoConfig {
 		public List<Theme> themeCycle = new ArrayList<>(List.of(Theme.Dark, Theme.Light));
 		public int[] weights = {1, 2, 3};
 		public String[] tags = {"flex", "config"};
-		public List<List<Integer>> matrix = new ArrayList<>(List.of(new ArrayList<>(List.of(1, 2))));
 		public List<Rule> rules = new ArrayList<>(List.of(new Rule("first", 1)));
 		public static class Rule {
 			public String name;

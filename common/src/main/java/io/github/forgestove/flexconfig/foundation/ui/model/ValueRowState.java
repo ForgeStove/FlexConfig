@@ -4,8 +4,6 @@ import io.github.forgestove.flexconfig.foundation.client.ClientUtil;
 import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
 public class ValueRowState {
 	public @Nullable UiText validationError;
 	public boolean changed, defaultValue = true, locked, readOnly, hasPendingLock, canLock, showLock;
@@ -21,7 +19,6 @@ public class ValueRowState {
 	}
 	private boolean shouldShowLockButton(ValueConfigNode node, RowContext ctx) {
 		if (!ctx.lockable() || !node.isLockOwner()) return false;
-		if (node.getValueType() == List.class && node.getElementType() != null && node.getElementType().isCollection()) return false;
 		if (ClientUtil.mc.player == null) return false;
 		if (ClientUtil.mc.isSingleplayer()) return false;
 		return ClientLockManager.hasReceivedSync();

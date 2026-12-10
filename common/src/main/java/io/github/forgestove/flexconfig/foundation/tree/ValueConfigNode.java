@@ -264,10 +264,6 @@ public class ValueConfigNode implements ConfigNode {
 		element.setValue(value);
 		syncElements();
 	}
-	public void setElementSyncedValue(CollectionElement element, Object value) {
-		element.setSyncedValue(value);
-		syncElements();
-	}
 	private void initializeElements(Object config) {
 		var raw = getEditingValue(config);
 		var current = raw instanceof List<?> list ? list : List.of();
@@ -447,6 +443,8 @@ public class ValueConfigNode implements ConfigNode {
 		public ValueConfigNode build() {
 			var n = node;
 			List.of(n.name, n.path, n.valueType, n.title, n.valueReader, n.valueWriter).forEach(Objects::requireNonNull);
+			if (n.elementType != null && n.elementType.isCollection())
+				throw new IllegalArgumentException("Option '%s' declares a nested collection, which is not supported".formatted(n.path));
 			node = null;
 			return n;
 		}
