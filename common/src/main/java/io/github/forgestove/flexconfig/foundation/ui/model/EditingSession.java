@@ -33,9 +33,6 @@ public class EditingSession<C, V> {
 	public ConfigSchema schema() {
 		return schema;
 	}
-	public ConfigSession session() {
-		return session;
-	}
 	public void reload() {
 		session = new ConfigSession(schema, handler.getConfig(), handler.getState());
 		assignTriggers();

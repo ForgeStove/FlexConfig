@@ -1,7 +1,7 @@
 package io.github.forgestove.flexconfig.foundation.ui.row;
+import io.github.forgestove.flexconfig.foundation.keybind.EntryKeybind;
 import io.github.forgestove.flexconfig.foundation.schema.ConfigValue;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
-import io.github.forgestove.flexconfig.foundation.keybind.EntryKeybind;
 import io.github.forgestove.flexconfig.foundation.ui.factory.KeybindState;
 import io.github.forgestove.flexconfig.foundation.ui.factory.Keybinds;
 import io.github.forgestove.flexconfig.foundation.ui.model.KeybindConflictAware;

@@ -1,5 +1,4 @@
 package io.github.forgestove.flexconfig.foundation.schema;
-import io.github.forgestove.flexconfig.api.RestartType;
 import io.github.forgestove.flexconfig.foundation.ConfigText;
 import io.github.forgestove.flexconfig.foundation.ElementType;
 import io.github.forgestove.flexconfig.foundation.FieldAccess;
@@ -27,7 +26,6 @@ public final class ConfigValue {
 	private ConfigText title;
 	private Object defaultValue;
 	private boolean hasDefault;
-	private int index;
 	public ConfigValue(Option option, ConfigSession session) {
 		this.option = option;
 		this.session = session;
@@ -44,7 +42,13 @@ public final class ConfigValue {
 		defaultValue = option.defaultValue();
 		hasDefault = option.hasDefault();
 	}
-	private ConfigValue(Option option, ConfigSession session, Cell cell, ConfigValue owner, boolean simpleCell) {
+	private ConfigValue(
+		Option option,
+		ConfigSession session,
+		@Nullable Cell cell,
+		@Nullable ConfigValue owner,
+		boolean simpleCell
+	) {
 		this.option = option;
 		this.session = session;
 		this.cell = cell;
@@ -53,14 +57,21 @@ public final class ConfigValue {
 		elementView = true;
 		this.simpleCell = simpleCell;
 		writeThrough = false;
-		baseline = cell.baseline();
+		baseline = Objects.requireNonNull(cell).baseline();
 		name = option.name();
 		path = option.path();
 		title = option.title();
 		defaultValue = null;
 		hasDefault = true;
 	}
-	private ConfigValue(Option option, ConfigSession session, Cell cell, ConfigValue owner, Object element, Object baseline) {
+	private ConfigValue(
+		Option option,
+		ConfigSession session,
+		@Nullable Cell cell,
+		@Nullable ConfigValue owner,
+		@Nullable Object element,
+		@Nullable Object baseline
+	) {
 		this.option = option;
 		this.session = session;
 		this.cell = cell;
@@ -76,9 +87,6 @@ public final class ConfigValue {
 		defaultValue = option.defaultValue();
 		hasDefault = true;
 	}
-	public static @NotNull ConfigValue top(Option option, ConfigSession session) {
-		return session.view(option);
-	}
 	public static @NotNull ConfigValue cell(ConfigValue collection, Cell cell, int index) {
 		var session = collection.session();
 		var view = cell.valueView();
@@ -87,7 +95,6 @@ public final class ConfigValue {
 			cell.valueView(view);
 		}
 		view.updateDisplay(
-			index,
 			collection.getPath() + "[" + index + "]",
 			collection.getName() + "[" + index + "]",
 			collection.getTitle().copy().append(" #" + (index + 1)),
@@ -101,8 +108,7 @@ public final class ConfigValue {
 		ConfigSession session,
 		Cell cell,
 		ConfigValue owner,
-		@Nullable Object element,
-		int index
+		@Nullable Object element
 	) {
 		var view = cell.fieldView(field.path());
 		if (view == null || view.element != element) {
@@ -113,12 +119,11 @@ public final class ConfigValue {
 		return view;
 	}
 	private static List<Object> values(List<Cell> cells) {
-		var values = new ArrayList<Object>(cells.size());
+		var values = new ArrayList<>(cells.size());
 		for (var cell : cells) values.add(cell.value());
 		return values;
 	}
-	public void updateDisplay(int index, String path, String name, ConfigText title, Object defaultValue, boolean hasDefault) {
-		this.index = index;
+	public void updateDisplay(String path, String name, ConfigText title, Object defaultValue, boolean hasDefault) {
 		this.path = path;
 		this.name = name;
 		this.title = title;
@@ -158,9 +163,6 @@ public final class ConfigValue {
 	public @Nullable SliderRange getSliderRange() {
 		return simpleCell ? null : option.sliderRange();
 	}
-	public boolean isColorValue() {
-		return !simpleCell && option.colorValue() != null;
-	}
 	public boolean colorHasAlpha() {
 		var color = option.colorValue();
 		return color != null && color.value();
@@ -168,18 +170,8 @@ public final class ConfigValue {
 	public Object getDefaultValue() {
 		return defaultValue;
 	}
-	public boolean hasDefault() {
-		return hasDefault;
-	}
 	public boolean isElement() {
 		return elementView;
-	}
-	public @Nullable ConfigValue getElementParent() {
-		return elementView ? owner : null;
-	}
-	public @Nullable RestartType restartType(Object ignored) {
-		if (elementView) return null;
-		return session.state().hasPending(option.key()) ? option.restartType() : null;
 	}
 	public Object getEditingValue(Object ignored) {
 		if (simpleCell) return Objects.requireNonNull(cell).value();
@@ -202,26 +194,6 @@ public final class ConfigValue {
 		}
 		if (option.isCollection()) session.setCells(option, value);
 		else session.write(option, value);
-	}
-	public Object getActiveValue(Object instance) {
-		if (simpleCell) return Objects.requireNonNull(cell).value();
-		if (elementView) {
-			if (option.isCollection()) return values(nestedCells());
-			return option.read(Objects.requireNonNull(element));
-		}
-		return option.read(instance);
-	}
-	public void setActiveValue(Object instance, Object value) {
-		if (simpleCell) {
-			Objects.requireNonNull(cell).setValue(value);
-			return;
-		}
-		if (elementView) {
-			if (option.isCollection()) session.setNestedCells(option, Objects.requireNonNull(cell), Objects.requireNonNull(element), value);
-			else option.write(Objects.requireNonNull(element), value);
-			return;
-		}
-		option.write(instance, value);
 	}
 	public Object copyForEditing(Object value) {
 		return session.copyForEditing(value);
@@ -275,45 +247,17 @@ public final class ConfigValue {
 	private LockState lockState() {
 		return session.state().lock(lockKey());
 	}
-	public boolean isLocked() {
-		return lockState().isLocked();
-	}
 	public boolean hasPendingLock() {
 		return lockState().hasPending();
 	}
 	public boolean effectiveLocked() {
 		return lockState().effectiveLocked();
 	}
-	public boolean pendingLocked() {
-		return lockState().pendingLocked();
-	}
 	public void togglePendingLock() {
 		lockState().togglePending();
 	}
 	public void clearPendingLock() {
 		lockState().clearPending();
-	}
-	public void applyLock(Object config, @Nullable Object value) {
-		var state = lockState();
-		if (state.beginLock()) state.captureOriginal(getActiveValue(config));
-		if (value == null) return;
-		state.setValue(value);
-		setActiveValue(config, value);
-	}
-	public void applyUnlock(Object config) {
-		var state = lockState();
-		if (!state.isLocked()) return;
-		var hadOriginal = state.hasOriginal();
-		var original = state.original();
-		state.unlock();
-		if (hadOriginal) setActiveValue(config, original);
-	}
-	public void reapplyLocked(Object config) {
-		var state = lockState();
-		if (state.isLocked() && state.value() != null) setActiveValue(config, state.value());
-	}
-	public void clearLockState() {
-		lockState().clear();
 	}
 	public @NotNull TriggerState triggerBinding() {
 		if (simpleCell) return Objects.requireNonNull(cell).trigger();
@@ -441,9 +385,6 @@ public final class ConfigValue {
 			? session.nestedCells(option, Objects.requireNonNull(cell), Objects.requireNonNull(element))
 			: session.cells(option);
 	}
-	public int indexOfElement(Object ignored, Cell cell) {
-		return getElements(ignored).indexOf(cell);
-	}
 	public Cell addElement(Object ignored, Object value) {
 		if (elementView) return session.addNestedCell(option, Objects.requireNonNull(cell), Objects.requireNonNull(element), value);
 		return session.addCell(option, value);
@@ -451,15 +392,6 @@ public final class ConfigValue {
 	public void removeElement(Object ignored, Cell cell) {
 		if (elementView) session.removeNestedCell(option, Objects.requireNonNull(this.cell), Objects.requireNonNull(element), cell);
 		else session.removeCell(option, cell);
-	}
-	public void setElementValue(Cell cell, Object value) {
-		if (elementView)
-			session.setNestedCellValue(option, Objects.requireNonNull(this.cell), Objects.requireNonNull(element), cell, value);
-		else session.setCellValue(option, cell, value);
-	}
-	public void setElements(List<Cell> cells) {
-		if (elementView) session.setNestedCells(option, Objects.requireNonNull(cell), Objects.requireNonNull(element), values(cells));
-		else session.setCells(option, values(cells));
 	}
 	private List<Cell> cells() {
 		if (elementView) return session.nestedCells(option, Objects.requireNonNull(cell), Objects.requireNonNull(element));

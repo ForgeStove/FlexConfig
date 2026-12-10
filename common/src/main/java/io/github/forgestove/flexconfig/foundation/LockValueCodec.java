@@ -1,11 +1,11 @@
 package io.github.forgestove.flexconfig.foundation;
 import io.github.forgestove.flexconfig.api.registration.ConfigValueRegistry;
+import io.github.forgestove.flexconfig.foundation.schema.Option;
 import io.github.forgestove.flexconfig.foundation.toml.TomlHexInt;
 import io.github.forgestove.flexconfig.foundation.toml.TomlParseException;
 import io.github.forgestove.flexconfig.foundation.toml.TomlParser;
 import io.github.forgestove.flexconfig.foundation.toml.TomlTable;
 import io.github.forgestove.flexconfig.foundation.toml.TomlWriter;
-import io.github.forgestove.flexconfig.foundation.schema.Option;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;

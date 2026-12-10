@@ -15,7 +15,6 @@ public final class RowRegistry {
 		for (var priority : Priority.values()) PROVIDERS.put(priority, new ArrayList<>());
 		DefaultRowProviders.apply();
 	}
-	private RowRegistry() {}
 	public static List<ConfigRow> get(RowContext ctx, ConfigValue node, int depth) {
 		for (var priority : Priority.values())
 			for (var entry : PROVIDERS.get(priority))

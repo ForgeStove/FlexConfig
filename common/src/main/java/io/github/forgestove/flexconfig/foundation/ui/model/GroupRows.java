@@ -20,7 +20,7 @@ public class GroupRows {
 		var schema = collection.option().elementSchema();
 		if (schema == null) return;
 		var defaults = collection.session().defaultElement(collection.option(), index);
-		appendChildren(ctx, collection, cell, schema.roots(), schema, path, index, depth + 1, out, cell.value(), defaults);
+		appendChildren(ctx, collection, cell, schema.roots(), schema, path, depth + 1, out, cell.value(), defaults);
 	}
 	private static void appendChildren(
 		RowContext ctx,
@@ -29,7 +29,6 @@ public class GroupRows {
 		List<String> children,
 		ElementSchema schema,
 		String path,
-		int index,
 		int depth,
 		List<ConfigRow> out,
 		Object target,
@@ -45,15 +44,15 @@ public class GroupRows {
 				var childTarget = childTarget(group, target);
 				if (childTarget == null) continue;
 				var childDefaults = defaults == null ? null : group.read(defaults);
-				appendChildren(ctx, collection, cell, group.children(), schema, groupPath, index, depth + 1, out, childTarget, childDefaults);
+				appendChildren(ctx, collection, cell, group.children(), schema, groupPath, depth + 1, out, childTarget, childDefaults);
 				continue;
 			}
 			var option = schema.option(child);
 			if (option == null) continue;
-			var view = ConfigValue.field(option, collection.session(), cell, collection, target, index);
+			var view = ConfigValue.field(option, collection.session(), cell, collection, target);
 			var fieldPath = path + "." + option.name();
 			var defaultValue = defaults == null ? option.defaultValue() : option.read(defaults);
-			view.updateDisplay(index, fieldPath, option.name(), option.title(), defaultValue, true);
+			view.updateDisplay(fieldPath, option.name(), option.title(), defaultValue, true);
 			out.addAll(RowRegistry.get(ctx, view, depth));
 		}
 	}

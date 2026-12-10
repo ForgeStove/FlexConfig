@@ -1,8 +1,8 @@
 package io.github.forgestove.flexconfig.foundation.ui.model;
 import com.mojang.blaze3d.platform.InputConstants;
-import io.github.forgestove.flexconfig.foundation.schema.TriggerState;
-import io.github.forgestove.flexconfig.foundation.schema.ConfigValue;
 import io.github.forgestove.flexconfig.foundation.keybind.EntryKeybind;
+import io.github.forgestove.flexconfig.foundation.schema.ConfigValue;
+import io.github.forgestove.flexconfig.foundation.schema.TriggerState;
 import io.github.forgestove.flexconfig.foundation.ui.factory.Keybinds;
 import org.jetbrains.annotations.Nullable;
 public class TriggerKeybindSupport implements CaptureTarget {

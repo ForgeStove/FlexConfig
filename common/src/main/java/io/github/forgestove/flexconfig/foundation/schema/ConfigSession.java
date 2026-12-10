@@ -29,7 +29,7 @@ public final class ConfigSession {
 		}
 	}
 	private static List<Object> values(List<Cell> cells) {
-		var values = new ArrayList<Object>(cells.size());
+		var values = new ArrayList<>(cells.size());
 		for (var cell : cells) values.add(cell.value());
 		return values;
 	}
@@ -61,9 +61,6 @@ public final class ConfigSession {
 	}
 	public @NotNull ConfigState state() {
 		return state;
-	}
-	public @Nullable ConfigValue view(String key) {
-		return views.get(key);
 	}
 	public @NotNull ConfigValue view(Option option) {
 		return views.computeIfAbsent(option.key(), ignored -> new ConfigValue(option, this));
@@ -211,10 +208,6 @@ public final class ConfigSession {
 		var list = nestedCells(field, owner, element);
 		if (!list.remove(cell)) return;
 		writeNested(field, element, list);
-	}
-	public void setNestedCellValue(Option field, Cell owner, Object element, Cell cell, Object value) {
-		cell.setValue(value);
-		writeNested(field, element, nestedCells(field, owner, element));
 	}
 	public void setNestedCells(Option field, Cell owner, Object element, @Nullable Object value) {
 		var list = nestedCells(field, owner, element);

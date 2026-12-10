@@ -1,8 +1,9 @@
 package io.github.forgestove.flexconfig.foundation.ui.row;
+import com.mojang.blaze3d.platform.InputConstants;
+import io.github.forgestove.flexconfig.foundation.keybind.EntryKeybind;
 import io.github.forgestove.flexconfig.foundation.schema.ConfigValue;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
-import io.github.forgestove.flexconfig.foundation.keybind.EntryKeybind;
 import io.github.forgestove.flexconfig.foundation.ui.factory.KeybindState;
 import io.github.forgestove.flexconfig.foundation.ui.factory.Keybinds;
 import io.github.forgestove.flexconfig.foundation.ui.model.CaptureTarget;
@@ -10,7 +11,6 @@ import io.github.forgestove.flexconfig.foundation.ui.model.KeybindConflictAware;
 import io.github.forgestove.flexconfig.foundation.ui.model.RowContext;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton.Style;
-import com.mojang.blaze3d.platform.InputConstants;
 
 import java.util.List;
 public class KeybindRow extends ValueRow implements CaptureTarget, KeybindConflictAware {

@@ -200,7 +200,7 @@ public class ConfigHandler<C, V> {
 		return true;
 	}
 	public void applyWorldRestart() {
-		applyRestart(savedConfig, activeConfig, RestartType.WORLD);
+		applyRestart(savedConfig, activeConfig);
 	}
 	private void copy(Object from, Object to) {
 		for (var option : schema.options()) option.write(to, option.read(from));
@@ -222,11 +222,11 @@ public class ConfigHandler<C, V> {
 			state.pending(option.key(), FieldAccess.deepEquals(activeValue, savedValue) ? null : savedValue);
 		}
 	}
-	private void applyRestart(Object saved, Object active, RestartType restartType) {
+	private void applyRestart(Object saved, Object active) {
 		ConfigChangeDispatcher.begin();
 		try {
 			for (var option : schema.options()) {
-				if (option.restartType() != restartType || !state.hasPending(option.key())) continue;
+				if (option.restartType() != RestartType.WORLD || !state.hasPending(option.key())) continue;
 				var savedValue = option.read(saved);
 				var oldValue = option.read(active);
 				state.pending(option.key(), null);

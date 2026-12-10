@@ -1,7 +1,7 @@
 package io.github.forgestove.flexconfig.foundation.ui.factory;
 import io.github.forgestove.flexconfig.foundation.keybind.EntryKeybind;
-import io.github.forgestove.flexconfig.foundation.schema.KeybindCategory;
 import io.github.forgestove.flexconfig.foundation.keybind.KeybindPress;
+import io.github.forgestove.flexconfig.foundation.schema.KeybindCategory;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import org.jetbrains.annotations.Nullable;
 

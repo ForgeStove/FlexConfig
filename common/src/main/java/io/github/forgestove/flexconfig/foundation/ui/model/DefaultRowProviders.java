@@ -15,14 +15,12 @@ import java.awt.Point;
 import java.util.List;
 import java.util.function.DoubleFunction;
 class DefaultRowProviders {
-	private DefaultRowProviders() {}
 	static void apply() {
-		RowRegistry.registerAnnotationProvider(
-			DefaultRowProviders::color,
-			node -> node.getValueType() == Integer.class,
-			ColorValue.class
+		RowRegistry.registerAnnotationProvider(DefaultRowProviders::color, node -> node.getValueType() == Integer.class, ColorValue.class);
+		RowRegistry.registerPredicateProvider(
+			DefaultRowProviders::slider,
+			node -> node.getSliderRange() != null && isSliderType(node.getValueType())
 		);
-		RowRegistry.registerPredicateProvider(DefaultRowProviders::slider, node -> node.getSliderRange() != null && isSliderType(node.getValueType()));
 		RowRegistry.registerPredicateProvider(DefaultRowProviders::collection, node -> node.getValueType() == List.class);
 		RowRegistry.registerTypeProvider(DefaultRowProviders::booleanRow, Boolean.class);
 		RowRegistry.registerTypeProvider(DefaultRowProviders::integerRow, Integer.class);
@@ -89,8 +87,7 @@ class DefaultRowProviders {
 				text -> text.length() <= 1,
 				value -> value == null || (Character) value == '\0' ? "" : String.valueOf(value),
 				1
-			),
-			depth
+			), depth
 		);
 	}
 	private static List<ConfigRow> stringRow(RowContext ctx, ConfigValue node, int depth) {
