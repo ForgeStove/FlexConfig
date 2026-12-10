@@ -19,7 +19,8 @@ public class CollectionHeaderRow extends ValueRow {
 		ctx.exitElements(
 			node.getPath(), () -> {
 				writeDefault();
-				ctx.handler().clearElementKeybinds(node.getPath());
+				ctx.handler().triggerKeybinds().clearPrefix(node.getPath());
+				node.clearElementTriggerKeybinds();
 			}
 		);
 	}
@@ -28,7 +29,8 @@ public class CollectionHeaderRow extends ValueRow {
 		ctx.exitElements(
 			node.getPath(), () -> {
 				writeActive();
-				ctx.handler().clearElementKeybinds(node.getPath());
+				ctx.handler().triggerKeybinds().clearPrefix(node.getPath());
+				node.clearElementTriggerKeybinds();
 			}
 		);
 	}

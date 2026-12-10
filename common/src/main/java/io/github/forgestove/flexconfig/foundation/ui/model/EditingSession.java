@@ -11,15 +11,12 @@ import io.github.forgestove.flexconfig.foundation.ui.factory.Keybinds;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 public class EditingSession<C, V> {
 	private final ConfigHandler<C, V> handler;
 	private final RootConfigNode root;
 	private final C config;
 	public @Nullable CategoryConfigNode keybindCategory;
-	private Map<String, String> savedTriggerKeybinds = Map.of();
 	private boolean initialized;
 	public EditingSession(ConfigHandler<C, V> handler) {
 		this.handler = handler;
@@ -38,8 +35,9 @@ public class EditingSession<C, V> {
 	public void begin() {
 		if (initialized) return;
 		initialized = true;
-		ClientLockManager.clearPendingLocks();
-		captureTriggerKeybinds();
+		root.clearPendingLocks();
+		handler.triggerKeybinds().beginSession();
+		root.beginTriggerSession();
 		root.resetToActive(config);
 	}
 	public void buildKeybindCategory() {
@@ -77,27 +75,28 @@ public class EditingSession<C, V> {
 	public boolean save() {
 		writeEditingToConfig();
 		Keybinds.support().saveOptions();
+		handler.triggerKeybinds().replace(root.collectTriggerKeybinds());
 		if (!handler.save(config)) return false;
-		ClientLockManager.flushPendingLocks();
-		captureTriggerKeybinds();
+		ClientLockManager.flushPendingLocks(handler);
+		handler.triggerKeybinds().beginSession();
+		root.beginTriggerSession();
 		return true;
 	}
 	public void resetAll() {
 		root.resetToActive(config);
 		if (keybindCategory != null) keybindCategory.resetToActive(config);
-		handler.restoreTriggerKeybinds(savedTriggerKeybinds);
-		ClientLockManager.clearPendingLocks();
+		handler.triggerKeybinds().restoreSession();
+		root.assignTriggerKeybinds(handler.triggerKeybinds().all());
+		root.clearPendingLocks();
 	}
 	public void restoreTriggerKeybinds() {
-		handler.restoreTriggerKeybinds(savedTriggerKeybinds);
+		handler.triggerKeybinds().restoreSession();
+		root.assignTriggerKeybinds(handler.triggerKeybinds().all());
 	}
 	public boolean isActiveValue() {
-		if (ClientLockManager.hasPendingLocks()) return false;
+		if (root.hasPendingLocks()) return false;
 		if (!root.isActiveValue(config)) return false;
 		if (keybindCategory != null && !keybindCategory.isActiveValue(config)) return false;
-		return savedTriggerKeybinds.equals(handler.getAllTriggerKeybinds());
-	}
-	private void captureTriggerKeybinds() {
-		savedTriggerKeybinds = new LinkedHashMap<>(handler.getAllTriggerKeybinds());
+		return !root.triggerKeybindsChanged();
 	}
 }

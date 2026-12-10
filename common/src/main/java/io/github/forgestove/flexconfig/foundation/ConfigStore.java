@@ -5,7 +5,6 @@ import io.github.forgestove.flexconfig.api.annotation.Config;
 import io.github.forgestove.flexconfig.api.client.FlexConfigScreenFactory;
 import io.github.forgestove.flexconfig.api.registration.ConfigHandler;
 import io.github.forgestove.flexconfig.foundation.tree.RootConfigNode;
-import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
 import io.github.forgestove.flexconfig.platform.FlexConfigClientServices;
 import io.github.forgestove.flexconfig.platform.FlexConfigServices;
 import net.minecraft.server.MinecraftServer;
@@ -85,10 +84,6 @@ public class ConfigStore {
 		}
 		return List.copyOf(handlers);
 	}
-	public static @Nullable Object getActiveConfig(FileKey key) {
-		var handler = findByFile(key);
-		return handler == null ? null : handler.getConfig();
-	}
 	@SuppressWarnings("unused")
 	public static <C> @NotNull ConfigHandler<C, ?> getHandler(Class<C> configClass) {
 		var handler = getByClass(SNAPSHOT.byClass(), configClass);
@@ -108,10 +103,6 @@ public class ConfigStore {
 	@Internal
 	public static void resetToSaved(FileKey key) {
 		getHandler(key).cast().reloadAndCopy();
-	}
-	@Internal
-	public static void applyLockedValue(FileKey key, ValueConfigNode node, Object parsed) {
-		node.setActiveValue(getHandler(key).cast().getConfig(), parsed);
 	}
 	public static void applyWorldRestart() {
 		for (var handler : allHandlers()) handler.applyWorldRestart();

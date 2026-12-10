@@ -23,7 +23,6 @@ public class BooleanRow extends ValueRow implements KeybindConflictAware, Trigge
 		trigger = new UiButton(UiText.empty(), Style.KEYBIND, keybind::beginCapture);
 		var toggle = new UiToggle(this::booleanValue, this::setValue);
 		actionBar.add(toggle, 34).add(trigger, 96);
-		keybind.register();
 	}
 	private static UiText conflictTooltip(List<UiText> usages) {
 		var used = UiText.empty();

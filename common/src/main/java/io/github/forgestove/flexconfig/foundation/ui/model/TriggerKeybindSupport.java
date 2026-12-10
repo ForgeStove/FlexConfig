@@ -1,27 +1,17 @@
 package io.github.forgestove.flexconfig.foundation.ui.model;
+import com.mojang.blaze3d.platform.InputConstants;
+import io.github.forgestove.flexconfig.foundation.tree.TriggerBinding;
 import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
 import io.github.forgestove.flexconfig.foundation.ui.factory.EntryKeybind;
 import io.github.forgestove.flexconfig.foundation.ui.factory.Keybinds;
 import org.jetbrains.annotations.Nullable;
-import com.mojang.blaze3d.platform.InputConstants;
-
-import java.util.Objects;
 public class TriggerKeybindSupport implements CaptureTarget {
-	private final ValueConfigNode node;
+	private final TriggerBinding binding;
 	private final RowContext ctx;
-	private final @Nullable String initialSerialized;
 	private boolean capturing;
 	public TriggerKeybindSupport(ValueConfigNode node, RowContext ctx) {
-		this.node = node;
+		binding = node.triggerBinding();
 		this.ctx = ctx;
-		initialSerialized = ctx.handler().getTriggerKeybind(node.getPath());
-	}
-	public void register() {
-		var handler = ctx.handler();
-		var path = node.getPath();
-		handler.setTriggerKeybind(
-			path, handler.getTriggerKeybind(path), () -> TriggerActions.toggle(node, handler)
-		);
 	}
 	public boolean capturing() {
 		return capturing;
@@ -37,35 +27,34 @@ public class TriggerKeybindSupport implements CaptureTarget {
 		ctx.refresh();
 	}
 	public EntryKeybind current() {
-		var serialized = ctx.handler().getTriggerKeybind(node.getPath());
+		var serialized = binding.serialized();
 		return serialized != null ? EntryKeybind.deserialize(serialized) : EntryKeybind.UNBOUND;
 	}
 	public @Nullable String serialized() {
-		return ctx.handler().getTriggerKeybind(node.getPath());
+		return binding.serialized();
 	}
 	public boolean changed() {
-		return !Objects.equals(serialized(), initialSerialized);
+		return binding.changed();
 	}
 	@Override
 	public boolean captureKey(int keyCode) {
 		if (!capturing) return false;
 		if (Keybinds.support().isModifier(keyCode)) return true;
-		var handler = ctx.handler();
-		if (keyCode == InputConstants.KEY_ESCAPE) handler.setTriggerKeybind(node.getPath(), null, null);
-		else handler.setTriggerKeybind(node.getPath(), Keybinds.support().captureKey(keyCode).serialize(), null);
+		if (keyCode == InputConstants.KEY_ESCAPE) binding.set(null);
+		else binding.set(Keybinds.support().captureKey(keyCode).serialize());
 		finishCapture();
 		return true;
 	}
 	@Override
 	public void captureMouse(int button) {
 		if (!capturing) return;
-		ctx.handler().setTriggerKeybind(node.getPath(), Keybinds.support().captureMouse(button).serialize(), null);
+		binding.set(Keybinds.support().captureMouse(button).serialize());
 		finishCapture();
 	}
 	public void resetToDefault() {
-		ctx.handler().setTriggerKeybind(node.getPath(), null, null);
+		binding.set(null);
 	}
 	public void resetToActive() {
-		ctx.handler().setTriggerKeybind(node.getPath(), initialSerialized, null);
+		binding.restoreSession();
 	}
 }

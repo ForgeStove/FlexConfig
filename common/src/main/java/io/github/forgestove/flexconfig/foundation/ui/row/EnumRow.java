@@ -46,7 +46,6 @@ public class EnumRow extends ValueRow implements KeybindConflictAware, TriggerKe
 			var dropdown = new UiDropdown(options, this::value, this::setValue, ctx::openDropdown, ctx::closeDropdown);
 			actionBar.add(dropdown, dropdownWidth(options)).add(trigger, TRIGGER_WIDTH);
 		}
-		keybind.register();
 	}
 	private static int dropdownWidth(List<Option> options) {
 		var widest = 0;

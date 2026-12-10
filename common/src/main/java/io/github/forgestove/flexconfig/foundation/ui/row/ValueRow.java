@@ -1,6 +1,5 @@
 package io.github.forgestove.flexconfig.foundation.ui.row;
 import io.github.forgestove.flexconfig.api.ConfigTranslationKeys;
-import io.github.forgestove.flexconfig.foundation.client.ClientLockManager;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
 import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
 import io.github.forgestove.flexconfig.foundation.ui.core.FlexGuiTextures;
@@ -191,15 +190,15 @@ public abstract class ValueRow extends ConfigRow {
 		ctx.refresh();
 	}
 	protected void writeDefault() {
-		if (!node.isElement()) ClientLockManager.clearPendingLock(ctx.fileKey(), node.getLockPath());
+		if (!node.isElement()) node.clearPendingLock();
 		node.resetToDefault();
 	}
 	protected void writeActive() {
-		if (!node.isElement()) ClientLockManager.clearPendingLock(ctx.fileKey(), node.getLockPath());
+		if (!node.isElement()) node.clearPendingLock();
 		node.resetToActive(ctx.config());
 	}
 	private void toggleLock() {
-		ClientLockManager.setPendingLock(ctx.fileKey(), node.getLockPath(), !state.locked);
+		node.togglePendingLock();
 		ctx.refresh();
 	}
 	@Override

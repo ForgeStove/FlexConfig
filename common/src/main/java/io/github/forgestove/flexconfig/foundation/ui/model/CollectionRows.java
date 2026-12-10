@@ -2,7 +2,6 @@ package io.github.forgestove.flexconfig.foundation.ui.model;
 import io.github.forgestove.flexconfig.api.ConfigTranslationKeys;
 import io.github.forgestove.flexconfig.foundation.ElementType;
 import io.github.forgestove.flexconfig.foundation.FieldAccess;
-import io.github.forgestove.flexconfig.foundation.client.ClientLockManager;
 import io.github.forgestove.flexconfig.foundation.tree.CollectionElement;
 import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
 import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode.ValueReader;
@@ -61,7 +60,7 @@ public class CollectionRows {
 		var element = shape.isCollection() ? newNestedElement(shape) : defaultValueOf(shape.raw());
 		if (element == null) element = FieldAccess.deepCopy(defaultElement(node, 0));
 		if (element == null) return;
-		node.addElement(ctx.config(), element);
+		node.addElement(ctx.config(), element).binding().initialize(null);
 		ctx.rebuildTab();
 	}
 	private static Object newNestedElement(ElementType shape) {
@@ -75,7 +74,6 @@ public class CollectionRows {
 			elementPath(node, index), () -> {
 				var current = node.indexOfElement(ctx.config(), element);
 				if (current < 0) return;
-				ctx.handler().shiftElementKeybinds(node.getPath(), current);
 				node.removeElement(ctx.config(), element);
 			}
 		);
@@ -84,9 +82,7 @@ public class CollectionRows {
 		return "%s[%d]".formatted(node.getPath(), index);
 	}
 	private static boolean isReadOnly(RowContext ctx, ValueConfigNode node) {
-		if (!ctx.editable()) return true;
-		var pending = ClientLockManager.getPendingLock(ctx.fileKey(), node.getLockPath());
-		return pending != null ? pending : ClientLockManager.isLocked(ctx.fileKey(), node.getLockPath());
+		return !ctx.editable() || node.effectiveLocked();
 	}
 	private static ValueConfigNode elementNode(ValueConfigNode node, CollectionElement element, int index, Class<?> elementType) {
 		return ValueConfigNode.builder()
@@ -98,9 +94,10 @@ public class CollectionRows {
 			.hasDefault(hasDefaultElement(node, index))
 			.valueReader(ignored -> element.value())
 			.valueWriter((ignored, value) -> node.setElementValue(element, value))
+			.triggerBinding(element.binding())
 			.writeThrough(true)
 			.element(true)
-			.lockPath(node.getLockPath())
+			.lockOwner(node.lockOwner())
 			.baselineValue(element.baseline())
 			.build();
 	}
@@ -123,7 +120,7 @@ public class CollectionRows {
 					var values = current == null ? new ArrayList<>() : FieldAccess.arrayToList(current);
 					holder[0] = new WriteBackList(
 						values,
-						() -> node.setElementValue(element, FieldAccess.listToArray(componentType, holder[0]))
+						() -> node.setElementSyncedValue(element, FieldAccess.listToArray(componentType, holder[0]))
 					);
 				}
 				return holder[0];
@@ -133,11 +130,11 @@ public class CollectionRows {
 				: List.of());
 		} else {
 			reader = ignored -> element.value();
-			writer = (ignored, value) -> node.setElementValue(element, value);
+			writer = (ignored, value) -> node.setElementSyncedValue(element, value);
 		}
 		baseline = FieldAccess.deepCopy(reader.read(null));
 		if (defaultValue == null) defaultValue = new ArrayList<>();
-		return ValueConfigNode.builder()
+		var nested = ValueConfigNode.builder()
 			.valueType(List.class)
 			.name("%s[%d]".formatted(node.getName(), index))
 			.path(elementPath(node, index))
@@ -147,11 +144,14 @@ public class CollectionRows {
 			.elementType(shape.element())
 			.writeThrough(true)
 			.element(true)
-			.lockPath(node.getLockPath())
+			.lockOwner(node.lockOwner())
 			.baselineValue(baseline)
 			.valueReader(reader)
 			.valueWriter(writer)
 			.build();
+		var cached = element.listElements();
+		if (cached != null) nested.setElements(cached);
+		return nested;
 	}
 	private static void appendElements(RowContext ctx, ValueConfigNode node, int depth, List<ConfigRow> out) {
 		var shape = node.getElementType();
@@ -159,9 +159,12 @@ public class CollectionRows {
 		var elements = elementsOf(node, ctx);
 		for (var i = 0; i < elements.size(); i++) {
 			var element = elements.get(i);
+			element.binding().initialize(ctx.handler().triggerKeybinds().get(elementPath(node, i)));
 			if (shape.isCollection()) {
 				var start = out.size();
-				append(ctx, nestedElementNode(node, element, i, shape), depth, out);
+				var nested = nestedElementNode(node, element, i, shape);
+				append(ctx, nested, depth, out);
+				element.putListElements(nested.getElements(ctx.config()));
 				if (out.size() > start) addDelete(out.get(start), ctx, node, element);
 				continue;
 			}
@@ -176,12 +179,13 @@ public class CollectionRows {
 			var path = elementPath(node, i);
 			GroupRows.appendGroup(
 				ctx,
-				element.value(),
+				element,
 				defaultElement(node, i),
 				UiText.translatable(key),
 				path,
 				key,
-				node.getLockPath(),
+				"",
+				node.lockOwner(),
 				depth,
 				() -> remove(ctx, node, element),
 				!isReadOnly(ctx, node),

@@ -5,6 +5,7 @@ import io.github.forgestove.flexconfig.api.annotation.ColorValue;
 import io.github.forgestove.flexconfig.api.registration.ConfigCondition;
 import io.github.forgestove.flexconfig.foundation.FieldAccess;
 import io.github.forgestove.flexconfig.foundation.FieldValidators;
+import io.github.forgestove.flexconfig.foundation.tree.CollectionElement;
 import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
 import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode.ValueReader;
 import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode.ValueWriter;
@@ -18,32 +19,36 @@ import java.util.List;
 public class GroupRows {
 	public static void appendGroup(
 		RowContext ctx,
-		Object target,
+		CollectionElement element,
 		@Nullable Object defaults,
 		UiText label,
 		String path,
 		String keyPrefix,
-		String lockPath,
+		String bindingPrefix,
+		ValueConfigNode lockOwner,
 		int depth,
 		@Nullable Runnable onDelete,
 		boolean canDelete,
 		List<ConfigRow> out
 	) {
 		out.add(new GroupHeaderRow(ctx, path, label, depth, canDelete, onDelete));
-		appendChildren(ctx, target, defaults, path, keyPrefix, lockPath, depth + 1, out);
+		appendChildren(ctx, element, defaults, path, keyPrefix, bindingPrefix, lockOwner, depth + 1, out);
 	}
 	public static void appendChildren(
 		RowContext ctx,
-		Object target,
+		CollectionElement element,
 		@Nullable Object defaults,
 		String path,
 		String keyPrefix,
-		String lockPath,
+		String bindingPrefix,
+		ValueConfigNode lockOwner,
 		int depth,
 		List<ConfigRow> out
 	) {
+		var target = element.value();
 		for (var field : FieldAccess.collectOrderedFields(target.getClass())) {
 			if (!ConfigCondition.evaluate(field)) continue;
+			var bindingKey = bindingPrefix.isEmpty() ? field.getName() : bindingPrefix + "." + field.getName();
 			if (field.isAnnotationPresent(Category.class)) {
 				var childTarget = FieldAccess.getFieldValue(field, target);
 				if (childTarget == null) {
@@ -55,12 +60,13 @@ public class GroupRows {
 				var childKey = "%s.%s".formatted(keyPrefix, field.getName());
 				appendGroup(
 					ctx,
-					childTarget,
+					element,
 					childDefaults,
 					UiText.translatable(childKey),
 					"%s.%s".formatted(path, field.getName()),
 					childKey,
-					lockPath,
+					bindingKey,
+					lockOwner,
 					depth,
 					null,
 					false,
@@ -68,9 +74,13 @@ public class GroupRows {
 				);
 				continue;
 			}
-			var node = fieldNode(field, target, defaults, path, keyPrefix, lockPath);
-			if (node.getValueType() == List.class) CollectionRows.append(ctx, node, depth, out);
-			else {
+			var node = fieldNode(ctx, field, element, defaults, path, keyPrefix, bindingKey, lockOwner);
+			if (node.getValueType() == List.class) {
+				var cached = element.nestedElements(bindingKey);
+				if (cached != null) node.setElements(cached);
+				CollectionRows.append(ctx, node, depth, out);
+				element.putNestedElements(bindingKey, node.getElements(ctx.config()));
+			} else {
 				var row = RowTypeRegistry.create(ctx, node);
 				row.setDepth(depth);
 				out.add(row);
@@ -78,13 +88,16 @@ public class GroupRows {
 		}
 	}
 	private static ValueConfigNode fieldNode(
+		RowContext ctx,
 		Field field,
-		Object target,
+		CollectionElement element,
 		@Nullable Object defaults,
 		String path,
 		String keyPrefix,
-		String lockPath
+		String bindingKey,
+		ValueConfigNode lockOwner
 	) {
+		var target = element.value();
 		var rawType = field.getType();
 		var isArray = rawType.isArray();
 		var valueType = isArray ? List.class : FieldAccess.boxed(rawType);
@@ -110,6 +123,8 @@ public class GroupRows {
 			reader = ignored -> FieldAccess.getFieldValue(field, target);
 			writer = (ignored, value) -> FieldAccess.setFieldValue(field, target, value);
 		}
+		var binding = element.fieldBinding(bindingKey);
+		binding.initialize(ctx.handler().triggerKeybinds().get("%s.%s".formatted(path, field.getName())));
 		return ValueConfigNode.builder()
 			.valueType(valueType)
 			.field(field)
@@ -122,9 +137,10 @@ public class GroupRows {
 			.colorValue(field.getAnnotation(ColorValue.class))
 			.sliderRange(FieldValidators.sliderRange(field))
 			.validator(FieldValidators.validatorFor(valueType, field))
+			.triggerBinding(binding)
 			.writeThrough(true)
 			.element(true)
-			.lockPath(lockPath)
+			.lockOwner(lockOwner)
 			.baselineValue(FieldAccess.deepCopy(baseline))
 			.valueReader(reader)
 			.valueWriter(writer)

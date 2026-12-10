@@ -10,6 +10,7 @@ import org.jetbrains.annotations.Nullable;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 public class ValueConfigNode implements ConfigNode {
 	private String name;
@@ -34,8 +35,14 @@ public class ValueConfigNode implements ConfigNode {
 	private Object baselineValue;
 	private boolean writeThrough;
 	private boolean element;
-	private String lockPath;
 	private List<CollectionElement> elements;
+	private @Nullable TriggerBinding triggerBinding;
+	private @Nullable ValueConfigNode lockOwner;
+	private Object lockOriginal;
+	private boolean hasLockOriginal;
+	private @Nullable Object lockedValue;
+	private boolean locked;
+	private @Nullable Boolean pendingLock;
 	public static Builder builder() {
 		return new Builder();
 	}
@@ -53,8 +60,65 @@ public class ValueConfigNode implements ConfigNode {
 	public boolean isElement() {
 		return element;
 	}
-	public String getLockPath() {
-		return lockPath != null ? lockPath : path;
+	public ValueConfigNode lockOwner() {
+		return lockOwner != null ? lockOwner : this;
+	}
+	public boolean isLockOwner() {
+		return lockOwner == null;
+	}
+	public boolean isLocked() {
+		return lockOwner().locked;
+	}
+	public boolean hasPendingLock() {
+		return lockOwner().pendingLock != null;
+	}
+	public boolean effectiveLocked() {
+		var owner = lockOwner();
+		return owner.pendingLock != null ? owner.pendingLock : owner.locked;
+	}
+	public boolean pendingLocked() {
+		var owner = lockOwner();
+		return owner.pendingLock != null && owner.pendingLock;
+	}
+	public void togglePendingLock() {
+		var owner = lockOwner();
+		owner.pendingLock = owner.pendingLock != null ? null : !owner.locked;
+	}
+	public void clearPendingLock() {
+		lockOwner().pendingLock = null;
+	}
+	public void applyLock(Object config, @Nullable Object value) {
+		var owner = lockOwner();
+		if (!owner.locked) {
+			owner.lockOriginal = getActiveValue(config);
+			owner.hasLockOriginal = true;
+			owner.locked = true;
+		}
+		if (value == null) return;
+		owner.lockedValue = value;
+		setActiveValue(config, value);
+	}
+	public void applyUnlock(Object config) {
+		var owner = lockOwner();
+		if (!owner.locked) return;
+		owner.locked = false;
+		owner.lockedValue = null;
+		if (!owner.hasLockOriginal) return;
+		var original = owner.lockOriginal;
+		owner.lockOriginal = null;
+		owner.hasLockOriginal = false;
+		setActiveValue(config, original);
+	}
+	public void reapplyLocked(Object config) {
+		var owner = lockOwner();
+		if (owner.locked && owner.lockedValue != null) setActiveValue(config, owner.lockedValue);
+	}
+	public void clearLockState() {
+		locked = false;
+		pendingLock = null;
+		lockedValue = null;
+		lockOriginal = null;
+		hasLockOriginal = false;
 	}
 	@NotNull
 	public UiText getTitle() {
@@ -182,10 +246,15 @@ public class ValueConfigNode implements ConfigNode {
 	public int indexOfElement(Object config, CollectionElement element) {
 		return getElements(config).indexOf(element);
 	}
-	public void addElement(Object config, Object value) {
+	public CollectionElement addElement(Object config, Object value) {
 		var list = getElements(config);
-		list.add(new CollectionElement(value, FieldAccess.deepCopy(value)));
+		var element = new CollectionElement(value, FieldAccess.deepCopy(value));
+		list.add(element);
 		syncElements();
+		return element;
+	}
+	public void setElements(List<CollectionElement> elements) {
+		this.elements = elements;
 	}
 	public void removeElement(Object config, CollectionElement element) {
 		if (!getElements(config).remove(element)) return;
@@ -193,6 +262,10 @@ public class ValueConfigNode implements ConfigNode {
 	}
 	public void setElementValue(CollectionElement element, Object value) {
 		element.setValue(value);
+		syncElements();
+	}
+	public void setElementSyncedValue(CollectionElement element, Object value) {
+		element.setSyncedValue(value);
 		syncElements();
 	}
 	private void initializeElements(Object config) {
@@ -220,6 +293,37 @@ public class ValueConfigNode implements ConfigNode {
 	private void syncElements() {
 		if (!writeThrough || elements == null) return;
 		valueWriter.write(null, editingValues());
+	}
+	public TriggerBinding triggerBinding() {
+		if (triggerBinding == null) triggerBinding = new TriggerBinding();
+		return triggerBinding;
+	}
+	public void assignTriggerKeybinds(Map<String, String> bindings) {
+		var binding = triggerBinding();
+		binding.set(bindings.get(path));
+		binding.beginSession();
+		if (elements == null) return;
+		for (var i = 0; i < elements.size(); i++) elements.get(i).assignTriggerKeybinds(path + "[" + i + "]", bindings);
+	}
+	public void beginTriggerSession() {
+		if (triggerBinding != null) triggerBinding.beginSession();
+		if (elements != null) elements.forEach(CollectionElement::beginTriggerSession);
+	}
+	public boolean triggerKeybindsChanged() {
+		if (triggerBinding != null && triggerBinding.changed()) return true;
+		if (elements != null) for (var element : elements) if (element.triggerKeybindsChanged()) return true;
+		return false;
+	}
+	public void clearElementTriggerKeybinds() {
+		if (elements != null) elements.forEach(CollectionElement::clearTriggerKeybinds);
+	}
+	public void collectTriggerKeybinds(Map<String, String> out) {
+		if (triggerBinding != null) {
+			var value = triggerBinding.serialized();
+			if (value != null) out.put(path, value);
+		}
+		if (elements == null) return;
+		for (var i = 0; i < elements.size(); i++) elements.get(i).collectTriggerKeybinds(path + "[" + i + "]", out);
 	}
 	@Nullable
 	public SliderRange getSliderRange() {
@@ -328,8 +432,12 @@ public class ValueConfigNode implements ConfigNode {
 			node.element = element;
 			return this;
 		}
-		public Builder lockPath(String lockPath) {
-			node.lockPath = lockPath;
+		public Builder lockOwner(ValueConfigNode lockOwner) {
+			node.lockOwner = lockOwner;
+			return this;
+		}
+		public Builder triggerBinding(TriggerBinding triggerBinding) {
+			node.triggerBinding = triggerBinding;
 			return this;
 		}
 		public Builder baselineValue(@Nullable Object baselineValue) {

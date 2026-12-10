@@ -26,7 +26,9 @@ import java.lang.invoke.VarHandle;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 public record RootConfigNode(
 	String modId, String fileName, ImmutableList<CategoryConfigNode> categories
 ) implements ConfigNode {
@@ -116,6 +118,43 @@ public record RootConfigNode(
 	@NotNull
 	public ImmutableList<CategoryConfigNode> categories() {
 		return categories;
+	}
+	public List<ValueConfigNode> valueNodes() {
+		var nodes = new ArrayList<ValueConfigNode>();
+		for (var category : categories) collectValueNodes(category, nodes);
+		return nodes;
+	}
+	public void clearPendingLocks() {
+		valueNodes().forEach(ValueConfigNode::clearPendingLock);
+	}
+	public boolean hasPendingLocks() {
+		for (var node : valueNodes()) if (node.hasPendingLock()) return true;
+		return false;
+	}
+	public void clearLocks() {
+		valueNodes().forEach(ValueConfigNode::clearLockState);
+	}
+	public void assignTriggerKeybinds(Map<String, String> bindings) {
+		valueNodes().forEach(node -> node.assignTriggerKeybinds(bindings));
+	}
+	public void beginTriggerSession() {
+		valueNodes().forEach(ValueConfigNode::beginTriggerSession);
+	}
+	public boolean triggerKeybindsChanged() {
+		for (var node : valueNodes()) if (node.triggerKeybindsChanged()) return true;
+		return false;
+	}
+	public Map<String, String> collectTriggerKeybinds() {
+		var bindings = new LinkedHashMap<String, String>();
+		valueNodes().forEach(node -> node.collectTriggerKeybinds(bindings));
+		return bindings;
+	}
+	private static void collectValueNodes(ConfigNode node, List<ValueConfigNode> out) {
+		if (node instanceof ValueConfigNode valueNode) {
+			out.add(valueNode);
+			return;
+		}
+		if (node instanceof CategoryConfigNode categoryNode) for (var child : categoryNode.getChildren()) collectValueNodes(child, out);
 	}
 	@Nullable
 	public ValueConfigNode getValueNode(String path) {

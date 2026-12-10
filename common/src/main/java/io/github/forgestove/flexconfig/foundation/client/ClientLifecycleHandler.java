@@ -19,7 +19,10 @@ public class ClientLifecycleHandler {
 		watchConfigFiles();
 		if (ClientUtil.mc.screen != null) return;
 		var window = ClientUtil.mc.getWindow().getWindow();
-		ConfigStore.getRegisteredFileKeys().forEach(key -> ConfigStore.getHandler(key).tickTriggerKeybinds(window, PREVIOUS_STATES));
+		for (var key : ConfigStore.getRegisteredFileKeys()) {
+			var handler = ConfigStore.getHandler(key);
+			handler.triggerKeybinds().tick(handler, window, PREVIOUS_STATES);
+		}
 	}
 	private static void checkTranslations() {
 		if (!FlexConfigServices.PLATFORM.isDevelopmentEnvironment()) return;

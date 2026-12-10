@@ -10,13 +10,11 @@ import io.github.forgestove.flexconfig.foundation.ConfigSerializer;
 import io.github.forgestove.flexconfig.foundation.ConfigStore;
 import io.github.forgestove.flexconfig.foundation.ConfigWatchService;
 import io.github.forgestove.flexconfig.foundation.SerializationException;
+import io.github.forgestove.flexconfig.foundation.TriggerKeybinds;
 import io.github.forgestove.flexconfig.foundation.toml.TomlParser;
 import io.github.forgestove.flexconfig.foundation.toml.TomlTable;
-import io.github.forgestove.flexconfig.foundation.tree.IndexedValueNode;
 import io.github.forgestove.flexconfig.foundation.tree.RootConfigNode;
-import io.github.forgestove.flexconfig.foundation.ui.factory.EntryKeybind;
 import io.github.forgestove.flexconfig.foundation.ui.factory.Keybinds;
-import io.github.forgestove.flexconfig.foundation.ui.model.TriggerActions;
 import io.github.forgestove.flexconfig.platform.FlexConfigServices;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -26,14 +24,9 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Map.Entry;
 public class ConfigHandler<C, V> {
 	private static final Logger LOGGER = LogUtils.getLogger();
-	private final Map<String, Runnable> triggerActions = new LinkedHashMap<>();
 	private final Class<C> configClass;
 	private final RootConfigNode configTree;
 	private final ConfigSerializer<C> serializer;
@@ -45,7 +38,7 @@ public class ConfigHandler<C, V> {
 	private final boolean lockable;
 	private final MenuOptions menuOptions;
 	private final Accent accent;
-	private final Map<String, String> triggerKeybinds = new LinkedHashMap<>();
+	private final TriggerKeybinds triggerKeybinds = new TriggerKeybinds();
 	@Nullable private Path resolvedPath;
 	private ConfigHandler(Builder<C, V> builder) {
 		configClass = builder.configClass;
@@ -99,8 +92,8 @@ public class ConfigHandler<C, V> {
 		configTree.copy(fresh, savedConfig);
 		if (live) configTree.syncPending(savedConfig, activeConfig);
 		configTree.copyForRuntime(fresh, activeConfig);
-		triggerKeybinds.clear();
-		if (toml != null) triggerKeybinds.putAll(ConfigSerializer.readKeybinds(toml));
+		triggerKeybinds.load(toml == null ? Map.of() : ConfigSerializer.readKeybinds(toml));
+		configTree.assignTriggerKeybinds(triggerKeybinds.all());
 		ConfigWatchService.markCurrent(new FileKey(modId, fileName));
 	}
 	private C deserialize(TomlTable toml) {
@@ -131,8 +124,8 @@ public class ConfigHandler<C, V> {
 		configTree.copy(defaults, savedConfig);
 		configTree.copy(defaults, activeConfig);
 		configTree.syncPending(savedConfig, activeConfig);
-		triggerKeybinds.clear();
-		triggerActions.clear();
+		triggerKeybinds.clearAll();
+		configTree.assignTriggerKeybinds(Map.of());
 	}
 	@Internal
 	public RootConfigNode getConfigTree() {
@@ -188,7 +181,7 @@ public class ConfigHandler<C, V> {
 		configTree.copyForRuntime(config, activeConfig);
 		if (resolvedPath == null) return true;
 		try {
-			serializer.serialize(savedConfig, triggerKeybinds);
+			serializer.serialize(savedConfig, triggerKeybinds.all());
 		} catch (SerializationException e) {
 			LOGGER.error("Failed to save configuration", e);
 		}
@@ -198,74 +191,8 @@ public class ConfigHandler<C, V> {
 	public void applyWorldRestart() {
 		configTree.applyRestart(savedConfig, activeConfig, RestartType.WORLD);
 	}
-	public void setTriggerKeybind(String path, @Nullable String serialized, @Nullable Runnable action) {
-		if (serialized == null || serialized.isEmpty()) triggerKeybinds.remove(path);
-		else triggerKeybinds.put(path, serialized);
-		if (action != null) triggerActions.put(path, action);
-	}
-	public @Nullable String getTriggerKeybind(String path) {
-		return triggerKeybinds.get(path);
-	}
-	public Map<String, String> getAllTriggerKeybinds() {
-		return Collections.unmodifiableMap(triggerKeybinds);
-	}
-	public void shiftElementKeybinds(String parentPath, int removedIndex) {
-		var prefix = parentPath + "[";
-		var shiftedBindings = new ArrayList<Entry<String, String>>();
-		var shiftedActions = new LinkedHashMap<String, Runnable>();
-		var iterator = triggerKeybinds.entrySet().iterator();
-		while (iterator.hasNext()) {
-			var entry = iterator.next();
-			var path = entry.getKey();
-			if (!path.startsWith(prefix)) continue;
-			var close = path.indexOf(']', prefix.length());
-			if (close < 0) continue;
-			int index;
-			try {
-				index = Integer.parseInt(path.substring(prefix.length(), close));
-			} catch (NumberFormatException e) {
-				continue;
-			}
-			if (index < removedIndex) continue;
-			iterator.remove();
-			var action = triggerActions.remove(path);
-			if (index == removedIndex) continue;
-			var shifted = "%s[%d]%s".formatted(parentPath, index - 1, path.substring(close + 1));
-			shiftedBindings.add(Map.entry(shifted, entry.getValue()));
-			if (action != null) shiftedActions.put(shifted, action);
-		}
-		shiftedBindings.forEach(entry -> triggerKeybinds.put(entry.getKey(), entry.getValue()));
-		triggerActions.putAll(shiftedActions);
-	}
-	public void clearElementKeybinds(String parentPath) {
-		var prefix = parentPath + "[";
-		triggerKeybinds.keySet().removeIf(path -> path.startsWith(prefix));
-		triggerActions.keySet().removeIf(path -> path.startsWith(prefix));
-	}
-	public void tickTriggerKeybinds(long window, Map<String, Boolean> previousStates) {
-		triggerKeybinds.forEach((path, value) -> {
-			var keybind = EntryKeybind.deserialize(value);
-			if (keybind.isUnbound()) return;
-			var isPressed = Keybinds.support().isPressed(window, keybind);
-			var wasPressed = previousStates.getOrDefault(path, false);
-			previousStates.put(path, isPressed);
-			if (!isPressed || wasPressed) return;
-			var action = triggerActions.get(path);
-			if (action == null) action = resolveTriggerAction(path);
-			if (action != null) action.run();
-		});
-	}
-	private @Nullable Runnable resolveTriggerAction(String path) {
-		var node = configTree.getValueNode(path);
-		if (node == null) node = IndexedValueNode.resolve(configTree, path, activeConfig);
-		if (node == null) return null;
-		var action = TriggerActions.create(node, this);
-		if (action != null) triggerActions.put(path, action);
-		return action;
-	}
-	public void restoreTriggerKeybinds(Map<String, String> snapshot) {
-		triggerKeybinds.clear();
-		triggerKeybinds.putAll(snapshot);
+	public TriggerKeybinds triggerKeybinds() {
+		return triggerKeybinds;
 	}
 	@SuppressWarnings("unused")
 	public static class Builder<C, V> {

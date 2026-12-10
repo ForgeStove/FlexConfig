@@ -29,7 +29,7 @@ public class ServerLockApplier {
 			if (node == null) continue;
 			var value = node.getActiveValue(locked);
 			if (value == null) continue;
-			ConfigStore.applyLockedValue(key, node, value);
+			node.setActiveValue(handler.getConfig(), value);
 		}
 	}
 	public static void reapply(FileKey key) {
