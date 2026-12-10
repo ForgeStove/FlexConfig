@@ -2,6 +2,7 @@
 	"flexconfig.close": "Close",
 	"flexconfig.color_picker.tooltip": "Color Picker",
 	"flexconfig.comment.allowed": "Allowed: %s",
+	"flexconfig.comment.pattern": "Pattern: %s",
 	"flexconfig.comment.range": "Range: %s",
 	"flexconfig.config.file.client": "Client Config",
 	"flexconfig.config.file.common": "Common Config",
@@ -41,6 +42,7 @@
 	"flexconfig.unlock.tooltip": "Lock on the server",
 	"flexconfig.unsupported_type": "Unsupported config type: ",
 	"flexconfig.validator.multiple_errors": "Multiple errors exist",
+	"flexconfig.validator.pattern": "Value must match: %s",
 	"flexconfig.validator.range": "Value must satisfy: %s",
 	"flexconfig.warn.cheat.tooltip": "Warning: May be considered cheating on server"
 }

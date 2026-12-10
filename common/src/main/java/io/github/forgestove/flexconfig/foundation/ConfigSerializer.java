@@ -373,6 +373,7 @@ public class ConfigSerializer<C> {
 		var sb = new StringBuilder();
 		appendCommentLine(sb, title);
 		appendCommentLine(sb, rangeComment(field));
+		appendCommentLine(sb, patternComment(field));
 		if (tooltip != null) for (var line : tooltip.split("\n")) appendCommentLine(sb, line);
 		return sb.toString();
 	}
@@ -387,6 +388,12 @@ public class ConfigSerializer<C> {
 		var key = range instanceof Allowed ? "flexconfig.comment.allowed" : "flexconfig.comment.range";
 		var template = FlexConfigServices.PLATFORM.isClient() ? Translation.getString(key) : null;
 		return template == null ? null : template.formatted(range.display());
+	}
+	private @Nullable String patternComment(Field field) {
+		var pattern = FieldPattern.of(field);
+		if (pattern == null) return null;
+		var template = FlexConfigServices.PLATFORM.isClient() ? Translation.getString("flexconfig.comment.pattern") : null;
+		return template == null ? null : template.formatted(pattern.display());
 	}
 	private String translate(String key) {
 		if (translationPrefix == null || !FlexConfigServices.PLATFORM.isClient()) return null;

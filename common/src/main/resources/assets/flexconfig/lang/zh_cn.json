@@ -2,6 +2,7 @@
 	"flexconfig.close": "关闭",
 	"flexconfig.color_picker.tooltip": "选择颜色",
 	"flexconfig.comment.allowed": "允许值: %s",
+	"flexconfig.comment.pattern": "正则: %s",
 	"flexconfig.comment.range": "范围: %s",
 	"flexconfig.config.file.client": "客户端配置",
 	"flexconfig.config.file.common": "通用配置",
@@ -41,6 +42,7 @@
 	"flexconfig.unlock.tooltip": "在服务器上锁定",
 	"flexconfig.unsupported_type": "不支持的配置类型: ",
 	"flexconfig.validator.multiple_errors": "存在多个错误",
+	"flexconfig.validator.pattern": "值必须匹配: %s",
 	"flexconfig.validator.range": "值必须满足: %s",
 	"flexconfig.warn.cheat.tooltip": "警告：在服务器上可能被视为作弊"
 }

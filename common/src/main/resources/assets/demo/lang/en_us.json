@@ -61,7 +61,7 @@
 	"flexconfig.config.option.collections.matrix": "Matrix",
 	"flexconfig.config.option.collections.matrix.tooltip": "Demo nested int list.",
 	"flexconfig.config.option.collections.name": "Name",
-	"flexconfig.config.option.collections.name.tooltip": "Demo string with a length range.",
+	"flexconfig.config.option.collections.name.tooltip": "Demo string with a length range and pattern.",
 	"flexconfig.config.option.collections.rules": "Rules",
 	"flexconfig.config.option.collections.rules.tooltip": "Demo object list.",
 	"flexconfig.config.option.collections.rules.Rule": "Rule",

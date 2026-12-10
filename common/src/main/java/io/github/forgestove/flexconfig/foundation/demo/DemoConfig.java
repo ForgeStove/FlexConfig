@@ -9,6 +9,7 @@ import io.github.forgestove.flexconfig.api.annotation.Condition;
 import io.github.forgestove.flexconfig.api.annotation.Config;
 import io.github.forgestove.flexconfig.api.annotation.OnChange;
 import io.github.forgestove.flexconfig.api.annotation.Range;
+import io.github.forgestove.flexconfig.api.annotation.Regex;
 import io.github.forgestove.flexconfig.api.annotation.RequiresRestart;
 import io.github.forgestove.flexconfig.api.annotation.WarnCheat;
 
@@ -59,7 +60,7 @@ public class DemoConfig {
 		}
 	}
 	public static class Collections {
-		@Range("[1,32]") public String name = "flexconfig";
+		@Range("[1,32]") @Regex("[a-z0-9_-]+") public String name = "flexconfig";
 		public List<String> keywords = new ArrayList<>(List.of("flex", "ui"));
 		public List<Theme> themeCycle = new ArrayList<>(List.of(Theme.Dark, Theme.Light));
 		public int[] weights = {1, 2, 3};

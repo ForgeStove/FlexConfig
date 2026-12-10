@@ -1,6 +1,7 @@
 {
 	"flexconfig.color_picker.tooltip": "Выбор цвета",
 	"flexconfig.comment.allowed": "Допустимые значения: %s",
+	"flexconfig.comment.pattern": "Шаблон: %s",
 	"flexconfig.comment.range": "Диапазон: %s",
 	"flexconfig.keybinds": "Настройка клавиш",
 	"flexconfig.locked.tooltip": "Это значение конфигурации заблокировано на сервере",
@@ -15,6 +16,7 @@
 	"flexconfig.unlock.tooltip": "Заблокировать это значение конфигурации на сервере",
 	"flexconfig.unsupported_type": "Неподдерживаемый тип конфигурации: ",
 	"flexconfig.validator.multiple_errors": "Имеется несколько ошибок",
+	"flexconfig.validator.pattern": "Значение должно соответствовать шаблону: %s",
 	"flexconfig.validator.range": "Значение должно соответствовать: %s",
 	"flexconfig.warn.cheat.tooltip": "Внимание: На серверах может быть рассчитан как читы"
 }

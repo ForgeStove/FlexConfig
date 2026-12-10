@@ -61,7 +61,7 @@
 	"flexconfig.config.option.collections.matrix": "矩阵",
 	"flexconfig.config.option.collections.matrix.tooltip": "演示嵌套整数列表。",
 	"flexconfig.config.option.collections.name": "名称",
-	"flexconfig.config.option.collections.name.tooltip": "演示带长度范围的字符串。",
+	"flexconfig.config.option.collections.name.tooltip": "演示带长度范围和正则的字符串。",
 	"flexconfig.config.option.collections.rules": "规则",
 	"flexconfig.config.option.collections.rules.tooltip": "演示对象列表。",
 	"flexconfig.config.option.collections.rules.Rule": "规则",

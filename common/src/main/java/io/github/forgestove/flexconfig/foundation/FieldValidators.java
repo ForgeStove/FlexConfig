@@ -14,11 +14,15 @@ public class FieldValidators {
 	private static final Logger LOGGER = LogUtils.getLogger();
 	public static @Nullable ValueValidator validatorFor(Class<?> type, Field field) {
 		var range = FieldRange.of(field);
-		if (range == null) return null;
-		if (type == String.class) return value -> value instanceof String text && !range.allows(text.length())
-			? message(range)
-			: null;
-		if (!isNumber(type)) return null;
+		var pattern = FieldPattern.of(field);
+		if (range == null && pattern == null) return null;
+		if (type == String.class) return value -> {
+			if (!(value instanceof String text)) return null;
+			if (range != null && !range.allows(text.length())) return message(range);
+			if (pattern != null && !pattern.matches(text)) return patternMessage(pattern);
+			return null;
+		};
+		if (range == null || !isNumber(type)) return null;
 		return value -> value instanceof Number number && !range.allows(number) ? message(range) : null;
 	}
 	private static boolean isNumber(Class<?> type) {
@@ -27,6 +31,9 @@ public class FieldValidators {
 	}
 	private static UiText message(FieldRange range) {
 		return UiText.translatable("flexconfig.validator.range", range.display());
+	}
+	private static UiText patternMessage(FieldPattern pattern) {
+		return UiText.translatable("flexconfig.validator.pattern", pattern.display());
 	}
 	public static @Nullable SliderRange sliderRange(Field field) {
 		var annotation = field.getAnnotation(Range.class);
@@ -93,7 +100,17 @@ public class FieldValidators {
 	}
 	public static @Nullable String correct(Field field, String value) {
 		var range = FieldRange.of(field);
-		if (range == null) return value;
+		var pattern = FieldPattern.of(field);
+		if (range == null && pattern == null) return value;
+		var corrected = range == null ? value : correctLength(field, value, range);
+		if (corrected == null) return null;
+		if (pattern != null && !pattern.matches(corrected)) {
+			LOGGER.warn("Ignoring '{}': value '{}' does not match the pattern ({})", field.getName(), corrected, pattern.display());
+			return null;
+		}
+		return corrected;
+	}
+	private static @Nullable String correctLength(Field field, String value, FieldRange range) {
 		if (range instanceof Allowed) {
 			if (range.allows(value.length())) return value;
 			LOGGER.warn("Ignoring '{}': length {} is not allowed ({})", field.getName(), value.length(), range.display());
