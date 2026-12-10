@@ -10,7 +10,7 @@ import org.jetbrains.annotations.NotNull;
 public class FlexConfigScreenFactory {
 	public static @NotNull Screen createConfigScreen(String modId) {
 		var handlers = ConfigRegistry.getHandlers(modId);
-		if (handlers.size() == 1 && available(handlers.get(0))) return new ConfigScreen<>(handlers.get(0));
+		if (handlers.size() == 1 && available(handlers.getFirst())) return new ConfigScreen<>(handlers.getFirst());
 		return new ConfigFileScreen(modId, handlers);
 	}
 	public static boolean available(@NotNull ConfigHandler<?, ?> handler) {

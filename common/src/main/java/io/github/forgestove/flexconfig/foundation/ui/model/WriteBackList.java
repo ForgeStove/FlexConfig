@@ -70,7 +70,6 @@ public class WriteBackList extends ArrayList<Object> {
 		changed();
 		return retained;
 	}
-	/** 用新内容替换；传入自身时内容已就地变更，不再重复回写。 */
 	public void replaceContents(List<?> values) {
 		if (values == this) return;
 		updating = true;

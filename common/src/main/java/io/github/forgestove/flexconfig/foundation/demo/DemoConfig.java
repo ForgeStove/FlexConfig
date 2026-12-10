@@ -71,6 +71,7 @@ public class DemoConfig {
 			public String name;
 			public int value;
 			@Category public Extra extra = new Extra();
+			public Rule() {}
 			public Rule(String name, int value) {
 				this.name = name;
 				this.value = value;

@@ -137,7 +137,6 @@ public class ConfigShell implements UiView, RowContext {
 		}
 		startLeavingRows(before, search.rows());
 	}
-	/** 结果里消失的值行先收起；合并视图会在动画结束前继续渲染它们。 */
 	private void startLeavingRows(List<ConfigRow> before, List<ConfigRow> after) {
 		var afterById = new HashMap<Object, ConfigRow>();
 		var afterSet = Collections.newSetFromMap(new IdentityHashMap<ConfigRow, Boolean>());
@@ -146,7 +145,6 @@ public class ConfigShell implements UiView, RowContext {
 			var id = row.identity();
 			if (id != null) afterById.put(id, row);
 		}
-		// 撤销等操作可能让正在退出的行重新回到结果里
 		leaving.removeIf(item -> {
 			var row = item.row();
 			var id = row.identity();
@@ -166,13 +164,11 @@ public class ConfigShell implements UiView, RowContext {
 				if (nextId != null) anchor = afterById.get(nextId);
 				if (anchor == null && afterSet.contains(next)) anchor = next;
 			}
-			// 结果清空时提示行是新实例，把离开的行放在它上方
 			if (anchor == null && after.size() == 1 && after.getFirst() instanceof SearchEmptyRow) anchor = after.getFirst();
 			row.onExit();
 			leaving.add(new LeavingRow(row, anchor));
 		}
 	}
-	/** 待离开的行只是暂时不显示，清空时要把行本身恢复到正常状态。 */
 	private void dropLeavingRows() {
 		for (var item : leaving) item.row().cancelExit();
 		leaving.clear();
@@ -211,7 +207,7 @@ public class ConfigShell implements UiView, RowContext {
 		refresh();
 		toast.info(
 			Translation.pageResetToast(restores.size()), Translation.UNDO_TOOLTIP, () -> {
-				removals.flush();   // 先执行挂起的集合重置，否则恢复出的列表会被随后执行的重置覆盖
+				removals.flush();
 				for (var restore : restores) restore.run();
 				rebuildActiveTab();
 				toast.info(Translation.TOAST_UNDONE);
@@ -258,7 +254,6 @@ public class ConfigShell implements UiView, RowContext {
 			return;
 		}
 		lastSelectedCategory = next.node;
-		// 筛选结果跨分类，只改当前分类，保留筛选条件和列表位置
 		if (!wasFiltering) {
 			next.clampScroll(layout.content.height(), layout.content.width());
 			contentPane.setScroll(next.scroll);
@@ -275,7 +270,7 @@ public class ConfigShell implements UiView, RowContext {
 			var focused = ui.focus.current();
 			if (focused instanceof UiTextField field) {
 				if (field != header.searchField()) {
-					field.keyPressed(ui, key);   // 编辑中先退出编辑
+					field.keyPressed(ui, key);
 					return true;
 				}
 				if (!field.value().isEmpty() || search.changedOnly()) {
@@ -665,10 +660,8 @@ public class ConfigShell implements UiView, RowContext {
 		dropLeavingRows();
 		var hadPending = !removals.isEmpty();
 		var expansions = removals.flush();
-		// 刚处理过删除/重置时，旧行的收缩比例属于已被移除的项，不能套到同路径的新行上
 		var quiet = suppressRebuildFx || hadPending;
 		var tab = model.activeTab();
-		// 筛选列表横跨所有分类，元素的进入/恢复动画和分页判断都要覆盖全部行
 		var oldIds = new HashSet<>();
 		var activeOldIds = new HashSet<>();
 		var expanding = new HashMap<Object, Float>();
@@ -706,7 +699,6 @@ public class ConfigShell implements UiView, RowContext {
 				pageIn.start(0.5F, 1, UiMotion.TAB_ROWS_IN);
 				break;
 			}
-		// 筛选时列表滚动属于筛选结果，不能换成当前分类的存档位置
 		if (tab != null && !search.filtering()) {
 			tab.clampScroll(layout.content.height(), layout.content.width());
 			contentPane.setScroll(tab.scroll);
@@ -760,7 +752,6 @@ public class ConfigShell implements UiView, RowContext {
 	public void exitRow(Object identity, Runnable action) {
 		if (removals.exitRow(identity, activeRows(), action)) rebuildActiveTab();
 	}
-	/** 收起一个集合的全部元素行，重建后让新的元素行重新展开；用于集合重置。 */
 	@Override
 	public void exitElements(String collectionPath, Runnable action) {
 		removals.exitElements(collectionPath, activeRows(), action);
@@ -781,6 +772,5 @@ public class ConfigShell implements UiView, RowContext {
 	private void openPopup(UiPopup popup) {
 		popups.open(popup);
 	}
-	/** {@code anchor} 是旧列表里排在它后面且仍然存在的行，用来在合并视图里保持原位。 */
 	private record LeavingRow(ConfigRow row, ConfigRow anchor) {}
 }

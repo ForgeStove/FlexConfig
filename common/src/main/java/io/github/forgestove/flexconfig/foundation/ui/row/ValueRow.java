@@ -113,7 +113,6 @@ public abstract class ValueRow extends ConfigRow {
 		if (tooltip == null || !showDescription()) return 0;
 		return UiTexts.split(tooltip, descriptionWidth(width)).size();
 	}
-	/** 描述文本的可用宽度；高度计算和绘制共用，避免换行行数与实际渲染不一致。 */
 	private int descriptionWidth(int width) {
 		var inset = UiTheme.INDENT + depth * UiTheme.INDENT + titleRightInset() + UiTheme.PADDING * 2;
 		if (!controlBelow) inset += actionBar.usedWidth();
@@ -134,7 +133,6 @@ public abstract class ValueRow extends ConfigRow {
 		return UiTheme.TEXT;
 	}
 	protected @Nullable UiText tooltip() {
-		// 描述已经画在行内，悬浮提示不再重复
 		var out = label.copy();
 		var hasBody = false;
 		var defaultValue = defaultText();

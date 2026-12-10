@@ -13,7 +13,6 @@ import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.lang.reflect.WildcardType;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -25,11 +24,11 @@ public class FieldAccess {
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private static final Set<Field> WARNED_FIELDS = ConcurrentHashMap.newKeySet();
 	public static Field[] collectOrderedFields(Class<?> clazz) {
-		return Arrays.stream(clazz.getDeclaredFields())
-			.filter(field -> !Modifier.isStatic(field.getModifiers()))
-			.filter(field -> !Modifier.isTransient(field.getModifiers()))
-			.filter(field -> !field.isSynthetic())
-			.toArray(Field[]::new);
+		List<Field> list = new ArrayList<>();
+		for (Field field : clazz.getDeclaredFields())
+			if (!Modifier.isStatic(field.getModifiers()))
+				if (!Modifier.isTransient(field.getModifiers())) if (!field.isSynthetic()) list.add(field);
+		return list.toArray(new Field[0]);
 	}
 	public static @Nullable ElementType elementShape(Field field) {
 		if (field.getType().isArray()) return shape(field.getType().getComponentType());

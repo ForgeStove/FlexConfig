@@ -54,7 +54,7 @@ public record RootConfigNode(
 		RestartType worst = null;
 		for (var category : categories) {
 			var type = category.restartType(config);
-			if (type == RestartType.GAME) return RestartType.GAME;   // 取最重的一档
+			if (type == RestartType.GAME) return RestartType.GAME;
 			if (type == RestartType.WORLD) worst = RestartType.WORLD;
 		}
 		return worst;
@@ -96,7 +96,7 @@ public record RootConfigNode(
 		try {
 			categories.forEach(node -> node.applyRestart(saved, active, restartType));
 		} finally {
-			ConfigChangeDispatcher.end();   // finally：节点抛异常也不会让派发深度卡住
+			ConfigChangeDispatcher.end();
 		}
 	}
 	@Override
@@ -109,7 +109,7 @@ public record RootConfigNode(
 		try {
 			categories.forEach(node -> node.writeEditingToConfig(config));
 		} finally {
-			ConfigChangeDispatcher.end();   // finally：节点抛异常也不会让派发深度卡住
+			ConfigChangeDispatcher.end();
 		}
 	}
 	@Override

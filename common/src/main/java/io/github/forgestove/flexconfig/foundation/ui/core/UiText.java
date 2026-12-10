@@ -13,7 +13,6 @@ public sealed interface UiText {
 		return new Translatable(key, fallbackName(key), args, UiStyle.EMPTY);
 	}
 	private static String fallbackName(String key) {
-		// tooltip/unit 缺翻译时不显示，避免和项名重复
 		if (key.endsWith(".tooltip") || key.endsWith(".unit")) return "";
 		var dot = key.lastIndexOf('.');
 		return key.substring(dot + 1);
