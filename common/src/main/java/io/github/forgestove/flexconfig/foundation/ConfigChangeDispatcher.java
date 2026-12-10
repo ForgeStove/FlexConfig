@@ -1,6 +1,7 @@
 package io.github.forgestove.flexconfig.foundation;
 import com.mojang.logging.LogUtils;
 import io.github.forgestove.flexconfig.api.registration.ConfigChangeHandler;
+import io.github.forgestove.flexconfig.platform.FlexConfigServices;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -56,6 +57,7 @@ public class ConfigChangeDispatcher {
 		return handler;
 	}
 	public static void record(Class<? extends ConfigChangeHandler> type, String path, Object oldValue, Object newValue) {
+		if (!FlexConfigServices.PLATFORM.isClient()) return;
 		PENDING.putIfAbsent(type, new Pending(path, oldValue, newValue));
 		if (depth == 0) flush();
 	}

@@ -18,7 +18,7 @@ public class ServerLockApplier {
 		var handler = ConfigStore.getHandler(key).cast();
 		Object locked;
 		try {
-			locked = handler.getSerializer().deserializeFrom(store.toConfig());
+			locked = handler.getSerializer().deserializeFrom(store.toTomlString());
 		} catch (Exception e) {
 			LOGGER.error("Failed to apply config locks for '{}'", key, e);
 			return;

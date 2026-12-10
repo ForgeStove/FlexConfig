@@ -8,12 +8,13 @@ import io.github.forgestove.flexconfig.api.menu.MenuOptions;
 import io.github.forgestove.flexconfig.foundation.ClientEnvironment;
 import io.github.forgestove.flexconfig.foundation.ConfigNaming;
 import io.github.forgestove.flexconfig.foundation.ConfigSerializer;
+import io.github.forgestove.flexconfig.foundation.ConfigSerializer.Factory;
+import io.github.forgestove.flexconfig.foundation.ConfigSerializer.Loaded;
 import io.github.forgestove.flexconfig.foundation.ConfigStore;
 import io.github.forgestove.flexconfig.foundation.ConfigWatchService;
 import io.github.forgestove.flexconfig.foundation.SerializationException;
+import io.github.forgestove.flexconfig.foundation.TomlConfigSerializer;
 import io.github.forgestove.flexconfig.foundation.TriggerKeybinds;
-import io.github.forgestove.flexconfig.foundation.toml.TomlParser;
-import io.github.forgestove.flexconfig.foundation.toml.TomlTable;
 import io.github.forgestove.flexconfig.foundation.tree.RootConfigNode;
 import io.github.forgestove.flexconfig.platform.FlexConfigServices;
 import net.minecraft.resources.ResourceLocation;
@@ -48,7 +49,7 @@ public class ConfigHandler<C, V> {
 		lockable = builder.lockable;
 		menuOptions = buildMenuOptions(builder);
 		accent = builder.accent;
-		serializer = builder.serializerBuilder.build();
+		serializer = builder.serializerFactory.create(configClass, modId);
 		configTree = RootConfigNode.create(newInstance(), modId, fileName, type);
 		savedConfig = newInstance();
 		activeConfig = newInstance();
@@ -81,38 +82,29 @@ public class ConfigHandler<C, V> {
 	}
 	private void reloadAndCopy(boolean live) {
 		if (resolvedPath == null) return;
-		TomlTable toml;
+		Loaded<C> loaded;
 		try {
-			toml = serializer.read();
+			loaded = serializer.load();
 		} catch (SerializationException e) {
 			LOGGER.error("Failed to read configuration, keeping current values", e);
 			return;
 		}
-		var fresh = toml == null ? newInstance() : deserialize(toml);
+		var fresh = loaded == null ? newInstance() : loaded.config();
 		configTree.copy(fresh, savedConfig);
 		if (live) configTree.syncPending(savedConfig, activeConfig);
 		configTree.copyForRuntime(fresh, activeConfig);
-		triggerKeybinds.load(toml == null ? Map.of() : ConfigSerializer.readKeybinds(toml));
+		triggerKeybinds.load(loaded == null ? Map.of() : loaded.keybinds());
 		configTree.assignTriggerKeybinds(triggerKeybinds.all());
 		ConfigWatchService.markCurrent(new FileKey(modId, fileName));
 	}
-	private C deserialize(TomlTable toml) {
-		try {
-			return serializer.deserializeFrom(toml);
-		} catch (SerializationException e) {
-			LOGGER.error("Failed to load configuration, using defaults", e);
-			return newInstance();
-		}
-	}
 	public boolean applySynced(String toml) {
-		TomlTable parsed;
+		C fresh;
 		try {
-			parsed = TomlParser.parse(toml);
-		} catch (Exception e) {
-			LOGGER.error("Failed to parse synced configuration", e);
+			fresh = serializer.deserializeFrom(toml);
+		} catch (SerializationException e) {
+			LOGGER.error("Failed to load synced configuration", e);
 			return false;
 		}
-		var fresh = deserialize(parsed);
 		configTree.copy(fresh, savedConfig);
 		configTree.copy(fresh, activeConfig);
 		configTree.syncPending(savedConfig, activeConfig);
@@ -197,16 +189,19 @@ public class ConfigHandler<C, V> {
 	@SuppressWarnings("unused")
 	public static class Builder<C, V> {
 		private final Class<C> configClass;
-		private final ConfigSerializer.Builder<C> serializerBuilder;
 		private final ConfigType type;
+		private Factory<C> serializerFactory = TomlConfigSerializer::new;
 		private String fileName;
 		private boolean lockable;
 		private Accent accent = Accent.DEFAULT;
 		private @Nullable ResourceLocation menuLogo;
 		private Builder(Class<C> configClass) {
 			this.configClass = configClass;
-			serializerBuilder = ConfigSerializer.builder(configClass);
 			type = ConfigStore.requireAnnotation(configClass).type();
+		}
+		public Builder<C, V> serializer(Factory<C> factory) {
+			serializerFactory = factory;
+			return this;
 		}
 		public Builder<C, V> fileName(String fileName) {
 			this.fileName = fileName;

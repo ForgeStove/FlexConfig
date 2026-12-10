@@ -1,12 +1,13 @@
 package io.github.forgestove.flexconfig.foundation.server;
 import com.mojang.logging.LogUtils;
-import io.github.forgestove.flexconfig.foundation.ConfigSerializer;
+import io.github.forgestove.flexconfig.foundation.toml.TomlParser;
 import io.github.forgestove.flexconfig.foundation.toml.TomlTable;
 import io.github.forgestove.flexconfig.foundation.toml.TomlWriter;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.storage.LevelResource;
 import org.slf4j.Logger;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
@@ -16,7 +17,7 @@ import java.util.Set;
 public class ServerConfigLockStore {
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private final Path lockFilePath;
-	private TomlTable locks = ConfigSerializer.inMemory();
+	private TomlTable locks = new TomlTable();
 	public ServerConfigLockStore(MinecraftServer server, String modId) {
 		lockFilePath = server.getWorldPath(LevelResource.ROOT).resolve("serverconfig/flexconfig/" + modId + "_locks.toml");
 	}
@@ -34,16 +35,15 @@ public class ServerConfigLockStore {
 	public void load() {
 		var path = lockFilePath;
 		if (!Files.exists(path)) {
-			locks = ConfigSerializer.inMemory();
+			locks = new TomlTable();
 			return;
 		}
 		try {
-			var parsed = ConfigSerializer.read(path);
-			locks = parsed == null ? ConfigSerializer.inMemory() : parsed;
+			locks = TomlParser.parse(Files.readString(path, StandardCharsets.UTF_8));
 			LOGGER.info("Loaded {} config lock(s)", lockedPaths().size());
 		} catch (Exception e) {
 			LOGGER.error("Failed to load config locks from {}", path, e);
-			locks = ConfigSerializer.inMemory();
+			locks = new TomlTable();
 		}
 	}
 	public void lockEntry(String configId, Object value) {
@@ -66,9 +66,6 @@ public class ServerConfigLockStore {
 		var result = new LinkedHashSet<String>();
 		collectPaths(locks, "", result);
 		return Collections.unmodifiableSet(result);
-	}
-	public TomlTable toConfig() {
-		return locks;
 	}
 	public String toTomlString() {
 		return new TomlWriter().writeToString(locks);

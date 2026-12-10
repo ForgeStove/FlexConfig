@@ -34,7 +34,7 @@ public class ClientLockManager {
 		var config = handler.getConfig();
 		Object instance = null;
 		try {
-			instance = handler.getSerializer().deserializeFrom(tomlConfig);
+			instance = handler.getSerializer().deserializeFrom(tomlContent);
 		} catch (Exception e) {
 			LOGGER.error(e.getMessage());
 		}

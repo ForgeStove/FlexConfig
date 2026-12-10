@@ -38,12 +38,8 @@ public class ValueConfigNode implements ConfigNode {
 	private boolean element;
 	private List<CollectionElement> elements;
 	private @Nullable TriggerBinding triggerBinding;
+	private final NodeLock lock = new NodeLock();
 	private @Nullable ValueConfigNode lockOwner;
-	private Object lockOriginal;
-	private boolean hasLockOriginal;
-	private @Nullable Object lockedValue;
-	private boolean locked;
-	private @Nullable Boolean pendingLock;
 	public static Builder builder() {
 		return new Builder();
 	}
@@ -67,59 +63,48 @@ public class ValueConfigNode implements ConfigNode {
 	public boolean isLockOwner() {
 		return lockOwner == null;
 	}
+	private NodeLock lockState() {
+		return lockOwner != null ? lockOwner.lock : lock;
+	}
 	public boolean isLocked() {
-		return lockOwner().locked;
+		return lockState().isLocked();
 	}
 	public boolean hasPendingLock() {
-		return lockOwner().pendingLock != null;
+		return lockState().hasPending();
 	}
 	public boolean effectiveLocked() {
-		var owner = lockOwner();
-		return owner.pendingLock != null ? owner.pendingLock : owner.locked;
+		return lockState().effectiveLocked();
 	}
 	public boolean pendingLocked() {
-		var owner = lockOwner();
-		return owner.pendingLock != null && owner.pendingLock;
+		return lockState().pendingLocked();
 	}
 	public void togglePendingLock() {
-		var owner = lockOwner();
-		owner.pendingLock = owner.pendingLock != null ? null : !owner.locked;
+		lockState().togglePending();
 	}
 	public void clearPendingLock() {
-		lockOwner().pendingLock = null;
+		lockState().clearPending();
 	}
 	public void applyLock(Object config, @Nullable Object value) {
-		var owner = lockOwner();
-		if (!owner.locked) {
-			owner.lockOriginal = getActiveValue(config);
-			owner.hasLockOriginal = true;
-			owner.locked = true;
-		}
+		var state = lockState();
+		if (state.beginLock()) state.captureOriginal(getActiveValue(config));
 		if (value == null) return;
-		owner.lockedValue = value;
+		state.setValue(value);
 		setActiveValue(config, value);
 	}
 	public void applyUnlock(Object config) {
-		var owner = lockOwner();
-		if (!owner.locked) return;
-		owner.locked = false;
-		owner.lockedValue = null;
-		if (!owner.hasLockOriginal) return;
-		var original = owner.lockOriginal;
-		owner.lockOriginal = null;
-		owner.hasLockOriginal = false;
-		setActiveValue(config, original);
+		var state = lockState();
+		if (!state.isLocked()) return;
+		var hadOriginal = state.hasOriginal();
+		var original = state.original();
+		state.unlock();
+		if (hadOriginal) setActiveValue(config, original);
 	}
 	public void reapplyLocked(Object config) {
-		var owner = lockOwner();
-		if (owner.locked && owner.lockedValue != null) setActiveValue(config, owner.lockedValue);
+		var state = lockState();
+		if (state.isLocked() && state.value() != null) setActiveValue(config, state.value());
 	}
 	public void clearLockState() {
-		locked = false;
-		pendingLock = null;
-		lockedValue = null;
-		lockOriginal = null;
-		hasLockOriginal = false;
+		lock.clear();
 	}
 	@NotNull
 	public ConfigText getTitle() {

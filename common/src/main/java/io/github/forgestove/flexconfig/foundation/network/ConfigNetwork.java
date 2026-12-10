@@ -92,7 +92,7 @@ public class ConfigNetwork {
 	}
 	public static void sendLocksToPlayer(ServerPlayer player) {
 		lockStores.forEach((key, value) -> {
-			if (value.toConfig().isEmpty()) return;
+			if (value.lockedPaths().isEmpty()) return;
 			FlexConfigServices.NETWORK.sendToPlayer(player, new ConfigSyncPayload(key.modId(), key.fileName(), value.toTomlString()));
 		});
 	}
@@ -103,7 +103,7 @@ public class ConfigNetwork {
 			String tomlContent;
 			try {
 				var typed = handler.cast();
-				tomlContent = typed.getSerializer().writeToString(typed.getSavedConfig());
+				tomlContent = typed.getSerializer().serializeToString(typed.getSavedConfig());
 			} catch (SerializationException e) {
 				LOGGER.error("Failed to serialize server config '{}'", key, e);
 				return;

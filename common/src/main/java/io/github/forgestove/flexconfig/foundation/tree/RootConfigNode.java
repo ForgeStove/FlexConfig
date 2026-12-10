@@ -16,7 +16,6 @@ import io.github.forgestove.flexconfig.foundation.FieldValidators;
 import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode.ConfigChangeCallback;
 import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode.ValueReader;
 import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode.ValueWriter;
-import io.github.forgestove.flexconfig.platform.FlexConfigServices;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -285,7 +284,6 @@ public record RootConfigNode(
 			return restartType;
 		}
 		private @Nullable ConfigChangeCallback makeChangeCallback(Field valueField, String path) {
-			if (!FlexConfigServices.PLATFORM.isClient()) return null;
 			var annotation = valueField.getAnnotation(OnChange.class);
 			if (annotation == null) return null;
 			var type = annotation.value();
