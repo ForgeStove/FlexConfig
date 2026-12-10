@@ -54,7 +54,7 @@ public class SearchSession {
 		if (filtering()) dirty = true;
 	}
 	public boolean needsRebuild(int modelVersion) {
-		return dirty || version != modelVersion;
+		return filtering() && (dirty || version != modelVersion);
 	}
 	public void rebuild(ConfigUiModel model, int modelVersion) {
 		SearchIndex.clearHighlights(model);

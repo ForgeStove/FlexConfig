@@ -644,14 +644,12 @@ public class ConfigShell implements UiView, RowContext {
 		var tab = model.activeTab();
 		var before = tab == null ? List.<ConfigRow>of() : List.copyOf(tab.rows);
 		var oldIds = new HashSet<>();
-		var activeOldIds = new HashSet<>();
 		var expanding = new HashMap<Object, Float>();
 		for (var each : model.tabs())
 			for (var row : each.rows) {
 				var id = row.stableKey();
 				if (id == null) continue;
 				oldIds.add(id);
-				if (each == tab) activeOldIds.add(id);
 				if (row.heightScale() < 1) expanding.put(id, row.heightScale());
 			}
 		model.rebuildAll();
@@ -659,13 +657,7 @@ public class ConfigShell implements UiView, RowContext {
 		var after = tab == null ? List.<ConfigRow>of() : List.copyOf(tab.rows);
 		if (search.filtering()) dropLeavingRows();
 		else leaveRows(before, after);
-		var activeNewIds = new HashSet<>();
-		for (var each : model.tabs()) {
-			var newIds = new HashSet<>();
-			for (var row : each.rows) {
-				var id = row.stableKey();
-				if (id != null) newIds.add(id);
-			}
+		for (var each : model.tabs())
 			for (var row : each.rows) {
 				var id = row.stableKey();
 				if (id == null) continue;
@@ -674,13 +666,6 @@ public class ConfigShell implements UiView, RowContext {
 					var scale = expanding.get(id);
 					if (scale != null) row.expandFrom(scale);
 				}
-			}
-			if (each == tab) activeNewIds = newIds;
-		}
-		if (tab != null) for (var id : activeOldIds)
-			if (!activeNewIds.contains(id)) {
-				pageIn.start(0.5F, 1, UiMotion.TAB_ROWS_IN);
-				break;
 			}
 		if (tab != null && !search.filtering()) {
 			tab.clampScroll(layout.content.height(), layout.content.width());
