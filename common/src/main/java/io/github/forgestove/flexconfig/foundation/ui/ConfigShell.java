@@ -3,8 +3,8 @@ import com.mojang.blaze3d.platform.InputConstants;
 import io.github.forgestove.flexconfig.api.FileKey;
 import io.github.forgestove.flexconfig.api.registration.ConfigHandler;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
-import io.github.forgestove.flexconfig.foundation.descriptor.ValueRegistry;
-import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
+import io.github.forgestove.flexconfig.foundation.schema.ConfigSchema;
+import io.github.forgestove.flexconfig.foundation.schema.ConfigValue;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Char;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDown;
@@ -188,7 +188,7 @@ public class ConfigShell implements UiView, RowContext {
 		var tab = model.activeTab();
 		if (tab == null) return;
 		var restores = new ArrayList<Runnable>();
-		for (var row : tab.rows)
+		for (var row : List.copyOf(tab.rows))
 			if (row instanceof ValueRow valueRow && valueRow.canReset()) {
 				var node = valueRow.node();
 				var previous = node.copyForEditing(node.getEditingValue(session.config()));
@@ -458,6 +458,22 @@ public class ConfigShell implements UiView, RowContext {
 		ui.setDragOwner(null);
 		ui.clearTooltip();
 	}
+	public void reload() {
+		if (model == null) return;
+		closeDropdown();
+		dropLeavingRows();
+		outgoingRows = List.of();
+		session.reload();
+		model.build(session.categories());
+		modelVersion++;
+		search.markDirty();
+		refresh();
+		var tab = model.activeTab();
+		if (tab != null) {
+			tab.clampScroll(layout.content.height(), layout.content.width());
+			contentPane.setScroll(tab.scroll);
+		}
+	}
 	@Override
 	public void refresh() {
 		if (model == null) return;
@@ -677,12 +693,12 @@ public class ConfigShell implements UiView, RowContext {
 		return session.handler();
 	}
 	@Override
-	public ValueRegistry registry() {
-		return session.runtime().registry();
+	public ConfigSchema schema() {
+		return session.schema();
 	}
 	@Override
-	public ValueConfigNode binding(String key) {
-		return session.binding(key);
+	public ConfigValue value(String key) {
+		return session.value(key);
 	}
 	@Override
 	public Object config() {

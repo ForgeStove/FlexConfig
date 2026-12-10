@@ -23,13 +23,13 @@ public class ServerLockApplier {
 			LOGGER.error("Failed to apply config locks for '{}'", key, e);
 			return;
 		}
-		var runtime = handler.getRuntime();
+		var schema = handler.getSchema();
 		for (var path : paths) {
-			var node = runtime.bindingByPath(path);
-			if (node == null) continue;
-			var value = node.getActiveValue(locked);
+			var option = schema.byPath(path);
+			if (option == null) continue;
+			var value = option.read(locked);
 			if (value == null) continue;
-			node.setActiveValue(handler.getConfig(), value);
+			option.write(handler.getConfig(), value);
 		}
 	}
 	public static void reapply(FileKey key) {

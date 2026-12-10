@@ -1,15 +1,15 @@
 package io.github.forgestove.flexconfig.foundation.ui.model;
 import com.mojang.blaze3d.platform.InputConstants;
-import io.github.forgestove.flexconfig.foundation.tree.TriggerBinding;
-import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
+import io.github.forgestove.flexconfig.foundation.schema.TriggerState;
+import io.github.forgestove.flexconfig.foundation.schema.ConfigValue;
 import io.github.forgestove.flexconfig.foundation.keybind.EntryKeybind;
 import io.github.forgestove.flexconfig.foundation.ui.factory.Keybinds;
 import org.jetbrains.annotations.Nullable;
 public class TriggerKeybindSupport implements CaptureTarget {
-	private final TriggerBinding binding;
+	private final TriggerState binding;
 	private final RowContext ctx;
 	private boolean capturing;
-	public TriggerKeybindSupport(ValueConfigNode node, RowContext ctx) {
+	public TriggerKeybindSupport(ConfigValue node, RowContext ctx) {
 		binding = node.triggerBinding();
 		this.ctx = ctx;
 	}

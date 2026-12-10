@@ -6,18 +6,20 @@ import io.github.forgestove.flexconfig.api.RestartType;
 import io.github.forgestove.flexconfig.api.menu.Accent;
 import io.github.forgestove.flexconfig.api.menu.MenuOptions;
 import io.github.forgestove.flexconfig.foundation.ClientEnvironment;
+import io.github.forgestove.flexconfig.foundation.ConfigChangeDispatcher;
 import io.github.forgestove.flexconfig.foundation.ConfigNaming;
 import io.github.forgestove.flexconfig.foundation.ConfigSerializer;
 import io.github.forgestove.flexconfig.foundation.ConfigSerializer.Factory;
 import io.github.forgestove.flexconfig.foundation.ConfigSerializer.Loaded;
 import io.github.forgestove.flexconfig.foundation.ConfigStore;
 import io.github.forgestove.flexconfig.foundation.ConfigWatchService;
+import io.github.forgestove.flexconfig.foundation.FieldAccess;
 import io.github.forgestove.flexconfig.foundation.SerializationException;
 import io.github.forgestove.flexconfig.foundation.TomlConfigSerializer;
 import io.github.forgestove.flexconfig.foundation.TriggerKeybinds;
-import io.github.forgestove.flexconfig.foundation.descriptor.ConfigRuntime;
-import io.github.forgestove.flexconfig.foundation.descriptor.DescriptorRegistryBuilder;
-import io.github.forgestove.flexconfig.foundation.descriptor.ValueRegistry;
+import io.github.forgestove.flexconfig.foundation.schema.ConfigSchema;
+import io.github.forgestove.flexconfig.foundation.schema.ConfigState;
+import io.github.forgestove.flexconfig.foundation.schema.SchemaBuilder;
 import io.github.forgestove.flexconfig.platform.FlexConfigServices;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -31,8 +33,8 @@ import java.util.Map;
 public class ConfigHandler<C, V> {
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private final Class<C> configClass;
-	private final ValueRegistry registry;
-	private final ConfigRuntime runtime;
+	private final ConfigSchema schema;
+	private final ConfigState state = new ConfigState();
 	private final ConfigSerializer<C> serializer;
 	private final C savedConfig;
 	private final C activeConfig;
@@ -53,9 +55,7 @@ public class ConfigHandler<C, V> {
 		menuOptions = buildMenuOptions(builder);
 		accent = builder.accent;
 		serializer = builder.serializerFactory.create(configClass, modId);
-		var built = DescriptorRegistryBuilder.build(newInstance(), modId, fileName, type);
-		registry = built.registry();
-		runtime = new ConfigRuntime(built);
+		schema = SchemaBuilder.build(newInstance(), modId, fileName, type);
 		savedConfig = newInstance();
 		activeConfig = newInstance();
 		if (loadsAtRegistration()) loadFromDisk(null);
@@ -95,11 +95,10 @@ public class ConfigHandler<C, V> {
 			return;
 		}
 		var fresh = loaded == null ? newInstance() : loaded.config();
-		runtime.copy(fresh, savedConfig);
-		if (live) runtime.syncPending(savedConfig, activeConfig);
-		runtime.copyForRuntime(fresh, activeConfig);
+		copy(fresh, savedConfig);
+		if (live) syncPending();
+		copyForRuntime(fresh, activeConfig);
 		triggerKeybinds.load(loaded == null ? Map.of() : loaded.keybinds());
-		runtime.assignTriggerKeybinds(triggerKeybinds.all());
 		ConfigWatchService.markCurrent(new FileKey(modId, fileName));
 	}
 	public boolean applySynced(String toml) {
@@ -110,27 +109,26 @@ public class ConfigHandler<C, V> {
 			LOGGER.error("Failed to load synced configuration", e);
 			return false;
 		}
-		runtime.copy(fresh, savedConfig);
-		runtime.copy(fresh, activeConfig);
-		runtime.syncPending(savedConfig, activeConfig);
+		copy(fresh, savedConfig);
+		copy(fresh, activeConfig);
+		syncPending();
 		return true;
 	}
 	public void unload() {
 		resolvedPath = null;
 		var defaults = newInstance();
-		runtime.copy(defaults, savedConfig);
-		runtime.copy(defaults, activeConfig);
-		runtime.syncPending(savedConfig, activeConfig);
+		copy(defaults, savedConfig);
+		copy(defaults, activeConfig);
+		syncPending();
 		triggerKeybinds.clearAll();
-		runtime.assignTriggerKeybinds(Map.of());
 	}
 	@Internal
-	public ValueRegistry getRegistry() {
-		return registry;
+	public ConfigSchema getSchema() {
+		return schema;
 	}
 	@Internal
-	public ConfigRuntime getRuntime() {
-		return runtime;
+	public ConfigState getState() {
+		return state;
 	}
 	public C getConfig() {
 		return activeConfig;
@@ -177,9 +175,21 @@ public class ConfigHandler<C, V> {
 		return (ConfigHandler<Object, Object>) this;
 	}
 	public boolean save(C config) {
-		runtime.copy(config, savedConfig);
-		runtime.flushPending(savedConfig);
-		runtime.copyForRuntime(config, activeConfig);
+		ConfigChangeDispatcher.begin();
+		try {
+			for (var option : schema.options()) option.write(savedConfig, option.read(config));
+			for (var option : schema.options()) if (state.hasPending(option.key())) option.write(savedConfig, state.pending(option.key()));
+			for (var option : schema.options()) {
+				if (state.hasPending(option.key())) continue;
+				var oldValue = option.read(activeConfig);
+				var newValue = option.read(config);
+				option.write(activeConfig, newValue);
+				var callback = option.changeCallback();
+				if (callback != null && !FieldAccess.deepEquals(oldValue, newValue)) callback.onChange(oldValue, newValue);
+			}
+		} finally {
+			ConfigChangeDispatcher.end();
+		}
 		if (resolvedPath == null) return true;
 		try {
 			serializer.serialize(savedConfig, triggerKeybinds.all());
@@ -190,7 +200,44 @@ public class ConfigHandler<C, V> {
 		return true;
 	}
 	public void applyWorldRestart() {
-		runtime.applyRestart(savedConfig, activeConfig, RestartType.WORLD);
+		applyRestart(savedConfig, activeConfig, RestartType.WORLD);
+	}
+	private void copy(Object from, Object to) {
+		for (var option : schema.options()) option.write(to, option.read(from));
+	}
+	private void copyForRuntime(Object from, Object to) {
+		for (var option : schema.options()) {
+			if (state.hasPending(option.key())) continue;
+			option.write(to, option.read(from));
+		}
+	}
+	private void syncPending() {
+		for (var option : schema.options()) {
+			if (option.restartType() == null) {
+				state.pending(option.key(), null);
+				continue;
+			}
+			var savedValue = option.read(savedConfig);
+			var activeValue = option.read(activeConfig);
+			state.pending(option.key(), FieldAccess.deepEquals(activeValue, savedValue) ? null : savedValue);
+		}
+	}
+	private void applyRestart(Object saved, Object active, RestartType restartType) {
+		ConfigChangeDispatcher.begin();
+		try {
+			for (var option : schema.options()) {
+				if (option.restartType() != restartType || !state.hasPending(option.key())) continue;
+				var savedValue = option.read(saved);
+				var oldValue = option.read(active);
+				state.pending(option.key(), null);
+				if (FieldAccess.deepEquals(oldValue, savedValue)) continue;
+				option.write(active, savedValue);
+				var callback = option.changeCallback();
+				if (callback != null) callback.onChange(oldValue, savedValue);
+			}
+		} finally {
+			ConfigChangeDispatcher.end();
+		}
 	}
 	public TriggerKeybinds triggerKeybinds() {
 		return triggerKeybinds;

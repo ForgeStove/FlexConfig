@@ -1,6 +1,6 @@
-package io.github.forgestove.flexconfig.foundation.tree;
+package io.github.forgestove.flexconfig.foundation.schema;
 import org.jetbrains.annotations.Nullable;
-public class NodeLock {
+public final class LockState {
 	private Object original;
 	private boolean hasOriginal;
 	private @Nullable Object value;

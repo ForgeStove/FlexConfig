@@ -1,5 +1,5 @@
 package io.github.forgestove.flexconfig.foundation.ui.row;
-import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
+import io.github.forgestove.flexconfig.foundation.schema.ConfigValue;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import io.github.forgestove.flexconfig.foundation.keybind.EntryKeybind;
@@ -18,7 +18,7 @@ public class KeybindRow extends ValueRow implements CaptureTarget, KeybindConfli
 	private boolean capturing;
 	private KeybindState keyState = KeybindState.BOUND;
 	private List<UiText> conflicts = List.of();
-	public KeybindRow(RowContext ctx, ValueConfigNode node) {
+	public KeybindRow(RowContext ctx, ConfigValue node) {
 		super(ctx, node);
 		button = new UiButton(UiText.empty(), Style.KEYBIND, this::beginCapture);
 		actionBar.add(button, UiTheme.CONTROL_WIDTH);

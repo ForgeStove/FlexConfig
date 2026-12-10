@@ -1,12 +1,12 @@
 package io.github.forgestove.flexconfig.foundation.ui.row;
-import io.github.forgestove.flexconfig.foundation.descriptor.DescriptorGroup;
+import io.github.forgestove.flexconfig.foundation.schema.Group;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import io.github.forgestove.flexconfig.foundation.ui.model.RowContext;
 public class SectionRow extends ConfigRow {
-	private final DescriptorGroup group;
-	public SectionRow(RowContext ctx, DescriptorGroup group, int depth) {
+	private final Group group;
+	public SectionRow(RowContext ctx, Group group, int depth) {
 		super(ctx);
 		this.group = group;
 		this.depth = depth;

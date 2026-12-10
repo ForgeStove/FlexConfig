@@ -4,7 +4,7 @@ import io.github.forgestove.flexconfig.foundation.keybind.EntryKeybind;
 import io.github.forgestove.flexconfig.foundation.keybind.KeybindPress;
 import io.github.forgestove.flexconfig.foundation.keybind.TriggerActions;
 import io.github.forgestove.flexconfig.foundation.keybind.TriggerFeedback;
-import io.github.forgestove.flexconfig.foundation.tree.IndexedValueNode;
+import io.github.forgestove.flexconfig.foundation.schema.IndexedPath;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collections;
@@ -69,10 +69,10 @@ public class TriggerKeybinds {
 		});
 	}
 	private @Nullable Runnable resolve(ConfigHandler<?, ?> handler, String path, @Nullable TriggerFeedback feedback) {
-		var node = handler.getRuntime().bindingByPath(path);
-		if (node == null) node = IndexedValueNode.resolve(handler.getRegistry(), path, handler.getConfig());
-		if (node == null) return null;
-		var action = TriggerActions.create(node, handler, feedback);
+		var option = handler.getSchema().byPath(path);
+		if (option == null) option = IndexedPath.resolve(handler.getSchema(), path, handler.getConfig());
+		if (option == null) return null;
+		var action = TriggerActions.create(option, handler, feedback);
 		if (action != null) actions.put(path, action);
 		return action;
 	}

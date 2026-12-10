@@ -2,7 +2,7 @@ package io.github.forgestove.flexconfig.foundation.ui.row;
 import io.github.forgestove.flexconfig.api.ConfigTranslationKeys;
 import io.github.forgestove.flexconfig.foundation.ConfigText;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
-import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
+import io.github.forgestove.flexconfig.foundation.schema.ConfigValue;
 import io.github.forgestove.flexconfig.foundation.ui.core.FlexGuiTextures;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiAnim;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
@@ -26,7 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 public abstract class ValueRow extends ConfigRow {
-	protected final ValueConfigNode node;
+	protected final ConfigValue node;
 	protected final ValueRowState state = new ValueRowState();
 	protected final UiActionBar actionBar = new UiActionBar();
 	protected final UiActionBar buttons = new UiActionBar();
@@ -39,7 +39,7 @@ public abstract class ValueRow extends ConfigRow {
 	private boolean hoverWas;
 	private String highlightQuery = "";
 	private boolean controlBelow;
-	public ValueRow(RowContext ctx, ValueConfigNode node) {
+	public ValueRow(RowContext ctx, ConfigValue node) {
 		super(ctx);
 		this.node = node;
 		label = UiText.from(node.getTitle());
@@ -80,7 +80,7 @@ public abstract class ValueRow extends ConfigRow {
 	public void addAction(UiControl control, int width) {
 		actionBar.add(control, width);
 	}
-	public ValueConfigNode node() {
+	public ConfigValue node() {
 		return node;
 	}
 	public void wash() {

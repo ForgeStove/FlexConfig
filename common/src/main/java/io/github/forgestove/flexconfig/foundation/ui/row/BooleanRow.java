@@ -1,5 +1,5 @@
 package io.github.forgestove.flexconfig.foundation.ui.row;
-import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
+import io.github.forgestove.flexconfig.foundation.schema.ConfigValue;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.keybind.EntryKeybind;
 import io.github.forgestove.flexconfig.foundation.ui.factory.KeybindState;
@@ -18,7 +18,7 @@ public class BooleanRow extends ValueRow implements KeybindConflictAware, Trigge
 	private final UiButton trigger;
 	private KeybindState keyState = KeybindState.BOUND;
 	private List<UiText> conflictUsages = List.of();
-	public BooleanRow(RowContext ctx, ValueConfigNode node) {
+	public BooleanRow(RowContext ctx, ConfigValue node) {
 		super(ctx, node);
 		keybind = new TriggerKeybindSupport(node, ctx);
 		trigger = new UiButton(UiText.empty(), Style.KEYBIND, keybind::beginCapture);

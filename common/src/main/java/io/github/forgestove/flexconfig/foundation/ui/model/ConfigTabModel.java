@@ -1,5 +1,5 @@
 package io.github.forgestove.flexconfig.foundation.ui.model;
-import io.github.forgestove.flexconfig.foundation.descriptor.DescriptorGroup;
+import io.github.forgestove.flexconfig.foundation.schema.Group;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.row.ConfigRow;
 import net.minecraft.util.Mth;
@@ -9,14 +9,14 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 public class ConfigTabModel implements ConfigStatus {
-	public final DescriptorGroup group;
+	public final Group group;
 	public final UiText title;
 	public final List<ConfigRow> rows = new ArrayList<>();
 	public double scroll;
 	public int changedCount;
 	public int defaultChangedCount;
 	private boolean error;
-	public ConfigTabModel(DescriptorGroup group) {
+	public ConfigTabModel(Group group) {
 		this.group = group;
 		title = UiText.from(group.title());
 	}

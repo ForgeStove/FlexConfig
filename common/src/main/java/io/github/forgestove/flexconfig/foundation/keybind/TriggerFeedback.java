@@ -1,6 +1,6 @@
 package io.github.forgestove.flexconfig.foundation.keybind;
-import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
+import io.github.forgestove.flexconfig.foundation.schema.Option;
 @FunctionalInterface
 public interface TriggerFeedback {
-	void show(ValueConfigNode node, Object value, String modId);
+	void show(Option option, Object value, String modId);
 }

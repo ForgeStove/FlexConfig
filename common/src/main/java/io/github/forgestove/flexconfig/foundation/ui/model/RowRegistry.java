@@ -1,5 +1,5 @@
 package io.github.forgestove.flexconfig.foundation.ui.model;
-import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
+import io.github.forgestove.flexconfig.foundation.schema.ConfigValue;
 import io.github.forgestove.flexconfig.foundation.ui.row.ConfigRow;
 import io.github.forgestove.flexconfig.foundation.ui.row.UnsupportedTypeRow;
 
@@ -16,7 +16,7 @@ public final class RowRegistry {
 		DefaultRowProviders.apply();
 	}
 	private RowRegistry() {}
-	public static List<ConfigRow> get(RowContext ctx, ValueConfigNode node, int depth) {
+	public static List<ConfigRow> get(RowContext ctx, ConfigValue node, int depth) {
 		for (var priority : Priority.values())
 			for (var entry : PROVIDERS.get(priority))
 				if (entry.predicate().test(node)) return entry.provider().provide(ctx, node, depth);
@@ -27,7 +27,7 @@ public final class RowRegistry {
 	@SafeVarargs
 	public static void registerAnnotationProvider(
 		RowProvider provider,
-		Predicate<ValueConfigNode> predicate,
+		Predicate<ConfigValue> predicate,
 		Class<? extends Annotation>... annotations
 	) {
 		for (var annotation : annotations)
@@ -37,13 +37,13 @@ public final class RowRegistry {
 				node -> predicate.test(node) && node.getField() != null && node.getField().isAnnotationPresent(annotation)
 			);
 	}
-	public static void registerPredicateProvider(RowProvider provider, Predicate<ValueConfigNode> predicate) {
+	public static void registerPredicateProvider(RowProvider provider, Predicate<ConfigValue> predicate) {
 		register(Priority.NORMAL, provider, predicate);
 	}
 	public static void registerTypeProvider(RowProvider provider, Class<?>... types) {
 		for (var type : types) register(Priority.LAST, provider, node -> type.isAssignableFrom(node.getValueType()));
 	}
-	private static void register(Priority priority, RowProvider provider, Predicate<ValueConfigNode> predicate) {
+	private static void register(Priority priority, RowProvider provider, Predicate<ConfigValue> predicate) {
 		PROVIDERS.get(priority).add(new Entry(predicate, provider));
 	}
 	private enum Priority {
@@ -51,5 +51,5 @@ public final class RowRegistry {
 		NORMAL,
 		LAST
 	}
-	private record Entry(Predicate<ValueConfigNode> predicate, RowProvider provider) {}
+	private record Entry(Predicate<ConfigValue> predicate, RowProvider provider) {}
 }

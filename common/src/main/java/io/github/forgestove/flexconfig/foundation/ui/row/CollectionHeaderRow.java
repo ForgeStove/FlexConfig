@@ -1,5 +1,5 @@
 package io.github.forgestove.flexconfig.foundation.ui.row;
-import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
+import io.github.forgestove.flexconfig.foundation.schema.ConfigValue;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import io.github.forgestove.flexconfig.foundation.ui.model.CollectionRows;
@@ -8,7 +8,7 @@ import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton.Style;
 public class CollectionHeaderRow extends ValueRow {
 	private final UiButton add;
-	public CollectionHeaderRow(RowContext ctx, ValueConfigNode node) {
+	public CollectionHeaderRow(RowContext ctx, ConfigValue node) {
 		super(ctx, node);
 		add = new UiButton(UiText.literal("+"), Style.PRIMARY, () -> CollectionRows.add(ctx, node));
 		actionBar.add(add, UiTheme.ACTION_SIZE);

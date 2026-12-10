@@ -1,6 +1,6 @@
 package io.github.forgestove.flexconfig.foundation.ui.row;
 import io.github.forgestove.flexconfig.api.ConfigTranslationKeys;
-import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
+import io.github.forgestove.flexconfig.foundation.schema.ConfigValue;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.keybind.EntryKeybind;
 import io.github.forgestove.flexconfig.foundation.ui.factory.KeybindState;
@@ -27,7 +27,7 @@ public class EnumRow extends ValueRow implements KeybindConflictAware, TriggerKe
 	private final Object[] constants;
 	private KeybindState keyState = KeybindState.BOUND;
 	private List<UiText> conflictUsages = List.of();
-	public EnumRow(RowContext ctx, ValueConfigNode node) {
+	public EnumRow(RowContext ctx, ConfigValue node) {
 		super(ctx, node);
 		constants = node.getValueType().getEnumConstants();
 		keybind = new TriggerKeybindSupport(node, ctx);

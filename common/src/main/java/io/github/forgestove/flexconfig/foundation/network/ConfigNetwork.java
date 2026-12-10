@@ -58,8 +58,8 @@ public class ConfigNetwork {
 		if (lockStore == null) return;
 		if (payload.value().isEmpty()) lockStore.unlockEntry(payload.configId());
 		else {
-			var node = ConfigStore.getRuntime(key).bindingByPath(payload.configId());
-			var typed = node == null ? null : LockValueCodec.toToml(node, payload.value());
+			var option = ConfigStore.getSchema(key).byPath(payload.configId());
+			var typed = option == null ? null : LockValueCodec.toToml(option, payload.value());
 			if (typed == null) return;
 			lockStore.lockEntry(payload.configId(), typed);
 		}
@@ -68,10 +68,14 @@ public class ConfigNetwork {
 	}
 	private static void handleConfigSyncClient(ConfigSyncPayload payload, PayloadContext context) {
 		ClientLockManager.setLocks(payload.modId(), payload.fileName(), payload.tomlContent());
-		context.enqueue(() -> {if (ClientUtil.mc.screen instanceof ConfigScreen<?, ?> configScreen) configScreen.refresh();});
+		context.enqueue(() -> {if (ClientUtil.mc.screen instanceof ConfigScreen<?, ?> configScreen) configScreen.reload();});
 	}
 	private static void handleServerConfigClient(ServerConfigPayload payload, PayloadContext context) {
 		ClientServerConfigCache.accept(payload.modId(), payload.fileName(), payload.tomlContent());
+		context.enqueue(() -> {
+			var key = new FileKey(payload.modId(), payload.fileName());
+			if (ClientUtil.mc.screen instanceof ConfigScreen<?, ?> configScreen && configScreen.editedFiles().contains(key)) configScreen.reload();
+		});
 	}
 	private static void broadcastLocks(MinecraftServer server, FileKey key, ServerConfigLockStore store) {
 		var payload = new ConfigSyncPayload(key.modId(), key.fileName(), store.toTomlString());

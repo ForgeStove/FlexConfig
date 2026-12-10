@@ -1,28 +1,27 @@
-package io.github.forgestove.flexconfig.foundation.tree;
+package io.github.forgestove.flexconfig.foundation.schema;
 import io.github.forgestove.flexconfig.api.ConfigTranslationKeys;
 import io.github.forgestove.flexconfig.foundation.ConfigText;
 import io.github.forgestove.flexconfig.foundation.FieldAccess;
-import io.github.forgestove.flexconfig.foundation.descriptor.ValueRegistry;
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.Array;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
-public class IndexedValueNode {
+public class IndexedPath {
 	private static final String INDEX_PREFIX = " #";
-	public static @Nullable ValueConfigNode resolve(ValueRegistry registry, String path, Object config) {
+	public static @Nullable Option resolve(ConfigSchema schema, String path, Object config) {
 		var parts = parse(path);
 		if (parts == null) return null;
 		var first = firstIndexed(parts);
 		if (first < 0) return null;
 		var basePath = join(parts, first + 1);
-		var base = registry.byPath(basePath);
+		var base = schema.byPath(basePath);
 		if (base == null || base.elementType() == null) return null;
 		var selectors = new ArrayList<Selector>();
 		var declared = base.valueType();
 		var shape = base.elementType();
-		var keyPrefix = ConfigTranslationKeys.option(registry.modId(), basePath);
+		var keyPrefix = ConfigTranslationKeys.option(schema.modId(), basePath);
 		var collectionTitle = base.title();
 		var title = collectionTitle;
 		for (var p = first; p < parts.size(); p++) {
@@ -55,21 +54,33 @@ public class IndexedValueNode {
 		if (selectors.isEmpty()) return null;
 		var terminal = declared;
 		var terminalTitle = title;
-		return ValueConfigNode.builder()
-			.valueType(terminal)
-			.name(parts.get(parts.size() - 1).name())
-			.path(path)
-			.title(terminalTitle)
-			.hasDefault(false)
-			.writeThrough(true)
-			.element(true)
-			.valueReader(ignored -> read(base.reader().read(config), selectors))
-			.valueWriter((ignored, value) -> {
-				var current = base.reader().read(config);
+		return new Option(
+			path,
+			path,
+			"",
+			0,
+			parts.get(parts.size() - 1).name(),
+			terminalTitle,
+			ConfigText.empty(),
+			false,
+			terminal,
+			null,
+			null,
+			null,
+			null,
+			null,
+			null,
+			null,
+			null,
+			false,
+			ignored -> read(base.read(config), selectors),
+			(ignored, value) -> {
+				var current = base.read(config);
 				if (current == null) return;
-				base.writer().write(config, writeAt(current, selectors, 0, value));
-			})
-			.build();
+				base.write(config, writeAt(current, selectors, 0, value));
+			},
+			null
+		);
 	}
 	private static @Nullable Object read(@Nullable Object value, List<Selector> selectors) {
 		var current = value;

@@ -3,15 +3,15 @@ import com.mojang.logging.LogUtils;
 import io.github.forgestove.flexconfig.api.annotation.Range;
 import io.github.forgestove.flexconfig.foundation.FieldRange.Allowed;
 import io.github.forgestove.flexconfig.foundation.FieldRange.Interval;
-import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode.SliderRange;
-import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode.ValueValidator;
+import io.github.forgestove.flexconfig.foundation.schema.Option.SliderRange;
+import io.github.forgestove.flexconfig.foundation.schema.Option.Validator;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.lang.reflect.Field;
 public class FieldValidators {
 	private static final Logger LOGGER = LogUtils.getLogger();
-	public static @Nullable ValueValidator validatorFor(Class<?> type, Field field) {
+	public static @Nullable Validator validatorFor(Class<?> type, Field field) {
 		var range = FieldRange.of(field);
 		var pattern = FieldPattern.of(field);
 		if (range == null && pattern == null) return null;

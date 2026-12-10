@@ -1,6 +1,6 @@
 package io.github.forgestove.flexconfig.foundation.ui.model;
 import io.github.forgestove.flexconfig.api.annotation.ColorValue;
-import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
+import io.github.forgestove.flexconfig.foundation.schema.ConfigValue;
 import io.github.forgestove.flexconfig.foundation.ui.row.BooleanRow;
 import io.github.forgestove.flexconfig.foundation.ui.row.ColorRow;
 import io.github.forgestove.flexconfig.foundation.ui.row.ConfigRow;
@@ -44,10 +44,10 @@ class DefaultRowProviders {
 		row.stableKey(row instanceof ValueRow valueRow ? valueRow.node() : row);
 		return List.of(row);
 	}
-	private static List<ConfigRow> color(RowContext ctx, ValueConfigNode node, int depth) {
+	private static List<ConfigRow> color(RowContext ctx, ConfigValue node, int depth) {
 		return row(new ColorRow(ctx, node), depth);
 	}
-	private static List<ConfigRow> slider(RowContext ctx, ValueConfigNode node, int depth) {
+	private static List<ConfigRow> slider(RowContext ctx, ConfigValue node, int depth) {
 		var type = node.getValueType();
 		DoubleFunction<Object> converter;
 		if (type == Integer.class) converter = value -> (int) Math.round(value);
@@ -56,31 +56,31 @@ class DefaultRowProviders {
 		else converter = value -> value;
 		return row(new SliderRow(ctx, node, converter), depth);
 	}
-	private static List<ConfigRow> collection(RowContext ctx, ValueConfigNode node, int depth) {
+	private static List<ConfigRow> collection(RowContext ctx, ConfigValue node, int depth) {
 		return CollectionRows.rows(ctx, node, depth);
 	}
-	private static List<ConfigRow> booleanRow(RowContext ctx, ValueConfigNode node, int depth) {
+	private static List<ConfigRow> booleanRow(RowContext ctx, ConfigValue node, int depth) {
 		return row(new BooleanRow(ctx, node), depth);
 	}
-	private static List<ConfigRow> integerRow(RowContext ctx, ValueConfigNode node, int depth) {
+	private static List<ConfigRow> integerRow(RowContext ctx, ConfigValue node, int depth) {
 		return row(new NumberRow(ctx, node, DefaultRowProviders::parseInt, DefaultRowProviders::integerText, String::valueOf), depth);
 	}
-	private static List<ConfigRow> longRow(RowContext ctx, ValueConfigNode node, int depth) {
+	private static List<ConfigRow> longRow(RowContext ctx, ConfigValue node, int depth) {
 		return row(new NumberRow(ctx, node, DefaultRowProviders::parseLong, DefaultRowProviders::longText, String::valueOf), depth);
 	}
-	private static List<ConfigRow> floatRow(RowContext ctx, ValueConfigNode node, int depth) {
+	private static List<ConfigRow> floatRow(RowContext ctx, ConfigValue node, int depth) {
 		return row(new NumberRow(ctx, node, DefaultRowProviders::parseFloat, DefaultRowProviders::floatText, String::valueOf), depth);
 	}
-	private static List<ConfigRow> doubleRow(RowContext ctx, ValueConfigNode node, int depth) {
+	private static List<ConfigRow> doubleRow(RowContext ctx, ConfigValue node, int depth) {
 		return row(new NumberRow(ctx, node, DefaultRowProviders::parseDouble, DefaultRowProviders::doubleText, String::valueOf), depth);
 	}
-	private static List<ConfigRow> byteRow(RowContext ctx, ValueConfigNode node, int depth) {
+	private static List<ConfigRow> byteRow(RowContext ctx, ConfigValue node, int depth) {
 		return row(new NumberRow(ctx, node, DefaultRowProviders::parseByte, DefaultRowProviders::integerText, String::valueOf), depth);
 	}
-	private static List<ConfigRow> shortRow(RowContext ctx, ValueConfigNode node, int depth) {
+	private static List<ConfigRow> shortRow(RowContext ctx, ConfigValue node, int depth) {
 		return row(new NumberRow(ctx, node, DefaultRowProviders::parseShort, DefaultRowProviders::integerText, String::valueOf), depth);
 	}
-	private static List<ConfigRow> characterRow(RowContext ctx, ValueConfigNode node, int depth) {
+	private static List<ConfigRow> characterRow(RowContext ctx, ConfigValue node, int depth) {
 		return row(
 			new TextRow(
 				ctx,
@@ -93,13 +93,13 @@ class DefaultRowProviders {
 			depth
 		);
 	}
-	private static List<ConfigRow> stringRow(RowContext ctx, ValueConfigNode node, int depth) {
+	private static List<ConfigRow> stringRow(RowContext ctx, ConfigValue node, int depth) {
 		return row(new TextRow(ctx, node, text -> text, text -> true, String::valueOf), depth);
 	}
-	private static List<ConfigRow> pointRow(RowContext ctx, ValueConfigNode node, int depth) {
+	private static List<ConfigRow> pointRow(RowContext ctx, ConfigValue node, int depth) {
 		return row(new PointRow(ctx, node), depth);
 	}
-	private static List<ConfigRow> enumRow(RowContext ctx, ValueConfigNode node, int depth) {
+	private static List<ConfigRow> enumRow(RowContext ctx, ConfigValue node, int depth) {
 		return row(new EnumRow(ctx, node), depth);
 	}
 	private static boolean isZero(String text) {

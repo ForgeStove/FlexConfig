@@ -30,7 +30,7 @@ public class ClientLockManager {
 		var newLocks = new HashSet<String>();
 		collectPaths(tomlConfig, "", newLocks);
 		var handler = ConfigStore.getHandler(key).cast();
-		var runtime = handler.getRuntime();
+		var schema = handler.getSchema();
 		var config = handler.getConfig();
 		Object instance = null;
 		try {
@@ -38,42 +38,46 @@ public class ClientLockManager {
 		} catch (Exception e) {
 			LOGGER.error(e.getMessage());
 		}
-		for (var node : runtime.bindings())
-			if (node.isLocked() && !newLocks.contains(node.getPath())) {
-				node.applyUnlock(config);
-				node.resetToActive(config);
-			}
+		for (var option : schema.options()) {
+			var lock = handler.getState().lock(option.key());
+			if (!lock.isLocked() || newLocks.contains(option.path())) continue;
+			if (lock.hasOriginal()) option.write(config, lock.original());
+			lock.unlock();
+		}
 		for (var path : newLocks) {
-			var node = runtime.bindingByPath(path);
-			if (node == null) continue;
-			node.applyLock(config, instance == null ? null : node.getActiveValue(instance));
-			node.resetToActive(config);
+			var option = schema.byPath(path);
+			if (option == null) continue;
+			var lock = handler.getState().lock(option.key());
+			if (lock.beginLock()) lock.captureOriginal(option.read(config));
+			if (instance == null) continue;
+			var value = option.read(instance);
+			if (value == null) continue;
+			lock.setValue(value);
+			option.write(config, value);
 		}
 	}
 	public static void reapply(FileKey key) {
 		var handler = ConfigStore.getHandler(key).cast();
-		var runtime = handler.getRuntime();
 		var config = handler.getConfig();
-		for (var node : runtime.bindings())
-			if (node.isLocked()) {
-				node.reapplyLocked(config);
-				node.resetToActive(config);
-			}
+		for (var option : handler.getSchema().options()) {
+			var lock = handler.getState().lock(option.key());
+			if (lock.isLocked() && lock.value() != null) option.write(config, lock.value());
+		}
 	}
 	public static void flushPendingLocks(ConfigHandler<?, ?> handler) {
-		var runtime = handler.getRuntime();
 		var config = handler.getConfig();
 		var player = ClientUtil.mc.player;
 		var file = new FileKey(handler.getModId(), handler.getFileName());
 		var lockable = player != null && ConfigStore.isLockable(file);
-		for (var node : runtime.bindings()) {
-			if (!node.hasPendingLock()) continue;
+		for (var option : handler.getSchema().options()) {
+			var lock = handler.getState().lock(option.key());
+			if (!lock.hasPending()) continue;
 			if (lockable) {
-				var active = node.getActiveValue(config);
-				var value = node.pendingLocked() && active != null ? LockValueCodec.format(node, active) : "";
-				FlexConfigServices.NETWORK.sendToServer(new ConfigLockPayload(file.modId(), file.fileName(), node.getPath(), value));
+				var active = option.read(config);
+				var value = lock.pendingLocked() && active != null ? LockValueCodec.format(option, active) : "";
+				FlexConfigServices.NETWORK.sendToServer(new ConfigLockPayload(file.modId(), file.fileName(), option.path(), value));
 			}
-			node.clearPendingLock();
+			lock.clearPending();
 		}
 	}
 	public static boolean hasReceivedSync() {
@@ -81,7 +85,7 @@ public class ClientLockManager {
 	}
 	public static void clear() {
 		for (var key : ConfigStore.getRegisteredFileKeys()) {
-			ConfigStore.getHandler(key).cast().getRuntime().clearLocks();
+			ConfigStore.getHandler(key).cast().getState().clearLocks();
 			ConfigStore.resetToSaved(key);
 		}
 		receivedSync = false;

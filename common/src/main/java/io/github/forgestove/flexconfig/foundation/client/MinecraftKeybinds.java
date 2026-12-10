@@ -5,9 +5,9 @@ import com.mojang.blaze3d.platform.InputConstants.Type;
 import io.github.forgestove.flexconfig.api.CategoryIcon;
 import io.github.forgestove.flexconfig.foundation.ClientEnvironment;
 import io.github.forgestove.flexconfig.foundation.ConfigText;
-import io.github.forgestove.flexconfig.foundation.descriptor.DescriptorGroup;
-import io.github.forgestove.flexconfig.foundation.descriptor.KeybindCategory;
-import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
+import io.github.forgestove.flexconfig.foundation.schema.Group;
+import io.github.forgestove.flexconfig.foundation.schema.KeybindCategory;
+import io.github.forgestove.flexconfig.foundation.schema.Option;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.keybind.EntryKeybind;
 import io.github.forgestove.flexconfig.foundation.ui.factory.KeybindState;
@@ -154,24 +154,38 @@ public class MinecraftKeybinds implements KeybindSupport {
 		for (var mapping : ClientUtil.mc.options.keyMappings)
 			if (mapping.getCategory().equals("key.categories." + modId)) modMappings.add(mapping);
 		if (modMappings.isEmpty()) return null;
-		var group = new DescriptorGroup("keybinds", null, ConfigText.KEYBINDS_LABEL, null, CategoryIcon.NONE);
-		var bindings = new LinkedHashMap<String, ValueConfigNode>();
-		for (var mapping : modMappings) {
+		var group = new Group("keybinds", null, ConfigText.KEYBINDS_LABEL, null, CategoryIcon.NONE);
+		var options = new LinkedHashMap<String, Option>();
+		for (var i = 0; i < modMappings.size(); i++) {
+			var mapping = modMappings.get(i);
 			var path = "keybinds." + mapping.getName();
-			var node = ValueConfigNode.builder()
-				.valueType(Key.class)
-				.name(mapping.getName())
-				.path(path)
-				.title(ConfigText.translatable(mapping.getName()))
-				.defaultValue(mapping.getDefaultKey())
-				.valueReader(config -> ClientUtil.boundKey(mapping))
-				.valueWriter((config, valueKey) -> mapping.setKey((Key) valueKey))
-				.restartType(null)
-				.build();
-			bindings.put(path, node);
+			var option = new Option(
+				path,
+				path,
+				"keybinds",
+				i,
+				mapping.getName(),
+				ConfigText.translatable(mapping.getName()),
+				ConfigText.empty(),
+				false,
+				Key.class,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				mapping.getDefaultKey(),
+				true,
+				config -> ClientUtil.boundKey(mapping),
+				(config, valueKey) -> mapping.setKey((Key) valueKey),
+				null
+			);
+			options.put(path, option);
 			group.addChild(path);
 		}
-		return new KeybindCategory(group, bindings);
+		return new KeybindCategory(group, options);
 	}
 	@Override
 	public void saveOptions() {

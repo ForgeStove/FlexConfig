@@ -1,6 +1,6 @@
 package io.github.forgestove.flexconfig.foundation.ui.row;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
-import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
+import io.github.forgestove.flexconfig.foundation.schema.ConfigValue;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import io.github.forgestove.flexconfig.foundation.ui.model.RowContext;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiColorSwatch;
@@ -11,7 +11,7 @@ public class ColorRow extends ValueRow {
 	private static final Pattern HEX = Pattern.compile("[0-9A-Fa-f]*");
 	private final UiTextField field;
 	private final boolean alpha;
-	public ColorRow(RowContext ctx, ValueConfigNode node) {
+	public ColorRow(RowContext ctx, ConfigValue node) {
 		super(ctx, node);
 		alpha = node.colorHasAlpha();
 		field = new UiTextField(format(colorValue()));

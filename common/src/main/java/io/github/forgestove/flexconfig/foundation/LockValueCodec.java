@@ -5,22 +5,22 @@ import io.github.forgestove.flexconfig.foundation.toml.TomlParseException;
 import io.github.forgestove.flexconfig.foundation.toml.TomlParser;
 import io.github.forgestove.flexconfig.foundation.toml.TomlTable;
 import io.github.forgestove.flexconfig.foundation.toml.TomlWriter;
-import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
+import io.github.forgestove.flexconfig.foundation.schema.Option;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 public class LockValueCodec {
-	public static String format(ValueConfigNode node, Object value) {
-		if (node.isColorValue()) return String.format(node.colorHasAlpha() ? "0x%08X" : "0x%06X", value);
-		if (value instanceof Collection<?> collection) return join(node, collection);
+	public static String format(Option option, Object value) {
+		if (option.colorValue() != null) return String.format(option.colorValue().value() ? "0x%08X" : "0x%06X", value);
+		if (value instanceof Collection<?> collection) return join(option, collection);
 		var adapter = ConfigValueRegistry.adapterFor(value.getClass());
 		return adapter == null ? String.valueOf(value) : adapter.format(value.getClass(), value);
 	}
-	private static String join(ValueConfigNode node, Collection<?> values) {
+	private static String join(Option option, Collection<?> values) {
 		var parts = new ArrayList<String>(values.size());
-		var shape = node.getElementType();
+		var shape = option.elementType();
 		for (var value : values) {
 			if (value == null) continue;
 			var adapter = shape == null ? null : ConfigValueRegistry.adapterFor(shape.raw());
@@ -28,19 +28,19 @@ public class LockValueCodec {
 		}
 		return "[" + String.join(", ", parts) + "]";
 	}
-	public static @Nullable Object toToml(ValueConfigNode node, String raw) {
+	public static @Nullable Object toToml(Option option, String raw) {
 		if (raw.isEmpty()) return null;
-		var type = node.getValueType();
-		if (node.isColorValue()) {
+		var type = option.valueType();
+		if (option.colorValue() != null) {
 			var color = toInt(raw);
-			return color == null ? null : new TomlHexInt(color, node.colorHasAlpha());
+			return color == null ? null : new TomlHexInt(color, option.colorValue().value());
 		}
 		var adapter = ConfigValueRegistry.adapterFor(type);
 		if (adapter != null) {
 			var parsed = adapter.parse(type, raw);
 			return parsed == null ? null : adapter.encode(parsed);
 		}
-		if (type == List.class) return toList(node.getElementType(), raw);
+		if (type == List.class) return toList(option.elementType(), raw);
 		return null;
 	}
 	private static @Nullable Integer toInt(String raw) {

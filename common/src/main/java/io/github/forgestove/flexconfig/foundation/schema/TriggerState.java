@@ -1,8 +1,8 @@
-package io.github.forgestove.flexconfig.foundation.tree;
+package io.github.forgestove.flexconfig.foundation.schema;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
-public class TriggerBinding {
+public final class TriggerState {
 	private @Nullable String serialized;
 	private @Nullable String session;
 	private boolean initialized;

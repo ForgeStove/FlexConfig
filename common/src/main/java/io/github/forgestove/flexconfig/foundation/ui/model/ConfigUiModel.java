@@ -1,5 +1,5 @@
 package io.github.forgestove.flexconfig.foundation.ui.model;
-import io.github.forgestove.flexconfig.foundation.descriptor.DescriptorGroup;
+import io.github.forgestove.flexconfig.foundation.schema.Group;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -10,7 +10,7 @@ public class ConfigUiModel implements ConfigStatus {
 	public ConfigUiModel(RowContext ctx) {
 		this.ctx = ctx;
 	}
-	public void build(List<DescriptorGroup> categories) {
+	public void build(List<Group> categories) {
 		var previous = active < tabs.size() ? tabs.get(active).group.key() : null;
 		tabs.clear();
 		for (var category : categories) tabs.add(buildTab(category));
@@ -21,7 +21,7 @@ public class ConfigUiModel implements ConfigStatus {
 				break;
 			}
 	}
-	private ConfigTabModel buildTab(DescriptorGroup category) {
+	private ConfigTabModel buildTab(Group category) {
 		var tab = new ConfigTabModel(category);
 		tab.build(ctx);
 		return tab;
