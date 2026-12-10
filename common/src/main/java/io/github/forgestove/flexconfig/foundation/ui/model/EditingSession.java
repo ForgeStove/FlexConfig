@@ -3,10 +3,10 @@ import io.github.forgestove.flexconfig.api.FileKey;
 import io.github.forgestove.flexconfig.api.RestartType;
 import io.github.forgestove.flexconfig.api.registration.ConfigHandler;
 import io.github.forgestove.flexconfig.foundation.ConfigStore;
+import io.github.forgestove.flexconfig.foundation.ConfigText;
 import io.github.forgestove.flexconfig.foundation.client.ClientLockManager;
 import io.github.forgestove.flexconfig.foundation.tree.CategoryConfigNode;
 import io.github.forgestove.flexconfig.foundation.tree.RootConfigNode;
-import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.factory.Keybinds;
 import org.jetbrains.annotations.Nullable;
 
@@ -60,7 +60,7 @@ public class EditingSession<C, V> {
 	public boolean lockable() {
 		return ConfigStore.isLockable(new FileKey(root.modId(), root.fileName()));
 	}
-	public @Nullable UiText validate() {
+	public @Nullable ConfigText validate() {
 		var rootError = root.validate(config);
 		if (rootError != null) return rootError;
 		return keybindCategory == null ? null : keybindCategory.validate(config);

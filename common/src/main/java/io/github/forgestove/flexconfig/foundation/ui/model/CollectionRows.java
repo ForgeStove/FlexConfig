@@ -12,13 +12,16 @@ import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton.Style;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 public class CollectionRows {
-	public static void append(RowContext ctx, ValueConfigNode node, int depth, List<ConfigRow> out) {
+	public static List<ConfigRow> rows(RowContext ctx, ValueConfigNode node, int depth) {
+		var out = new ArrayList<ConfigRow>();
 		var header = new CollectionHeaderRow(ctx, node);
 		header.setDepth(depth);
 		out.add(header);
 		appendElements(ctx, node, depth + 1, out);
+		return out;
 	}
 	public static @Nullable Object defaultValueOf(Class<?> type) {
 		type = FieldAccess.boxed(type);
@@ -102,10 +105,9 @@ public class CollectionRows {
 			var element = elements.get(i);
 			element.binding().initialize(ctx.handler().triggerKeybinds().get(elementPath(node, i)));
 			if (shape.isSimple()) {
-				var row = RowTypeRegistry.create(ctx, elementNode(node, element, i, shape.raw()));
-				row.setDepth(depth);
-				addDelete(row, ctx, node, element);
-				out.add(row);
+				var rows = RowRegistry.get(ctx, elementNode(node, element, i, shape.raw()), depth);
+				if (!rows.isEmpty()) addDelete(rows.getFirst(), ctx, node, element);
+				out.addAll(rows);
 				continue;
 			}
 			var key = "%s.%s".formatted(optionKey(ctx, node), element.value().getClass().getSimpleName());

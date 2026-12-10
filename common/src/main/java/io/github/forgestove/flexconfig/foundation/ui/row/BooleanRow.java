@@ -1,8 +1,9 @@
 package io.github.forgestove.flexconfig.foundation.ui.row;
 import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
-import io.github.forgestove.flexconfig.foundation.ui.factory.EntryKeybind;
+import io.github.forgestove.flexconfig.foundation.keybind.EntryKeybind;
 import io.github.forgestove.flexconfig.foundation.ui.factory.KeybindState;
+import io.github.forgestove.flexconfig.foundation.ui.factory.Keybinds;
 import io.github.forgestove.flexconfig.foundation.ui.model.KeybindConflictAware;
 import io.github.forgestove.flexconfig.foundation.ui.model.RowContext;
 import io.github.forgestove.flexconfig.foundation.ui.model.TriggerKeybindAware;
@@ -45,7 +46,7 @@ public class BooleanRow extends ValueRow implements KeybindConflictAware, Trigge
 	}
 	@Override
 	public UiText displayTitle() {
-		return node.getTitle();
+		return UiText.from(node.getTitle());
 	}
 	@Override
 	public void applyConflict(KeybindState state, List<UiText> usages) {
@@ -66,7 +67,7 @@ public class BooleanRow extends ValueRow implements KeybindConflictAware, Trigge
 	public void refresh() {
 		super.refresh();
 		trigger.setEnabled(!state.readOnly);
-		trigger.setLabel(keybind.current().getDisplayName());
+		trigger.setLabel(Keybinds.support().displayName(keybind.current()));
 		trigger.setActive(keybind.capturing());
 		if (keyState == KeybindState.CONFLICT && !conflictUsages.isEmpty()) trigger.tooltip(conflictTooltip(conflictUsages));
 		else trigger.tooltip(null);

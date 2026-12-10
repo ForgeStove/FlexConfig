@@ -16,7 +16,7 @@ public class ConfigTabModel implements ConfigStatus {
 	private boolean error;
 	public ConfigTabModel(CategoryConfigNode node) {
 		this.node = node;
-		title = node.getTitle();
+		title = UiText.from(node.getTitle());
 	}
 	public void build(RowContext ctx) {
 		rows.clear();

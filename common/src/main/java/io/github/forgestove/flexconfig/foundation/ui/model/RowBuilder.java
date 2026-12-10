@@ -15,13 +15,7 @@ public class RowBuilder {
 	}
 	private static void addChild(RowContext ctx, ConfigNode child, int depth, List<ConfigRow> out) {
 		if (child instanceof ValueConfigNode valueNode) {
-			if (valueNode.getValueType() == List.class) {
-				CollectionRows.append(ctx, valueNode, depth, out);
-				return;
-			}
-			var row = RowTypeRegistry.create(ctx, valueNode);
-			row.setDepth(depth);
-			out.add(row);
+			out.addAll(RowRegistry.get(ctx, valueNode, depth));
 			return;
 		}
 		if (child instanceof CategoryConfigNode sub) {

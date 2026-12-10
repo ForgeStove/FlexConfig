@@ -11,7 +11,8 @@ public class ValueRowState {
 		locked = node.effectiveLocked();
 		readOnly = locked || !ctx.editable();
 		hasPendingLock = node.hasPendingLock();
-		validationError = node.validate(ctx.config());
+		var error = node.validate(ctx.config());
+		validationError = error == null ? null : UiText.from(error);
 		changed = hasPendingLock || !readOnly && !node.isActiveValue(ctx.config());
 		defaultValue = node.isDefaultValue(ctx.config());
 		canLock = ClientUtil.mc.player != null && ClientUtil.mc.player.hasPermissions(2);

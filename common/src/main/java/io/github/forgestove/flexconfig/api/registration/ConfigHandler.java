@@ -5,6 +5,7 @@ import io.github.forgestove.flexconfig.api.FileKey;
 import io.github.forgestove.flexconfig.api.RestartType;
 import io.github.forgestove.flexconfig.api.menu.Accent;
 import io.github.forgestove.flexconfig.api.menu.MenuOptions;
+import io.github.forgestove.flexconfig.foundation.ClientEnvironment;
 import io.github.forgestove.flexconfig.foundation.ConfigNaming;
 import io.github.forgestove.flexconfig.foundation.ConfigSerializer;
 import io.github.forgestove.flexconfig.foundation.ConfigStore;
@@ -14,7 +15,6 @@ import io.github.forgestove.flexconfig.foundation.TriggerKeybinds;
 import io.github.forgestove.flexconfig.foundation.toml.TomlParser;
 import io.github.forgestove.flexconfig.foundation.toml.TomlTable;
 import io.github.forgestove.flexconfig.foundation.tree.RootConfigNode;
-import io.github.forgestove.flexconfig.foundation.ui.factory.Keybinds;
 import io.github.forgestove.flexconfig.platform.FlexConfigServices;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -154,7 +154,7 @@ public class ConfigHandler<C, V> {
 		return lockable;
 	}
 	public boolean isEditable() {
-		return type != ConfigType.SERVER || Keybinds.support().singleplayerServer();
+		return type != ConfigType.SERVER || ClientEnvironment.singleplayerServer();
 	}
 	public MenuOptions getMenuOptions() {
 		return menuOptions;

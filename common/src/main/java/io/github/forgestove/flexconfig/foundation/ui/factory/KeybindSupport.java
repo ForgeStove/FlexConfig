@@ -1,10 +1,12 @@
 package io.github.forgestove.flexconfig.foundation.ui.factory;
+import io.github.forgestove.flexconfig.foundation.keybind.EntryKeybind;
+import io.github.forgestove.flexconfig.foundation.keybind.KeybindPress;
 import io.github.forgestove.flexconfig.foundation.tree.CategoryConfigNode;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
-public interface KeybindSupport {
+public interface KeybindSupport extends KeybindPress {
 	UiText displayName(EntryKeybind keybind);
 	@Nullable UiText displayValue(Object value);
 	EntryKeybind fromRaw(Object key);
@@ -13,7 +15,6 @@ public interface KeybindSupport {
 	EntryKeybind captureKey(int keyCode);
 	EntryKeybind captureMouse(int button);
 	boolean isModifier(int keyCode);
-	boolean isPressed(long window, EntryKeybind keybind);
 	List<UiText> registeredUsages(EntryKeybind keybind);
 	@Nullable CategoryConfigNode buildCategory(String modId);
 	void saveOptions();

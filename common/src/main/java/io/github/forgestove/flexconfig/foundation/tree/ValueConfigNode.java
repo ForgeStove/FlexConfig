@@ -1,9 +1,9 @@
 package io.github.forgestove.flexconfig.foundation.tree;
 import io.github.forgestove.flexconfig.api.RestartType;
 import io.github.forgestove.flexconfig.api.annotation.ColorValue;
+import io.github.forgestove.flexconfig.foundation.ConfigText;
 import io.github.forgestove.flexconfig.foundation.ElementType;
 import io.github.forgestove.flexconfig.foundation.FieldAccess;
-import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -15,8 +15,9 @@ import java.util.Objects;
 public class ValueConfigNode implements ConfigNode {
 	private String name;
 	private String path;
-	private UiText title;
-	private UiText tooltip;
+	private ConfigText title;
+	private ConfigText tooltip;
+	private boolean warnCheat;
 	private Class<?> valueType;
 	private Field field;
 	private ElementType elementType;
@@ -121,8 +122,11 @@ public class ValueConfigNode implements ConfigNode {
 		hasLockOriginal = false;
 	}
 	@NotNull
-	public UiText getTitle() {
+	public ConfigText getTitle() {
 		return title;
+	}
+	public boolean isWarnCheat() {
+		return warnCheat;
 	}
 	@NotNull
 	public String getName() {
@@ -130,7 +134,7 @@ public class ValueConfigNode implements ConfigNode {
 	}
 	@Nullable
 	@Override
-	public UiText getTooltip() {
+	public ConfigText getTooltip() {
 		return tooltip;
 	}
 	@Override
@@ -154,7 +158,7 @@ public class ValueConfigNode implements ConfigNode {
 		return FieldAccess.deepEquals(writeThrough ? baselineValue : currentBase(config), getEditingValue(config));
 	}
 	@Override
-	public @Nullable UiText validate(Object config) {
+	public @Nullable ConfigText validate(Object config) {
 		return validator == null ? null : validator.validate(getEditingValue(config));
 	}
 	@Override
@@ -340,7 +344,7 @@ public class ValueConfigNode implements ConfigNode {
 		void write(Object source, Object value);
 	}
 	public interface ValueValidator {
-		@Nullable UiText validate(Object value);
+		@Nullable ConfigText validate(Object value);
 	}
 	@FunctionalInterface
 	public interface ConfigChangeCallback {
@@ -376,12 +380,16 @@ public class ValueConfigNode implements ConfigNode {
 			node.path = path;
 			return this;
 		}
-		public Builder title(UiText title) {
+		public Builder title(ConfigText title) {
 			node.title = title;
 			return this;
 		}
-		public Builder tooltip(UiText tooltip) {
+		public Builder tooltip(ConfigText tooltip) {
 			node.tooltip = tooltip;
+			return this;
+		}
+		public Builder warnCheat(boolean warnCheat) {
+			node.warnCheat = warnCheat;
 			return this;
 		}
 		public Builder defaultValue(Object defaultValue) {

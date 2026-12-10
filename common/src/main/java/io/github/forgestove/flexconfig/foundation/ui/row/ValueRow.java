@@ -1,5 +1,6 @@
 package io.github.forgestove.flexconfig.foundation.ui.row;
 import io.github.forgestove.flexconfig.api.ConfigTranslationKeys;
+import io.github.forgestove.flexconfig.foundation.ConfigText;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
 import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
 import io.github.forgestove.flexconfig.foundation.ui.core.FlexGuiTextures;
@@ -41,8 +42,13 @@ public abstract class ValueRow extends ConfigRow {
 	public ValueRow(RowContext ctx, ValueConfigNode node) {
 		super(ctx);
 		this.node = node;
-		label = node.getTitle();
-		tooltip = node.getTooltip();
+		label = UiText.from(node.getTitle());
+		var nodeTooltip = UiText.fromNullable(node.getTooltip());
+		if (node.isWarnCheat()) {
+			var warning = UiText.from(ConfigText.WARN_CHEAT_TOOLTIP).withStyle(UiStyle.RED);
+			nodeTooltip = nodeTooltip == null ? warning : nodeTooltip.append("\n").append(warning);
+		}
+		tooltip = nodeTooltip;
 		reset = new UiIconButton(FlexGuiTextures.ICON_RESET.id, this::resetToDefault);
 		reset.tooltip(Translation.RESET_TOOLTIP);
 		lock = new UiIconButton(FlexGuiTextures.ICON_UNLOCK.id, this::toggleLock);

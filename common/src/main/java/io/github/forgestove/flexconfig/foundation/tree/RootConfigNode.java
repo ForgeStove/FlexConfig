@@ -10,14 +10,12 @@ import io.github.forgestove.flexconfig.api.annotation.RequiresRestart;
 import io.github.forgestove.flexconfig.api.annotation.WarnCheat;
 import io.github.forgestove.flexconfig.api.registration.ConfigCondition;
 import io.github.forgestove.flexconfig.foundation.ConfigChangeDispatcher;
+import io.github.forgestove.flexconfig.foundation.ConfigText;
 import io.github.forgestove.flexconfig.foundation.FieldAccess;
 import io.github.forgestove.flexconfig.foundation.FieldValidators;
-import io.github.forgestove.flexconfig.foundation.client.Translation;
 import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode.ConfigChangeCallback;
 import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode.ValueReader;
 import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode.ValueWriter;
-import io.github.forgestove.flexconfig.foundation.ui.core.UiStyle;
-import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.platform.FlexConfigServices;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -35,11 +33,11 @@ public record RootConfigNode(
 	public static @NotNull RootConfigNode create(Object defaultConfig, String modId, String fileName, ConfigType type) {
 		return new Builder(defaultConfig, modId, fileName, type).build();
 	}
-	public @NotNull UiText getTitle() {
-		return UiText.empty();
+	public @NotNull ConfigText getTitle() {
+		return ConfigText.empty();
 	}
 	@Override
-	public @Nullable UiText getTooltip() {
+	public @Nullable ConfigText getTooltip() {
 		return null;
 	}
 	@Override
@@ -70,13 +68,13 @@ public record RootConfigNode(
 		return categories.stream().allMatch(node -> node.isActiveValue(config));
 	}
 	@Override
-	public @Nullable UiText validate(Object config) {
-		UiText error = null;
+	public @Nullable ConfigText validate(Object config) {
+		ConfigText error = null;
 		for (var node : categories) {
 			var result = node.validate(config);
 			if (result == null) continue;
 			if (error == null) error = result;
-			else return Translation.MULTIPLE_ERRORS;
+			else return ConfigText.MULTIPLE_ERRORS;
 		}
 		return error;
 	}
@@ -203,7 +201,7 @@ public record RootConfigNode(
 			var defaultCategory = FieldAccess.getFieldValue(categoryField, defaultConfig);
 			var categoryKey = ConfigTranslationKeys.category(modId, categoryField.getName());
 			var categoryBuilder = CategoryConfigNode.builder()
-				.title(UiText.translatable(categoryKey))
+				.title(ConfigText.translatable(categoryKey))
 				.icon(categoryField.getAnnotation(Category.class).value());
 			for (var valueField : FieldAccess.collectOrderedFields(categoryField.getType()))
 				if (valueField.isAnnotationPresent(Category.class)) {
@@ -222,7 +220,7 @@ public record RootConfigNode(
 			var pathKey = buildPathKey(path);
 			var categoryKey = ConfigTranslationKeys.category(modId, pathKey);
 			var builder = CategoryConfigNode.builder()
-				.title(UiText.translatable(categoryKey))
+				.title(ConfigText.translatable(categoryKey))
 				.icon(subCategoryField.getAnnotation(Category.class).value());
 			for (var valueField : FieldAccess.collectOrderedFields(subCategoryField.getType()))
 				if (valueField.isAnnotationPresent(Category.class)) {
@@ -254,16 +252,15 @@ public record RootConfigNode(
 			var pathKey = buildPathKey(path);
 			var titleKey = ConfigTranslationKeys.option(modId, pathKey, valueName);
 			var fullPath = (pathKey.isEmpty() ? "" : pathKey + ".") + valueName;
-			var tooltip = UiText.translatable(ConfigTranslationKeys.tooltip(titleKey));
-			if (valueField.isAnnotationPresent(WarnCheat.class))
-				tooltip = tooltip.copy().append("\n").append(Translation.WARN_CHEAT_TOOLTIP.copy().withStyle(UiStyle.RED));
-			final var finalTooltip = tooltip;
+			var tooltip = ConfigText.translatable(ConfigTranslationKeys.tooltip(titleKey));
+			var warnCheat = valueField.isAnnotationPresent(WarnCheat.class);
 			categoryBuilder.value(valueBuilder -> valueBuilder.valueType(type)
 				.field(valueField)
 				.name(valueName)
 				.path(fullPath)
-				.title(UiText.translatable(titleKey))
-				.tooltip(finalTooltip)
+				.title(ConfigText.translatable(titleKey))
+				.tooltip(tooltip)
+				.warnCheat(warnCheat)
 				.defaultValue(treeDefault)
 				.colorValue(valueField.getAnnotation(ColorValue.class))
 				.elementType(elementType)

@@ -2,12 +2,14 @@ package io.github.forgestove.flexconfig.foundation.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.InputConstants.Key;
 import com.mojang.blaze3d.platform.InputConstants.Type;
+import io.github.forgestove.flexconfig.foundation.ClientEnvironment;
+import io.github.forgestove.flexconfig.foundation.ConfigText;
 import io.github.forgestove.flexconfig.foundation.tree.CategoryConfigNode;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
-import io.github.forgestove.flexconfig.foundation.ui.factory.EntryKeybind;
+import io.github.forgestove.flexconfig.foundation.keybind.EntryKeybind;
 import io.github.forgestove.flexconfig.foundation.ui.factory.KeybindState;
 import io.github.forgestove.flexconfig.foundation.ui.factory.KeybindSupport;
-import io.github.forgestove.flexconfig.foundation.ui.model.RowTypeRegistry;
+import io.github.forgestove.flexconfig.foundation.ui.model.RowRegistry;
 import io.github.forgestove.flexconfig.foundation.ui.row.KeybindRow;
 import net.minecraft.client.KeyMapping;
 import org.jetbrains.annotations.Nullable;
@@ -18,7 +20,15 @@ import java.util.List;
 public class MinecraftKeybinds implements KeybindSupport {
 	public static final MinecraftKeybinds INSTANCE = new MinecraftKeybinds();
 	static {
-		RowTypeRegistry.register(Key.class, KeybindRow::new);
+		ClientEnvironment.install(INSTANCE::singleplayerServer);
+		RowRegistry.registerTypeProvider(
+			(ctx, node, depth) -> {
+				var row = new KeybindRow(ctx, node);
+				row.setDepth(depth);
+				return List.of(row);
+			},
+			Key.class
+		);
 	}
 	private static Key key(EntryKeybind keybind) {
 		var type = switch (keybind.type()) {
@@ -139,11 +149,11 @@ public class MinecraftKeybinds implements KeybindSupport {
 		for (var mapping : ClientUtil.mc.options.keyMappings)
 			if (mapping.getCategory().equals("key.categories." + modId)) modMappings.add(mapping);
 		if (modMappings.isEmpty()) return null;
-		var builder = CategoryConfigNode.builder().title(Translation.KEYBINDS_LABEL);
+		var builder = CategoryConfigNode.builder().title(ConfigText.KEYBINDS_LABEL);
 		modMappings.forEach(mapping -> builder.value(value -> value.valueType(Key.class)
 			.name(mapping.getName())
 			.path("keybinds." + mapping.getName())
-			.title(UiText.translatable(mapping.getName()))
+			.title(ConfigText.translatable(mapping.getName()))
 			.defaultValue(mapping.getDefaultKey())
 			.valueReader(config -> ClientUtil.boundKey(mapping))
 			.valueWriter((config, valueKey) -> mapping.setKey((Key) valueKey))

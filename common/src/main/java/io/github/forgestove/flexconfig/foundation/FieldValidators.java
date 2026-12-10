@@ -5,7 +5,6 @@ import io.github.forgestove.flexconfig.foundation.FieldRange.Allowed;
 import io.github.forgestove.flexconfig.foundation.FieldRange.Interval;
 import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode.SliderRange;
 import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode.ValueValidator;
-import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -29,11 +28,11 @@ public class FieldValidators {
 		return type == int.class || type == Integer.class || type == long.class || type == Long.class || type == float.class
 			|| type == Float.class || type == double.class || type == Double.class;
 	}
-	private static UiText message(FieldRange range) {
-		return UiText.translatable("flexconfig.validator.range", range.display());
+	private static ConfigText message(FieldRange range) {
+		return ConfigText.translatable("flexconfig.validator.range", range.display());
 	}
-	private static UiText patternMessage(FieldPattern pattern) {
-		return UiText.translatable("flexconfig.validator.pattern", pattern.display());
+	private static ConfigText patternMessage(FieldPattern pattern) {
+		return ConfigText.translatable("flexconfig.validator.pattern", pattern.display());
 	}
 	public static @Nullable SliderRange sliderRange(Field field) {
 		var annotation = field.getAnnotation(Range.class);

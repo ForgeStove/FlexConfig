@@ -1,5 +1,6 @@
 package io.github.forgestove.flexconfig.foundation.ui.model;
 import io.github.forgestove.flexconfig.foundation.ui.compat.SearchMatcher;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.row.ConfigRow;
 import io.github.forgestove.flexconfig.foundation.ui.row.SearchHeaderRow;
 import io.github.forgestove.flexconfig.foundation.ui.row.ValueRow;
@@ -30,9 +31,9 @@ public class SearchIndex {
 	}
 	private static boolean containsQuery(ValueRow valueRow, String needle) {
 		var node = valueRow.node();
-		if (SearchMatcher.contains(node.getTitle().getString().toLowerCase(Locale.ROOT), needle)) return true;
+		if (SearchMatcher.contains(UiText.from(node.getTitle()).getString().toLowerCase(Locale.ROOT), needle)) return true;
 		if (SearchMatcher.contains(node.getPath().toLowerCase(Locale.ROOT), needle)) return true;
-		var tooltip = node.getTooltip();
+		var tooltip = UiText.fromNullable(node.getTooltip());
 		return tooltip != null && SearchMatcher.contains(tooltip.getString().toLowerCase(Locale.ROOT), needle);
 	}
 	public static void clearHighlights(ConfigUiModel model) {

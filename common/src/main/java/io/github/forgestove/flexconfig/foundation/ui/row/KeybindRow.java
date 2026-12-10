@@ -2,7 +2,7 @@ package io.github.forgestove.flexconfig.foundation.ui.row;
 import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
-import io.github.forgestove.flexconfig.foundation.ui.factory.EntryKeybind;
+import io.github.forgestove.flexconfig.foundation.keybind.EntryKeybind;
 import io.github.forgestove.flexconfig.foundation.ui.factory.KeybindState;
 import io.github.forgestove.flexconfig.foundation.ui.factory.Keybinds;
 import io.github.forgestove.flexconfig.foundation.ui.model.CaptureTarget;
@@ -79,7 +79,7 @@ public class KeybindRow extends ValueRow implements CaptureTarget, KeybindConfli
 	}
 	@Override
 	public UiText displayTitle() {
-		return node.getTitle();
+		return UiText.from(node.getTitle());
 	}
 	@Override
 	public void applyConflict(KeybindState state, List<UiText> usages) {

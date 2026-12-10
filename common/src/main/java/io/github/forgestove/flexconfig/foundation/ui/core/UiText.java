@@ -1,4 +1,5 @@
 package io.github.forgestove.flexconfig.foundation.ui.core;
+import io.github.forgestove.flexconfig.foundation.ConfigText;
 import io.github.forgestove.flexconfig.foundation.TranslationKeyRegistry;
 import org.jetbrains.annotations.Nullable;
 public sealed interface UiText {
@@ -19,6 +20,16 @@ public sealed interface UiText {
 	}
 	static UiText nativeText(Object value) {
 		return new Native(value, UiStyle.EMPTY);
+	}
+	static UiText from(ConfigText text) {
+		return switch (text) {
+			case ConfigText.Literal literal -> literal(literal.text());
+			case ConfigText.Translatable translatable -> translatable(translatable.key(), translatable.args());
+			case ConfigText.Composite composite -> from(composite.left()).append(from(composite.right()));
+		};
+	}
+	static @Nullable UiText fromNullable(@Nullable ConfigText text) {
+		return text == null ? null : from(text);
 	}
 	static @Nullable UiText from(@Nullable Object component) {
 		return component == null ? null : nativeText(component);

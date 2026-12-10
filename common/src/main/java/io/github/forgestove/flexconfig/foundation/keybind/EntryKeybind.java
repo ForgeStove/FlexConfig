@@ -1,5 +1,4 @@
-package io.github.forgestove.flexconfig.foundation.ui.factory;
-import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
+package io.github.forgestove.flexconfig.foundation.keybind;
 public record EntryKeybind(Type type, int code, int modifierFlags) {
 	public static final int NONE = 0;
 	public static final int SHIFT = 1;
@@ -39,9 +38,6 @@ public record EntryKeybind(Type type, int code, int modifierFlags) {
 	}
 	public EntryKeybind physicalKey() {
 		return modifierFlags == NONE ? this : new EntryKeybind(type, code, NONE);
-	}
-	public UiText getDisplayName() {
-		return Keybinds.support().displayName(this);
 	}
 	public String serialize() {
 		if (isUnbound()) return "";

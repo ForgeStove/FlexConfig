@@ -5,12 +5,13 @@ import io.github.forgestove.flexconfig.api.annotation.Category;
 import io.github.forgestove.flexconfig.api.annotation.ColorValue;
 import io.github.forgestove.flexconfig.api.registration.ConfigValueRegistry;
 import io.github.forgestove.flexconfig.foundation.FieldRange.Allowed;
-import io.github.forgestove.flexconfig.foundation.client.Translation;
 import io.github.forgestove.flexconfig.foundation.toml.TomlHexInt;
 import io.github.forgestove.flexconfig.foundation.toml.TomlParser;
 import io.github.forgestove.flexconfig.foundation.toml.TomlTable;
 import io.github.forgestove.flexconfig.foundation.toml.TomlWriter;
+import io.github.forgestove.flexconfig.platform.FlexConfigClientServices;
 import io.github.forgestove.flexconfig.platform.FlexConfigServices;
+import io.github.forgestove.flexconfig.platform.services.CommentService;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -385,20 +386,30 @@ public class ConfigSerializer<C> {
 	private @Nullable String rangeComment(Field field) {
 		var range = FieldRange.of(field);
 		if (range == null) return null;
+		var source = commentSource();
+		if (source == null) return null;
 		var key = range instanceof Allowed ? "flexconfig.comment.allowed" : "flexconfig.comment.range";
-		var template = FlexConfigServices.PLATFORM.isClient() ? Translation.getString(key) : null;
+		var template = source.get(key);
 		return template == null ? null : template.formatted(range.display());
 	}
 	private @Nullable String patternComment(Field field) {
 		var pattern = FieldPattern.of(field);
 		if (pattern == null) return null;
-		var template = FlexConfigServices.PLATFORM.isClient() ? Translation.getString("flexconfig.comment.pattern") : null;
+		var source = commentSource();
+		if (source == null) return null;
+		var template = source.get("flexconfig.comment.pattern");
 		return template == null ? null : template.formatted(pattern.display());
 	}
-	private String translate(String key) {
-		if (translationPrefix == null || !FlexConfigServices.PLATFORM.isClient()) return null;
-		key = "%s.%s".formatted(translationPrefix, key);
-		return Translation.getString(key);
+	private @Nullable String translate(String key) {
+		if (translationPrefix == null) return null;
+		var source = commentSource();
+		return source == null ? null : source.get("%s.%s".formatted(translationPrefix, key));
+	}
+	private static @Nullable CommentService commentSource() {
+		return FlexConfigServices.PLATFORM.isClient() ? ClientComments.SOURCE : null;
+	}
+	private static final class ClientComments {
+		private static final CommentService SOURCE = FlexConfigClientServices.COMMENTS;
 	}
 	private Map<String, Object> buildFlatValueMap(TomlTable config) {
 		var map = new HashMap<String, Object>();

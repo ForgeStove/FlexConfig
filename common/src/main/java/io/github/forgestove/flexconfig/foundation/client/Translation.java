@@ -10,7 +10,6 @@ public class Translation {
 	public static final UiText OFF_LABEL = UiText.literal("❌");
 	public static final UiText RESET_TOOLTIP = UiText.translatable("controls.reset");
 	public static final UiText UNDO_TOOLTIP = UiText.translatable("flexconfig.undo.tooltip");
-	public static final UiText KEYBINDS_LABEL = UiText.translatable("flexconfig.keybinds");
 	public static final UiText CANCEL_LABEL = UiText.translatable("gui.cancel");
 	public static final UiText BACK_LABEL = UiText.translatable("gui.back");
 	public static final UiText SAVE_UNAVAILABLE = UiText.translatable("flexconfig.save_unavailable");
@@ -30,7 +29,6 @@ public class Translation {
 	public static final UiText IGNORE_RESTART_LABEL = UiText.translatable("flexconfig.restart.return");
 	public static final UiText COLOR_PICKER_TOOLTIP = UiText.translatable("flexconfig.color_picker.tooltip");
 	public static final UiText UNSUPPORTED_TYPE = UiText.translatable("flexconfig.unsupported_type");
-	public static final UiText MULTIPLE_ERRORS = UiText.translatable("flexconfig.validator.multiple_errors");
 	public static final UiText UNLOCK_TOOLTIP = UiText.translatable("flexconfig.unlock.tooltip");
 	public static final UiText LOCKED_TOOLTIP = UiText.translatable("flexconfig.locked.tooltip");
 	public static final UiText CLOSE_TOOLTIP = UiText.translatable("flexconfig.close");
@@ -43,7 +41,6 @@ public class Translation {
 	public static final UiText SEARCH_PLACEHOLDER = UiText.translatable("flexconfig.search.placeholder");
 	public static final UiText TOAST_UNDONE = UiText.translatable("flexconfig.toast.undone");
 	public static final UiText TOOLTIP_CHANGED = UiText.translatable("flexconfig.tooltip.changed");
-	public static final UiText WARN_CHEAT_TOOLTIP = UiText.translatable("flexconfig.warn.cheat.tooltip");
 	public static UiText pageResetToast(int count) {
 		return UiText.translatable("flexconfig.toast.page_reset", count);
 	}

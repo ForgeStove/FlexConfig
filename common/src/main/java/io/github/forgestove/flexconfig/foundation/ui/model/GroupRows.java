@@ -3,6 +3,7 @@ import io.github.forgestove.flexconfig.api.ConfigTranslationKeys;
 import io.github.forgestove.flexconfig.api.annotation.Category;
 import io.github.forgestove.flexconfig.api.annotation.ColorValue;
 import io.github.forgestove.flexconfig.api.registration.ConfigCondition;
+import io.github.forgestove.flexconfig.foundation.ConfigText;
 import io.github.forgestove.flexconfig.foundation.FieldAccess;
 import io.github.forgestove.flexconfig.foundation.FieldValidators;
 import io.github.forgestove.flexconfig.foundation.tree.CollectionElement;
@@ -75,16 +76,13 @@ public class GroupRows {
 				continue;
 			}
 			var node = fieldNode(ctx, field, element, defaults, path, keyPrefix, bindingKey, lockOwner);
-			if (node.getValueType() == List.class) {
+			var collection = node.getValueType() == List.class;
+			if (collection) {
 				var cached = element.nestedElements(bindingKey);
 				if (cached != null) node.setElements(cached);
-				CollectionRows.append(ctx, node, depth, out);
-				element.putNestedElements(bindingKey, node.getElements(ctx.config()));
-			} else {
-				var row = RowTypeRegistry.create(ctx, node);
-				row.setDepth(depth);
-				out.add(row);
 			}
+			out.addAll(RowRegistry.get(ctx, node, depth));
+			if (collection) element.putNestedElements(bindingKey, node.getElements(ctx.config()));
 		}
 	}
 	private static ValueConfigNode fieldNode(
@@ -130,8 +128,8 @@ public class GroupRows {
 			.field(field)
 			.name(field.getName())
 			.path("%s.%s".formatted(path, field.getName()))
-			.title(UiText.translatable(fieldKey))
-			.tooltip(UiText.translatable(ConfigTranslationKeys.tooltip(fieldKey)))
+			.title(ConfigText.translatable(fieldKey))
+			.tooltip(ConfigText.translatable(ConfigTranslationKeys.tooltip(fieldKey)))
 			.defaultValue(defaultValue)
 			.elementType(elementType)
 			.colorValue(field.getAnnotation(ColorValue.class))

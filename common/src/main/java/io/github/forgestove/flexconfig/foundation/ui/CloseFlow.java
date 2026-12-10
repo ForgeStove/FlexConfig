@@ -1,5 +1,6 @@
 package io.github.forgestove.flexconfig.foundation.ui;
 import io.github.forgestove.flexconfig.api.RestartType;
+import io.github.forgestove.flexconfig.foundation.ConfigText;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiMotion;
@@ -131,7 +132,7 @@ public class CloseFlow {
 			new Choice(Translation.IGNORE_RESTART_LABEL, Style.SECONDARY, () -> beginClose(host::close))
 		);
 	}
-	private @Nullable UiText validate() {
+	private @Nullable ConfigText validate() {
 		return session.validate();
 	}
 }

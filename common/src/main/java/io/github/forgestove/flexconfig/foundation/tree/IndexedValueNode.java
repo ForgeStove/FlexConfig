@@ -1,7 +1,7 @@
 package io.github.forgestove.flexconfig.foundation.tree;
 import io.github.forgestove.flexconfig.api.ConfigTranslationKeys;
+import io.github.forgestove.flexconfig.foundation.ConfigText;
 import io.github.forgestove.flexconfig.foundation.FieldAccess;
-import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.Array;
@@ -33,9 +33,9 @@ public class IndexedValueNode {
 				declared = FieldAccess.boxed(field.getType());
 				shape = FieldAccess.elementShape(field);
 				keyPrefix = keyPrefix + "." + part.name();
-				if (shape == null) title = UiText.translatable(keyPrefix);
+				if (shape == null) title = ConfigText.translatable(keyPrefix);
 				else {
-					collectionTitle = UiText.translatable(keyPrefix);
+					collectionTitle = ConfigText.translatable(keyPrefix);
 					title = collectionTitle;
 				}
 			}

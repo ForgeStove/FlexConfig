@@ -3,22 +3,21 @@ import com.google.common.collect.ImmutableList;
 import io.github.forgestove.flexconfig.api.CategoryIcon;
 import io.github.forgestove.flexconfig.api.RestartType;
 import io.github.forgestove.flexconfig.foundation.ConfigChangeDispatcher;
-import io.github.forgestove.flexconfig.foundation.client.Translation;
-import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
+import io.github.forgestove.flexconfig.foundation.ConfigText;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.UnaryOperator;
 public class CategoryConfigNode implements ConfigNode {
-	private UiText title;
-	private UiText tooltip;
+	private ConfigText title;
+	private ConfigText tooltip;
 	private CategoryIcon icon = CategoryIcon.NONE;
 	private ImmutableList<ConfigNode> children;
 	public static Builder builder() {
 		return new Builder();
 	}
 	@NotNull
-	public UiText getTitle() {
+	public ConfigText getTitle() {
 		return title;
 	}
 	@NotNull
@@ -27,7 +26,7 @@ public class CategoryConfigNode implements ConfigNode {
 	}
 	@Nullable
 	@Override
-	public UiText getTooltip() {
+	public ConfigText getTooltip() {
 		return tooltip;
 	}
 	@Override
@@ -61,13 +60,13 @@ public class CategoryConfigNode implements ConfigNode {
 	}
 	@Nullable
 	@Override
-	public UiText validate(Object config) {
-		UiText error = null;
+	public ConfigText validate(Object config) {
+		ConfigText error = null;
 		for (var node : children) {
 			var result = node.validate(config);
 			if (result == null) continue;
 			if (error == null) error = result;
-			else return Translation.MULTIPLE_ERRORS;
+			else return ConfigText.MULTIPLE_ERRORS;
 		}
 		return error;
 	}
@@ -117,11 +116,11 @@ public class CategoryConfigNode implements ConfigNode {
 			node = new CategoryConfigNode();
 			childrenBuilder = ImmutableList.builder();
 		}
-		public Builder title(UiText title) {
+		public Builder title(ConfigText title) {
 			node.title = title;
 			return this;
 		}
-		public Builder tooltip(UiText tooltip) {
+		public Builder tooltip(ConfigText tooltip) {
 			node.tooltip = tooltip;
 			return this;
 		}
