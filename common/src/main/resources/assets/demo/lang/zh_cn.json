@@ -19,7 +19,7 @@
 	"flexconfig.config.option.advanced.description": "描述",
 	"flexconfig.config.option.advanced.description.tooltip": "演示带最大长度的字符串。",
 	"flexconfig.config.option.advanced.precision": "精度",
-	"flexconfig.config.option.advanced.precision.tooltip": "演示不带滑块的范围整数。",
+	"flexconfig.config.option.advanced.precision.tooltip": "演示不带滑块的整数集合。",
 	"flexconfig.config.option.advanced.seed": "世界种子",
 	"flexconfig.config.option.advanced.seed.tooltip": "演示不带滑块的范围长整数。",
 	"flexconfig.config.option.appearance.accentColor": "强调色",

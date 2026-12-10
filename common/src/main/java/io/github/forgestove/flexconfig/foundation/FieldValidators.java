@@ -1,175 +1,125 @@
 package io.github.forgestove.flexconfig.foundation;
 import com.mojang.logging.LogUtils;
-import io.github.forgestove.flexconfig.api.annotation.DoubleRange;
-import io.github.forgestove.flexconfig.api.annotation.FloatRange;
-import io.github.forgestove.flexconfig.api.annotation.IntRange;
-import io.github.forgestove.flexconfig.api.annotation.LongRange;
-import io.github.forgestove.flexconfig.api.annotation.StringLength;
-import io.github.forgestove.flexconfig.foundation.client.Translation;
+import io.github.forgestove.flexconfig.api.annotation.Range;
+import io.github.forgestove.flexconfig.foundation.FieldRange.Allowed;
+import io.github.forgestove.flexconfig.foundation.FieldRange.Interval;
 import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode.SliderRange;
 import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode.ValueValidator;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
-import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
-import java.lang.annotation.Annotation;
 import java.lang.reflect.Field;
-import java.util.Map;
-import java.util.function.Function;
-import java.util.function.Predicate;
 public class FieldValidators {
 	private static final Logger LOGGER = LogUtils.getLogger();
-	private static final Map<Class<?>, ValidatorFactory<?>> VALIDATOR_FACTORIES = Map.of(
-		Integer.class,
-		(ValidatorFactory<Integer>) field -> validator(
-			field,
-			IntRange.class,
-			r -> validate(v -> v < r.min(), v -> v > r.max(), r.min(), r.max())
-		),
-		Long.class,
-		(ValidatorFactory<Long>) field -> validator(
-			field,
-			LongRange.class,
-			r -> validate(v -> v < r.min(), v -> v > r.max(), r.min(), r.max())
-		),
-		Float.class,
-		(ValidatorFactory<Float>) field -> validator(
-			field,
-			FloatRange.class,
-			r -> validate(v -> v < r.min(), v -> v > r.max(), r.min(), r.max())
-		),
-		Double.class,
-		(ValidatorFactory<Double>) field -> validator(
-			field,
-			DoubleRange.class,
-			r -> validate(v -> v < r.min(), v -> v > r.max(), r.min(), r.max())
-		),
-		String.class,
-		(ValidatorFactory<String>) field -> validator(
-			field,
-			StringLength.class,
-			r -> validate(v -> v.length() < r.min(), v -> v.length() > r.max(), r.min(), r.max())
-		)
-	);
-	@SuppressWarnings("unchecked")
-	public static @Nullable ValueValidator validatorFor(Class<?> type, Field valueField) {
-		var factory = (ValidatorFactory<Object>) VALIDATOR_FACTORIES.get(type);
-		var validator = factory == null ? null : factory.create(valueField);
-		return validator == null ? null : validator::validate;
+	public static @Nullable ValueValidator validatorFor(Class<?> type, Field field) {
+		var range = FieldRange.of(field);
+		if (range == null) return null;
+		if (type == String.class) return value -> value instanceof String text && !range.allows(text.length())
+			? message(range)
+			: null;
+		if (!isNumber(type)) return null;
+		return value -> value instanceof Number number && !range.allows(number) ? message(range) : null;
 	}
-	private static <V, A extends Annotation> @Nullable TypedValidator<V> validator(
-		Field valueField,
-		Class<A> annotationType,
-		Function<A, TypedValidator<V>> validatorFactory
-	) {
-		var annotation = valueField.getAnnotation(annotationType);
-		return annotation == null ? null : validatorFactory.apply(annotation);
+	private static boolean isNumber(Class<?> type) {
+		return type == int.class || type == Integer.class || type == long.class || type == Long.class || type == float.class
+			|| type == Float.class || type == double.class || type == Double.class;
 	}
-	private static <V> TypedValidator<V> validate(Predicate<V> belowMin, Predicate<V> aboveMax, Number min, Number max) {
-		return value -> {
-			if (belowMin.test(value)) return Translation.VALIDATOR_MIN.copy().append(String.valueOf(min));
-			if (aboveMax.test(value)) return Translation.VALIDATOR_MAX.copy().append(String.valueOf(max));
-			return null;
-		};
+	private static UiText message(FieldRange range) {
+		return UiText.translatable("flexconfig.validator.range", range.display());
 	}
 	public static @Nullable SliderRange sliderRange(Field field) {
-		var intRange = field.getAnnotation(IntRange.class);
-		if (intRange != null && intRange.slider()) return bounds(
-			field,
-			intRange.min() != Integer.MIN_VALUE,
-			intRange.max() != Integer.MAX_VALUE,
-			intRange.min(),
-			intRange.max(),
-			intRange.step()
-		);
-		var longRange = field.getAnnotation(LongRange.class);
-		if (longRange != null && longRange.slider()) return bounds(
-			field,
-			longRange.min() != Long.MIN_VALUE,
-			longRange.max() != Long.MAX_VALUE,
-			longRange.min(),
-			longRange.max(),
-			longRange.step()
-		);
-		var floatRange = field.getAnnotation(FloatRange.class);
-		if (floatRange != null && floatRange.slider()) return bounds(
-			field,
-			floatRange.min() != -Float.MAX_VALUE,
-			floatRange.max() != Float.MAX_VALUE,
-			floatRange.min(),
-			floatRange.max(),
-			floatRange.step()
-		);
-		var doubleRange = field.getAnnotation(DoubleRange.class);
-		if (doubleRange != null && doubleRange.slider()) return bounds(
-			field,
-			doubleRange.min() != -Double.MAX_VALUE,
-			doubleRange.max() != Double.MAX_VALUE,
-			doubleRange.min(),
-			doubleRange.max(),
-			doubleRange.step()
-		);
-		return null;
-	}
-	private static SliderRange bounds(Field field, boolean hasMin, boolean hasMax, double min, double max, double step) {
-		if (!hasMin || !hasMax)
-			throw new IllegalArgumentException("Option '%s' sets slider = true, so its range must spell out both min and max".formatted(
-				field.getName()));
+		var annotation = field.getAnnotation(Range.class);
+		if (annotation == null || !annotation.slider()) return null;
+		var type = field.getType();
+		if (type == String.class)
+			throw new IllegalArgumentException("Option '%s' sets slider = true on a String".formatted(field.getName()));
+		var step = annotation.step();
 		if (step < 0) throw new IllegalArgumentException("Option '%s' has a negative slider step".formatted(field.getName()));
-		return new SliderRange(min, max, step);
+		if ((type == int.class || type == Integer.class || type == long.class || type == Long.class) && step != Math.rint(step))
+			throw new IllegalArgumentException(
+				"Option '%s' has a fractional slider step for an integer option".formatted(field.getName()));
+		var range = FieldRange.of(field);
+		if (!(range instanceof Interval interval) || !interval.sliderCompatible())
+			throw new IllegalArgumentException(
+				"Option '%s' sets slider = true, so its range must be a closed interval with both bounds".formatted(field.getName()));
+		return new SliderRange(interval.min().doubleValue(), interval.max().doubleValue(), step);
 	}
-	public static int correct(Field field, int value) {
-		var range = field.getAnnotation(IntRange.class);
+	public static @Nullable Integer correct(Field field, int value) {
+		var range = FieldRange.of(field);
 		if (range == null) return value;
-		var corrected = Mth.clamp(value, range.min(), range.max());
-		if (corrected != value) corrected(field, value, corrected, range.min(), range.max());
-		return corrected;
-	}
-	private static void corrected(Field field, Object from, Object to, Object min, Object max) {
-		LOGGER.warn("Corrected '{}' from {} to {} (allowed {}..{})", field.getName(), from, to, min, max);
-	}
-	public static long correct(Field field, long value) {
-		var range = field.getAnnotation(LongRange.class);
-		if (range == null) return value;
-		var corrected = Mth.clamp(value, range.min(), range.max());
-		if (corrected != value) corrected(field, value, corrected, range.min(), range.max());
-		return corrected;
-	}
-	public static float correct(Field field, float value) {
-		var range = field.getAnnotation(FloatRange.class);
-		if (range == null || Float.isNaN(value)) return value;
-		var corrected = Mth.clamp(value, range.min(), range.max());
-		if (corrected != value) corrected(field, value, corrected, range.min(), range.max());
-		return corrected;
-	}
-	public static double correct(Field field, double value) {
-		var range = field.getAnnotation(DoubleRange.class);
-		if (range == null || Double.isNaN(value)) return value;
-		var corrected = Mth.clamp(value, range.min(), range.max());
-		if (corrected != value) corrected(field, value, corrected, range.min(), range.max());
-		return corrected;
-	}
-	@Nullable
-	public static String correct(Field field, String value) {
-		var range = field.getAnnotation(StringLength.class);
-		if (range == null) return value;
-		if (value.length() > range.max()) {
-			LOGGER.warn("Truncated '{}' to {} characters (allowed {}..{})", field.getName(), range.max(), range.min(), range.max());
-			return value.substring(0, range.max());
+		var corrected = range.clamp(value);
+		if (corrected == null) {
+			rejected(field, value, range);
+			return null;
 		}
-		if (value.length() < range.min()) {
-			LOGGER.warn("Ignoring '{}': length {} is below the minimum {}", field.getName(), value.length(), range.min());
+		if (corrected.intValue() != value) corrected(field, value, corrected, range.display());
+		return corrected.intValue();
+	}
+	public static @Nullable Long correct(Field field, long value) {
+		var range = FieldRange.of(field);
+		if (range == null) return value;
+		var corrected = range.clamp(value);
+		if (corrected == null) {
+			rejected(field, value, range);
+			return null;
+		}
+		if (corrected.longValue() != value) corrected(field, value, corrected, range.display());
+		return corrected.longValue();
+	}
+	public static @Nullable Float correct(Field field, float value) {
+		if (Float.isNaN(value)) return value;
+		var range = FieldRange.of(field);
+		if (range == null) return value;
+		var corrected = range.clamp(value);
+		if (corrected == null) {
+			rejected(field, value, range);
+			return null;
+		}
+		if (corrected.floatValue() != value) corrected(field, value, corrected, range.display());
+		return corrected.floatValue();
+	}
+	public static @Nullable Double correct(Field field, double value) {
+		if (Double.isNaN(value)) return value;
+		var range = FieldRange.of(field);
+		if (range == null) return value;
+		var corrected = range.clamp(value);
+		if (corrected == null) {
+			rejected(field, value, range);
+			return null;
+		}
+		if (corrected.doubleValue() != value) corrected(field, value, corrected, range.display());
+		return corrected.doubleValue();
+	}
+	public static @Nullable String correct(Field field, String value) {
+		var range = FieldRange.of(field);
+		if (range == null) return value;
+		if (range instanceof Allowed) {
+			if (range.allows(value.length())) return value;
+			LOGGER.warn("Ignoring '{}': length {} is not allowed ({})", field.getName(), value.length(), range.display());
+			return null;
+		}
+		var interval = (Interval) range;
+		var length = value.length();
+		var upper = FieldRange.compare(length, interval.max());
+		if (upper > 0 || upper == 0 && !interval.maxInclusive()) {
+			var max = interval.maxInclusive() ? interval.max().intValue() : FieldRange.decrement(interval.max()).intValue();
+			var allowedMax = Math.max(0, max);
+			if (length <= allowedMax) return value;
+			LOGGER.warn("Truncated '{}' to {} characters (allowed {})", field.getName(), allowedMax, range.display());
+			return value.substring(0, allowedMax);
+		}
+		var lower = FieldRange.compare(length, interval.min());
+		if (lower < 0 || lower == 0 && !interval.minInclusive()) {
+			LOGGER.warn("Ignoring '{}': length {} is outside the allowed range ({})", field.getName(), length, range.display());
 			return null;
 		}
 		return value;
 	}
-	@FunctionalInterface
-	private interface ValidatorFactory<V> {
-		@Nullable TypedValidator<V> create(Field valueField);
+	private static void rejected(Field field, Object value, FieldRange range) {
+		LOGGER.warn("Ignoring '{}': value {} is not allowed ({})", field.getName(), value, range.display());
 	}
-	@FunctionalInterface
-	private interface TypedValidator<V> {
-		@Nullable UiText validate(V value);
+	private static void corrected(Field field, Object from, Object to, String allowed) {
+		LOGGER.warn("Corrected '{}' from {} to {} (allowed {})", field.getName(), from, to, allowed);
 	}
 }

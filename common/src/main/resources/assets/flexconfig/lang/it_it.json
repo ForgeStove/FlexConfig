@@ -1,6 +1,7 @@
 {
 	"flexconfig.color_picker.tooltip": "Selettore colore",
-	"flexconfig.comment.range": "Intervallo: %s ~ %s",
+	"flexconfig.comment.allowed": "Valori consentiti: %s",
+	"flexconfig.comment.range": "Intervallo: %s",
 	"flexconfig.config.file.client": "Configurazione client",
 	"flexconfig.config.file.common": "Configurazione comune",
 	"flexconfig.config.file.server": "Configurazione server",
@@ -22,8 +23,7 @@
 	"flexconfig.undo.tooltip": "Annulla",
 	"flexconfig.unlock.tooltip": "Blocca sul server",
 	"flexconfig.unsupported_type": "Tipo di configurazione non supportato: ",
-	"flexconfig.validator.max": "Il valore non può essere maggiore di: ",
-	"flexconfig.validator.min": "Il valore non può essere minore di: ",
 	"flexconfig.validator.multiple_errors": "Sono presenti più errori",
+	"flexconfig.validator.range": "Il valore deve soddisfare: %s",
 	"flexconfig.warn.cheat.tooltip": "Attenzione: sul server potrebbe essere considerato barare"
 }

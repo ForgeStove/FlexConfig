@@ -19,7 +19,7 @@
 	"flexconfig.config.option.advanced.description": "Description",
 	"flexconfig.config.option.advanced.description.tooltip": "Demo string with a maximum length.",
 	"flexconfig.config.option.advanced.precision": "Precision",
-	"flexconfig.config.option.advanced.precision.tooltip": "Demo int range without a slider.",
+	"flexconfig.config.option.advanced.precision.tooltip": "Demo int set without a slider.",
 	"flexconfig.config.option.advanced.seed": "World Seed",
 	"flexconfig.config.option.advanced.seed.tooltip": "Demo long range without a slider.",
 	"flexconfig.config.option.appearance.accentColor": "Accent Color",

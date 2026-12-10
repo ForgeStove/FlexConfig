@@ -1,6 +1,7 @@
 {
 	"flexconfig.color_picker.tooltip": "Próbnik kolorów",
-	"flexconfig.comment.range": "Zakres: %s ~ %s",
+	"flexconfig.comment.allowed": "Dozwolone: %s",
+	"flexconfig.comment.range": "Zakres: %s",
 	"flexconfig.keybinds": "Przypisania klawiszy",
 	"flexconfig.locked.tooltip": "Ta wartość konfiguracyjna jest zablokowana przez serwer",
 	"flexconfig.quit.discard": "Nie zapisuj",
@@ -13,8 +14,7 @@
 	"flexconfig.undo.tooltip": "Cofnij",
 	"flexconfig.unlock.tooltip": "Zablokuj tę wartość konfiguracji na serwerze",
 	"flexconfig.unsupported_type": "Nieobsługiwany typ konfiguracji: ",
-	"flexconfig.validator.max": "Wartość nie może być większa niż: ",
-	"flexconfig.validator.min": "Wartość nie może być mniejsza niż: ",
 	"flexconfig.validator.multiple_errors": "Istnieje wiele błędów",
+	"flexconfig.validator.range": "Wartość musi spełniać: %s",
 	"flexconfig.warn.cheat.tooltip": "Ostrzeżenie: Może być uznane za oszukiwanie na serwerze"
 }

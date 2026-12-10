@@ -1,7 +1,8 @@
 {
 	"flexconfig.close": "Close",
 	"flexconfig.color_picker.tooltip": "Color Picker",
-	"flexconfig.comment.range": "Range: %s ~ %s",
+	"flexconfig.comment.allowed": "Allowed: %s",
+	"flexconfig.comment.range": "Range: %s",
 	"flexconfig.config.file.client": "Client Config",
 	"flexconfig.config.file.common": "Common Config",
 	"flexconfig.config.file.server": "Server Config",
@@ -39,8 +40,7 @@
 	"flexconfig.undo_changes": "Undo changes (%s)",
 	"flexconfig.unlock.tooltip": "Lock on the server",
 	"flexconfig.unsupported_type": "Unsupported config type: ",
-	"flexconfig.validator.max": "Value cannot be greater than: ",
-	"flexconfig.validator.min": "Value cannot be less than: ",
 	"flexconfig.validator.multiple_errors": "Multiple errors exist",
+	"flexconfig.validator.range": "Value must satisfy: %s",
 	"flexconfig.warn.cheat.tooltip": "Warning: May be considered cheating on server"
 }

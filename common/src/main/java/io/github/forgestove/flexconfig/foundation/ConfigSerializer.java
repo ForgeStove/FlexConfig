@@ -3,12 +3,8 @@ import com.mojang.logging.LogUtils;
 import io.github.forgestove.flexconfig.api.ConfigTranslationKeys;
 import io.github.forgestove.flexconfig.api.annotation.Category;
 import io.github.forgestove.flexconfig.api.annotation.ColorValue;
-import io.github.forgestove.flexconfig.api.annotation.DoubleRange;
-import io.github.forgestove.flexconfig.api.annotation.FloatRange;
-import io.github.forgestove.flexconfig.api.annotation.IntRange;
-import io.github.forgestove.flexconfig.api.annotation.LongRange;
-import io.github.forgestove.flexconfig.api.annotation.StringLength;
 import io.github.forgestove.flexconfig.api.registration.ConfigValueRegistry;
+import io.github.forgestove.flexconfig.foundation.FieldRange.Allowed;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
 import io.github.forgestove.flexconfig.foundation.toml.TomlHexInt;
 import io.github.forgestove.flexconfig.foundation.toml.TomlParser;
@@ -386,49 +382,12 @@ public class ConfigSerializer<C> {
 		sb.append(" ").append(line);
 	}
 	private @Nullable String rangeComment(Field field) {
-		var range = range(field);
+		var range = FieldRange.of(field);
 		if (range == null) return null;
-		var template = FlexConfigServices.PLATFORM.isClient() ? Translation.getString("flexconfig.comment.range") : null;
-		return template == null ? null : template.formatted(range.min(), range.max());
+		var key = range instanceof Allowed ? "flexconfig.comment.allowed" : "flexconfig.comment.range";
+		var template = FlexConfigServices.PLATFORM.isClient() ? Translation.getString(key) : null;
+		return template == null ? null : template.formatted(range.display());
 	}
-	private static @Nullable Range range(Field field) {
-		var intRange = field.getAnnotation(IntRange.class);
-		if (intRange != null) {
-			if (intRange.min() == Integer.MIN_VALUE && intRange.max() == Integer.MAX_VALUE) return null;
-			return new Range(Integer.toString(intRange.min()), Integer.toString(intRange.max()));
-		}
-		var longRange = field.getAnnotation(LongRange.class);
-		if (longRange != null) {
-			if (longRange.min() == Long.MIN_VALUE && longRange.max() == Long.MAX_VALUE) return null;
-			return new Range(Long.toString(longRange.min()), Long.toString(longRange.max()));
-		}
-		var floatRange = field.getAnnotation(FloatRange.class);
-		if (floatRange != null) {
-			if (floatRange.min() == -Float.MAX_VALUE && floatRange.max() == Float.MAX_VALUE) return null;
-			return new Range(decimal(floatRange.min()), decimal(floatRange.max()));
-		}
-		var doubleRange = field.getAnnotation(DoubleRange.class);
-		if (doubleRange != null) {
-			if (doubleRange.min() == -Double.MAX_VALUE && doubleRange.max() == Double.MAX_VALUE) return null;
-			return new Range(decimal(doubleRange.min()), decimal(doubleRange.max()));
-		}
-		var stringLength = field.getAnnotation(StringLength.class);
-		if (stringLength != null) {
-			if (stringLength.min() == 0 && stringLength.max() == Integer.MAX_VALUE) return null;
-			return new Range(Integer.toString(stringLength.min()), Integer.toString(stringLength.max()));
-		}
-		return null;
-	}
-	private static String decimal(float value) {
-		return trimZero(Float.toString(value));
-	}
-	private static String decimal(double value) {
-		return trimZero(Double.toString(value));
-	}
-	private static String trimZero(String value) {
-		return value.endsWith(".0") ? value.substring(0, value.length() - 2) : value;
-	}
-	private record Range(String min, String max) {}
 	private String translate(String key) {
 		if (translationPrefix == null || !FlexConfigServices.PLATFORM.isClient()) return null;
 		key = "%s.%s".formatted(translationPrefix, key);

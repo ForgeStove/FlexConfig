@@ -91,10 +91,6 @@ public record RootConfigNode(
 		categories.forEach(node -> node.flushPending(to));
 	}
 	@Override
-	public void syncPending(Object saved, Object active) {
-		categories.forEach(node -> node.syncPending(saved, active));
-	}
-	@Override
 	public void applyRestart(Object saved, Object active, RestartType restartType) {
 		ConfigChangeDispatcher.begin();
 		try {
@@ -102,6 +98,10 @@ public record RootConfigNode(
 		} finally {
 			ConfigChangeDispatcher.end();   // finally：节点抛异常也不会让派发深度卡住
 		}
+	}
+	@Override
+	public void syncPending(Object saved, Object active) {
+		categories.forEach(node -> node.syncPending(saved, active));
 	}
 	@Override
 	public void writeEditingToConfig(Object config) {
@@ -165,7 +165,7 @@ public record RootConfigNode(
 			var categoryKey = ConfigTranslationKeys.category(modId, categoryField.getName());
 			var categoryBuilder = CategoryConfigNode.builder()
 				.title(UiText.translatable(categoryKey))
-				.icon(categoryField.getAnnotation(Category.class).icon());
+				.icon(categoryField.getAnnotation(Category.class).value());
 			for (var valueField : FieldAccess.collectOrderedFields(categoryField.getType()))
 				if (valueField.isAnnotationPresent(Category.class)) {
 					if (!ConfigCondition.evaluate(valueField)) continue;
@@ -184,7 +184,7 @@ public record RootConfigNode(
 			var categoryKey = ConfigTranslationKeys.category(modId, pathKey);
 			var builder = CategoryConfigNode.builder()
 				.title(UiText.translatable(categoryKey))
-				.icon(subCategoryField.getAnnotation(Category.class).icon());
+				.icon(subCategoryField.getAnnotation(Category.class).value());
 			for (var valueField : FieldAccess.collectOrderedFields(subCategoryField.getType()))
 				if (valueField.isAnnotationPresent(Category.class)) {
 					if (!ConfigCondition.evaluate(valueField)) continue;

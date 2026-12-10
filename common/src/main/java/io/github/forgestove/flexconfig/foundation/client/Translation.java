@@ -29,8 +29,6 @@ public class Translation {
 	public static final UiText QUIT_GAME = UiText.translatable("menu.quit");
 	public static final UiText IGNORE_RESTART_LABEL = UiText.translatable("flexconfig.restart.return");
 	public static final UiText COLOR_PICKER_TOOLTIP = UiText.translatable("flexconfig.color_picker.tooltip");
-	public static final UiText VALIDATOR_MIN = UiText.translatable("flexconfig.validator.min");
-	public static final UiText VALIDATOR_MAX = UiText.translatable("flexconfig.validator.max");
 	public static final UiText UNSUPPORTED_TYPE = UiText.translatable("flexconfig.unsupported_type");
 	public static final UiText MULTIPLE_ERRORS = UiText.translatable("flexconfig.validator.multiple_errors");
 	public static final UiText UNLOCK_TOOLTIP = UiText.translatable("flexconfig.unlock.tooltip");

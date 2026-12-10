@@ -5,9 +5,8 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 @Target(ElementType.FIELD)
 @Retention(RetentionPolicy.RUNTIME)
-public @interface IntRange {
-	int min() default Integer.MIN_VALUE;
-	int max() default Integer.MAX_VALUE;
+public @interface Range {
+	String value();
 	boolean slider() default false;
-	int step() default 0;
+	double step() default 0;
 }

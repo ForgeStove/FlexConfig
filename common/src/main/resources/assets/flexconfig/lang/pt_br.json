@@ -1,6 +1,7 @@
 {
 	"flexconfig.color_picker.tooltip": "Escolha a cor",
-	"flexconfig.comment.range": "Intervalo: %s ~ %s",
+	"flexconfig.comment.allowed": "Permitidos: %s",
+	"flexconfig.comment.range": "Intervalo: %s",
 	"flexconfig.keybinds": "Atalhos do teclado",
 	"flexconfig.locked.tooltip": "Este valor de configuração está bloqueado pelo servidor",
 	"flexconfig.quit.discard": "Sair sem salvar",
@@ -13,8 +14,7 @@
 	"flexconfig.undo.tooltip": "Desfazer",
 	"flexconfig.unlock.tooltip": "Bloquear este valor de configuração no servidor",
 	"flexconfig.unsupported_type": "Tipo de configuração não suportado: ",
-	"flexconfig.validator.max": "Valor não pode ser maior que: ",
-	"flexconfig.validator.min": "Valor não pode ser menor que: ",
 	"flexconfig.validator.multiple_errors": "Existem vários erros",
+	"flexconfig.validator.range": "O valor deve satisfazer: %s",
 	"flexconfig.warn.cheat.tooltip": "Aviso: Pode ser considerado trapaça no servidor"
 }
