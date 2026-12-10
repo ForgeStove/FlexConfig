@@ -2,11 +2,15 @@ package io.github.forgestove.flexconfig.foundation.ui.model;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
 import io.github.forgestove.flexconfig.foundation.ui.row.ConfigRow;
 import io.github.forgestove.flexconfig.foundation.ui.row.SearchEmptyRow;
+import io.github.forgestove.flexconfig.foundation.ui.row.SearchHeaderRow;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 public class SearchSession {
 	private final RowContext ctx;
 	private final Runnable clearAction;
+	private final Map<String, SearchHeaderRow> headers = new HashMap<>();
 	public String query = "";
 	private boolean changedOnly;
 	private List<ConfigRow> results = List.of();
@@ -65,7 +69,7 @@ public class SearchSession {
 			dirty = false;
 			return;
 		}
-		var found = SearchIndex.search(ctx, model, query, changedOnly);
+		var found = SearchIndex.search(ctx, model, query, changedOnly, headers);
 		count = found.size();
 		if (found.isEmpty()) {
 			var message = query.isEmpty() ? Translation.SEARCH_NO_CHANGES : Translation.searchNoMatch(query);

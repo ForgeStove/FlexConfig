@@ -8,8 +8,15 @@ import io.github.forgestove.flexconfig.foundation.ui.row.ValueRow;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 public class SearchIndex {
-	public static List<ConfigRow> search(RowContext ctx, ConfigUiModel model, String query, boolean changedOnly) {
+	public static List<ConfigRow> search(
+		RowContext ctx,
+		ConfigUiModel model,
+		String query,
+		boolean changedOnly,
+		Map<String, SearchHeaderRow> headers
+	) {
 		var needle = query.trim().toLowerCase(Locale.ROOT);
 		var out = new ArrayList<ConfigRow>();
 		if (needle.isEmpty() && !changedOnly) return out;
@@ -24,7 +31,13 @@ public class SearchIndex {
 				}
 			}
 			if (matches.isEmpty()) continue;
-			out.add(new SearchHeaderRow(ctx, tab.title, 0));
+			var key = tab.group.key();
+			var header = headers.computeIfAbsent(key, ignored -> {
+				var row = new SearchHeaderRow(ctx, tab.title, 0);
+				row.stableKey(key);
+				return row;
+			});
+			out.add(header);
 			out.addAll(matches);
 		}
 		return out;

@@ -199,8 +199,17 @@ public final class ConfigValue {
 		return session.copyForEditing(value);
 	}
 	public boolean isDefaultValue(Object ignored) {
-		if (elementView) return hasDefault && FieldAccess.deepEquals(defaultValue, getEditingValue(null));
+		if (elementView) {
+			if (owner != null && collectionSizeChanged(owner)) return false;
+			return hasDefault && FieldAccess.deepEquals(defaultValue, getEditingValue(null));
+		}
 		return session.isDefault(option);
+	}
+	private static boolean collectionSizeChanged(ConfigValue collection) {
+		if (!collection.option().isCollection()) return false;
+		var current = collection.getEditingValue(null);
+		var defaults = collection.getDefaultValue();
+		return current instanceof List<?> values && defaults instanceof List<?> defaultsList && values.size() != defaultsList.size();
 	}
 	public boolean isActiveValue(Object ignored) {
 		if (elementView) return FieldAccess.deepEquals(baseline, getEditingValue(null));
