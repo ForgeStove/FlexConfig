@@ -33,7 +33,6 @@ public class UiSlider extends UiControl {
 	private @Nullable DoubleSupplier defaultValue;
 	private @Nullable UiBounds valueCell;
 	private boolean dragging, thumbInit, keyboardActive;
-	private UiBounds thumbBox = UiBounds.EMPTY;
 	private double dragStart, virtualX, lastPointerX;
 	private long lastClickMs;
 	@Nullable private UiTextField editor;
@@ -75,10 +74,6 @@ public class UiSlider extends UiControl {
 	@Override
 	public boolean hovered(UiContext ctx) {
 		return visible && (trackBounds().contains(ctx.mouseX, ctx.mouseY) || thumbBounds().contains(ctx.mouseX, ctx.mouseY));
-	}
-	@Override
-	public UiBounds focusBounds() {
-		return thumbBox.width() > 0 && thumbBox.height() > 0 ? thumbBox : thumbBounds();
 	}
 	private UiBounds thumbBounds() {
 		var knobX = (int) Math.round(thumb.get()) - 5;
@@ -129,7 +124,8 @@ public class UiSlider extends UiControl {
 		} else if (!dragging) thumb.update(ctx.delta);
 		var knobX = (int) Math.round(thumb.get()) - 5;
 		var knobFace = !enabled ? 0xFFD0D1D4 : pressed ? 0xFFB1B2B5 : hover.get() > 0.5 ? 0xFFF4F6F9 : 0xFFD0D1D4;
-		thumbBox = painter.bevel(
+		pressedBounds(new UiBounds(knobX, bounds().y() + (bounds().height() - 12) / 2 - 1, 10, 12), pressed);
+		painter.bevel(
 			new UiBounds(knobX, bounds().y() + (bounds().height() - 12) / 2 - 1, 10, 12),
 			enabled ? UiTheme.WINDOW_EDGE : 0xFF8C8D90,
 			knobFace,

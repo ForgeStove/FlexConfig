@@ -90,7 +90,7 @@ public class ToastLayer implements UiOverlay {
 			}
 			return;
 		}
-		if (!bounds.contains(ui.mouseX, ui.mouseY)) {
+		if (!bounds.contains(ui.mouseX, ui.mouseY) && !(current.action() != null && ui.focus.is(actionButton))) {
 			remainingMs -= ui.delta * 1000F;
 			if (remainingMs <= 0F) dismiss();
 		}
@@ -157,9 +157,9 @@ public class ToastLayer implements UiOverlay {
 			button.setLabel(action);
 			button.render(ui);
 			if (live && ui.focus.is(actionButton)) {
-				var b = actionButton.bounds();
-				painter.border(b.x() - 2, b.y() - 1, b.width() + 4, b.height() + 2, 0x80000000);
-				painter.border(b.x() - 1, b.y(), b.width() + 2, b.height(), UiTheme.TEXT);
+				var b = actionButton.focusBounds().inset(-1);
+				painter.border(b.x() - 1, b.y() - 1, b.width() + 2, b.height() + 2, 0x80000000);
+				painter.border(b.x(), b.y(), b.width(), b.height(), UiTheme.TEXT);
 			}
 		} else if (live) actionButton.setVisible(false);
 		if (live && remainingMs > 0F) {

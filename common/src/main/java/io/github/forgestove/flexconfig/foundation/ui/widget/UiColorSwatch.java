@@ -1,4 +1,6 @@
 package io.github.forgestove.flexconfig.foundation.ui.widget;
+import com.mojang.blaze3d.platform.InputConstants;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiSound;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
@@ -14,7 +16,7 @@ public class UiColorSwatch extends UiControl {
 	@Override
 	public void render(UiContext ctx) {
 		if (!visible) return;
-		var argb = (enabled ? color.getAsInt() : 0xFF555555) | 0xFF000000;   // 固定不透明，避免和行底色混合
+		var argb = (enabled ? color.getAsInt() : 0xFF555555) | 0xFF000000;
 		ctx.painter.rect(bounds(), argb);
 		ctx.painter.border(bounds(), hovered(ctx) ? UiTheme.BORDER_LIGHT : UiTheme.BORDER);
 		if (down) ctx.painter.border(bounds(), ctx.accent().light());
@@ -25,6 +27,16 @@ public class UiColorSwatch extends UiControl {
 		if (button != 0 || !focusable() || !hovered(ctx)) return false;
 		ctx.focus.set(this);
 		down = true;
+		return true;
+	}
+	@Override
+	public boolean keyPressed(UiContext ctx, Key key) {
+		if (!focusable() || !ctx.focus.is(this)) return false;
+		var keyCode = key.keyCode();
+		if (keyCode != InputConstants.KEY_RETURN && keyCode != InputConstants.KEY_NUMPADENTER && keyCode != InputConstants.KEY_SPACE)
+			return false;
+		UiSound.click();
+		onClick.run();
 		return true;
 	}
 	@Override

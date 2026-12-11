@@ -37,11 +37,13 @@ public class UiButton extends UiControl {
 		hover.update(ctx.delta);
 		var painter = ctx.painter;
 		if (style == Style.KEYBIND) {
+			setVisualBounds(bounds());
 			drawKeybind(ctx);
 			showTooltip(ctx);
 			return;
 		}
 		if (style == Style.GHOST || style == Style.TITLE) {
+			setVisualBounds(bounds());
 			if (hover.get() > 0.01 || down) painter.rect(bounds(), style == Style.TITLE ? 0x33000000 : UiTheme.ROW_HOVER);
 			var color = !enabled ? UiTheme.DISABLED : style == Style.TITLE ? UiTheme.TITLE_INK : UiTheme.TEXT_2;
 			var text = displayLabel(painter);
@@ -52,6 +54,7 @@ public class UiButton extends UiControl {
 			return;
 		}
 		UiBounds face;
+		pressedBounds(bounds(), down);
 		if (style == Style.PRIMARY) {
 			var palette = enabled ? palette(ctx.accent()) : PRIMARY_DISABLED;
 			var faceColor = !enabled ? palette.face : down ? palette.pressed : hover.get() > 0.5 ? palette.hover : palette.face;

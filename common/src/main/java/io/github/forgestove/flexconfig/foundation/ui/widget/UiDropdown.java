@@ -87,6 +87,7 @@ public class UiDropdown extends UiControl implements UiPopup {
 		var face = !enabled
 			? 0xFF6E6A5C
 			: pressed ? UiTheme.SECONDARY_PRESSED : hovered(ctx) ? UiTheme.SECONDARY_HOVER : UiTheme.SECONDARY_FACE;
+		pressedBounds(bounds(), pressed);
 		var inner = ctx.painter.bevel(
 			bounds(),
 			open ? UiTheme.OUTLINE : UiTheme.WINDOW_EDGE,

@@ -23,7 +23,6 @@ public class UiSegmented extends UiControl {
 	private int selected;
 	private int pressedIndex = -1;
 	private boolean keyboardActive;
-	private UiBounds focusBox = UiBounds.EMPTY;
 	public UiSegmented(List<UiText> labels, IntSupplier selected, IntConsumer onSelect) {
 		this.labels = labels;
 		this.onSelect = onSelect;
@@ -53,16 +52,6 @@ public class UiSegmented extends UiControl {
 		}
 	}
 	@Override
-	public UiBounds focusBounds() {
-		if (focusBox.width() > 0 && focusBox.height() > 0) return focusBox;
-		var n = labels.size();
-		if (n == 0) return bounds();
-		var index = Mth.clamp(down && pressedIndex >= 0 ? pressedIndex : selected, 0, n - 1);
-		var x0 = segmentLeft(index, n);
-		var x1 = segmentLeft(index + 1, n);
-		return new UiBounds(x0, bounds().y(), Math.max(1, x1 - x0), bounds().height());
-	}
-	@Override
 	public void setBounds(UiBounds bounds) {
 		super.setBounds(bounds);
 		center.snap(segmentCenter(selected));
@@ -71,7 +60,6 @@ public class UiSegmented extends UiControl {
 	public void render(UiContext ctx) {
 		if (!ctx.focus.is(this)) keyboardActive = false;
 		if (!visible || labels.isEmpty()) return;
-		focusBox = UiBounds.EMPTY;
 		var painter = ctx.painter;
 		var accent = ctx.accent();
 		var n = labels.size();
@@ -93,8 +81,9 @@ public class UiSegmented extends UiControl {
 			if (x0 < pl || segRight > pr + 1) {
 				var pressed = i == pressedIndex && down && i != selected;
 				var face = pressed ? UiTheme.SECONDARY_PRESSED : i == hover ? UiTheme.SECONDARY_HOVER : UiTheme.SECONDARY_FACE;
-				var drawn = painter.bevel(
-					new UiBounds(x0, bounds().y(), segRight - x0, bounds().height()),
+				var segment = new UiBounds(x0, bounds().y(), segRight - x0, bounds().height());
+				painter.bevel(
+					segment,
 					UiTheme.WINDOW_EDGE,
 					face,
 					UiTheme.SECONDARY_TOP,
@@ -103,12 +92,13 @@ public class UiSegmented extends UiControl {
 					UiTheme.CONTROL_DEPTH,
 					pressed
 				);
-				if (i == target) focusBox = drawn;
+				if (i == target) pressedBounds(segment, pressed);
 			}
 		}
 		if (pr > pl) {
-			var drawn = painter.bevel(
-				new UiBounds(pl, bounds().y(), pr - pl, bounds().height()),
+			var segment = new UiBounds(pl, bounds().y(), pr - pl, bounds().height());
+			painter.bevel(
+				segment,
 				UiTheme.WINDOW_EDGE,
 				accent.strong(),
 				accent.light(),
@@ -117,7 +107,7 @@ public class UiSegmented extends UiControl {
 				UiTheme.CONTROL_DEPTH,
 				true
 			);
-			if (selected == target) focusBox = drawn;
+			if (selected == target) pressedBounds(segment, true);
 		}
 		for (var i = 0; i < n; i++) {
 			var x0 = segmentLeft(i, n);

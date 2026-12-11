@@ -27,6 +27,7 @@ public class UiIconButton extends UiControl {
 		hover.target(focusable() && (hovered(ctx) || down) ? 1 : 0);
 		hover.update(ctx.delta);
 		var painter = ctx.painter;
+		pressedBounds(bounds(), down);
 		painter.bevel(
 			bounds(),
 			UiTheme.WINDOW_EDGE,

@@ -38,6 +38,7 @@ public class UiChip extends UiControl {
 		var highlight = selected ? accent.light() : UiTheme.SECONDARY_TOP;
 		var shine = selected ? 0xFFF7F7F9 : UiTheme.SECONDARY_SHINE;
 		var depth = selected ? accent.darkest() : UiTheme.SECONDARY_LIP;
+		pressedBounds(bounds(), pressed);
 		var inner = ctx.painter.bevel(
 			bounds(),
 			UiTheme.WINDOW_EDGE,

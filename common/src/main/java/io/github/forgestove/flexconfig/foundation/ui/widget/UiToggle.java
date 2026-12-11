@@ -25,12 +25,6 @@ public class UiToggle extends UiControl {
 		knob.jumpTo(value.getAsBoolean() ? KNOB_TRAVEL : 0);
 	}
 	@Override
-	public UiBounds focusBounds() {
-		var tx = bounds().x() + (bounds().width() - TRACK_WIDTH) / 2;
-		var ty = bounds().y() + bounds().height() - TRACK_HEIGHT;
-		return new UiBounds(tx + (int) Math.round(knob.get()), ty + TRACK_HEIGHT - KNOB, KNOB, KNOB);
-	}
-	@Override
 	public void render(UiContext ctx) {
 		if (!visible) return;
 		hover.target(focusable() && (hovered(ctx) || down) ? 1 : 0);
@@ -70,6 +64,7 @@ public class UiToggle extends UiControl {
 			painter.rect(ox + 5, ty + 5, 1, 4, mark);
 		}
 		var knobFace = !enabled ? 0xFFD0D1D4 : down ? 0xFFB1B2B5 : hover.get() > 0.5 ? 0xFFF4F6F9 : 0xFFD0D1D4;
+		pressedBounds(new UiBounds(knobX, ty + TRACK_HEIGHT - KNOB, knobWidth, KNOB), down);
 		painter.bevel(
 			new UiBounds(knobX, ty + TRACK_HEIGHT - KNOB, knobWidth, KNOB),
 			outline,
