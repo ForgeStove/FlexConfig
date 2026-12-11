@@ -122,7 +122,7 @@ public class UiDropdown extends UiControl implements UiPopup {
 	}
 	private void layoutPopup() {
 		var rows = Mth.clamp(filtered().size(), 1, MAX_ROWS);
-		var width = Math.max(bounds().width(), 140);
+		var width = bounds().width();
 		var height = FILTER_HEIGHT + PAD * 2 + rows * ROW_HEIGHT + PAD;
 		above = viewport.bottom() - bounds().bottom() < height;
 		var y = above ? Math.max(viewport.y(), bounds().y() - height - 1) : bounds().bottom() + 1;

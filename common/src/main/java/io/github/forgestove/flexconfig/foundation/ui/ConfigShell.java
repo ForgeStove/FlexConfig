@@ -418,8 +418,7 @@ public class ConfigShell implements UiView, RowContext {
 		}
 		ui.painter.popTranslate();
 		ui.painter.popAlpha();
-		var focusables = new ArrayList<Target>();
-		focusables.addAll(sidebar.focusables());
+		var focusables = new ArrayList<Target>(sidebar.focusables());
 		contentPane.addFocusables(focusables);
 		focusables.addAll(header.focusables());
 		for (var control : footer.controls()) if (control.focusable()) focusables.add(control);
@@ -460,22 +459,6 @@ public class ConfigShell implements UiView, RowContext {
 		ui.setDragOwner(null);
 		ui.clearTooltip();
 	}
-	public void reload() {
-		if (model == null) return;
-		closeDropdown();
-		dropLeavingRows();
-		outgoingRows = List.of();
-		session.reload();
-		model.build(session.categories());
-		modelVersion++;
-		search.markDirty();
-		refresh();
-		var tab = model.activeTab();
-		if (tab != null) {
-			tab.clampScroll(layout.content.height(), layout.content.width());
-			contentPane.setScroll(tab.scroll);
-		}
-	}
 	@Override
 	public void refresh() {
 		if (model == null) return;
@@ -492,6 +475,22 @@ public class ConfigShell implements UiView, RowContext {
 	@Override
 	public boolean showTooltip() {
 		return !closeFlow.closing();
+	}
+	public void reload() {
+		if (model == null) return;
+		closeDropdown();
+		dropLeavingRows();
+		outgoingRows = List.of();
+		session.reload();
+		model.build(session.categories());
+		modelVersion++;
+		search.markDirty();
+		refresh();
+		var tab = model.activeTab();
+		if (tab != null) {
+			tab.clampScroll(layout.content.height(), layout.content.width());
+			contentPane.setScroll(tab.scroll);
+		}
 	}
 	private UiBounds contentPaneBounds() {
 		var content = layout.content;

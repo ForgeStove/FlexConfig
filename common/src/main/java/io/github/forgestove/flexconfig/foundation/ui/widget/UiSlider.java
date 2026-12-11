@@ -72,6 +72,18 @@ public class UiSlider extends UiControl {
 		this.defaultValue = defaultValue;
 	}
 	@Override
+	public boolean hovered(UiContext ctx) {
+		return visible && (trackBounds().contains(ctx.mouseX, ctx.mouseY) || thumbBounds().contains(ctx.mouseX, ctx.mouseY));
+	}
+	@Override
+	public UiBounds focusBounds() {
+		return thumbBounds();
+	}
+	private UiBounds thumbBounds() {
+		var knobX = (int) Math.round(thumb.get()) - 5;
+		return new UiBounds(knobX, bounds().y() + (bounds().height() - 12) / 2 - 1, 10, 12);
+	}
+	@Override
 	public void render(UiContext ctx) {
 		if (!visible) return;
 		hover.target(focusable() && hovered(ctx) ? 1 : 0);

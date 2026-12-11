@@ -39,8 +39,7 @@ public class UiFocusRing {
 		var top = (int) Math.round(y.get());
 		var w = (int) Math.round(width.get());
 		var h = Math.max(1, (int) Math.round(height.get()));
-		ui.painter.border(left - 1, top - 1, w + 2, h + 2, 0x80000000);
-		ui.painter.border(left, top, w, h, ui.accent().light());
+		ui.painter.border(left, top, w, h, UiTheme.TEXT);
 		ui.painter.popAlpha();
 	}
 }

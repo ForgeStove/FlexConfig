@@ -124,7 +124,7 @@ public class SidebarView extends UiScrollPane {
 			hover.retune(hot ? UiMotion.HOVER_IN : UiMotion.HOVER_OUT);
 			hover.target(hot ? 1 : 0);
 			hover.update(ui.delta);
-			if (pressedIndex == i) paintTab(ui, item, UiTheme.ROW_PRESS);
+			if (pressedIndex == i) paintTab(ui, item, UiTheme.TAB_PRESS);
 			else if (active) paintTab(ui, item, UiTheme.PANEL);
 			else if (hover.get() > 0.01) {
 				var amount = (float) hover.get();
