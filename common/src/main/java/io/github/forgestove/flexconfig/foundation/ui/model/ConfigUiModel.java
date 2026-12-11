@@ -1,5 +1,6 @@
 package io.github.forgestove.flexconfig.foundation.ui.model;
 import io.github.forgestove.flexconfig.foundation.schema.Group;
+import io.github.forgestove.flexconfig.foundation.ui.row.ConfigRow;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -20,6 +21,13 @@ public class ConfigUiModel implements ConfigStatus {
 				active = i;
 				break;
 			}
+		applyKeybindConflicts();
+	}
+	private void applyKeybindConflicts() {
+		var rows = new ArrayList<ConfigRow>();
+		for (var tab : tabs) rows.addAll(tab.rows);
+		KeybindConflictIndex.apply(rows);
+		for (var tab : tabs) tab.refreshKeybinds();
 	}
 	private ConfigTabModel buildTab(Group category) {
 		var tab = new ConfigTabModel(category);
@@ -40,9 +48,11 @@ public class ConfigUiModel implements ConfigStatus {
 	}
 	public void refreshAll() {
 		for (var tab : tabs) tab.refresh();
+		applyKeybindConflicts();
 	}
 	public void rebuildAll() {
 		for (var tab : tabs) tab.build(ctx);
+		applyKeybindConflicts();
 	}
 	@Override
 	public boolean hasError() {

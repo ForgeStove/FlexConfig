@@ -30,14 +30,24 @@ public class KeybindConflictIndex {
 			}
 			var physical = keybind.physicalKey();
 			var registered = Keybinds.support().registeredUsages(physical);
-			var conflict = localCount.getOrDefault(physical, 0) > 1 || registered.size() > 1;
+			var self = target.displayTitle().getString();
+			var registeredOthers = new ArrayList<UiText>(registered.size());
+			var skippedSelf = false;
+			for (var usage : registered) {
+				if (!skippedSelf && usage.getString().equals(self)) {
+					skippedSelf = true;
+					continue;
+				}
+				registeredOthers.add(usage);
+			}
+			var conflict = localCount.getOrDefault(physical, 0) > 1 || !registeredOthers.isEmpty();
 			if (!conflict) {
 				target.applyConflict(KeybindState.BOUND, List.of());
 				continue;
 			}
 			var usages = new ArrayList<UiText>();
 			for (var other : localUsages.getOrDefault(physical, List.of())) if (other != target) usages.add(other.displayTitle());
-			usages.addAll(registered);
+			usages.addAll(registeredOthers);
 			target.applyConflict(KeybindState.CONFLICT, usages);
 		}
 	}

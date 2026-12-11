@@ -47,9 +47,18 @@ public class ConfigTabModel implements ConfigStatus {
 		changedCount = 0;
 		defaultChangedCount = 0;
 		for (var row : rows) row.refresh();
-		KeybindConflictIndex.apply(rows);
 		for (var row : rows) {
-			if (row instanceof KeybindConflictAware) row.refresh();
+			if (row.hasError()) error = true;
+			if (row.isChanged()) changedCount++;
+			if (!row.isDefaultValue()) defaultChangedCount++;
+		}
+	}
+	public void refreshKeybinds() {
+		for (var row : rows) if (row instanceof KeybindConflictAware) row.refresh();
+		error = false;
+		changedCount = 0;
+		defaultChangedCount = 0;
+		for (var row : rows) {
 			if (row.hasError()) error = true;
 			if (row.isChanged()) changedCount++;
 			if (!row.isDefaultValue()) defaultChangedCount++;
