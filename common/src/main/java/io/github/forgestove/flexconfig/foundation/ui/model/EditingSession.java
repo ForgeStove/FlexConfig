@@ -50,10 +50,11 @@ public class EditingSession<C, V> {
 		if (initialized) return;
 		initialized = true;
 		handler.getState().clearPendingLocks();
-		handler.triggerKeybinds().beginSession();
+		if (handler.supportsTriggerKeybinds()) handler.triggerKeybinds().beginSession();
 		assignTriggers();
 	}
 	public void buildKeybindCategory() {
+		if (!handler.supportsTriggerKeybinds()) return;
 		keybindCategory = Keybinds.support().buildCategory(handler.getModId());
 	}
 	public List<Group> categories() {
@@ -75,6 +76,9 @@ public class EditingSession<C, V> {
 	public boolean lockable() {
 		return ConfigStore.isLockable(new FileKey(handler.getModId(), handler.getFileName()));
 	}
+	public boolean supportsTriggerKeybinds() {
+		return handler.supportsTriggerKeybinds();
+	}
 	public @Nullable ConfigText validate() {
 		return session.validateAll();
 	}
@@ -85,14 +89,18 @@ public class EditingSession<C, V> {
 	public boolean save() {
 		var config = (C) session.draft();
 		session.preparePending();
-		Keybinds.support().saveOptions();
-		var triggers = new LinkedHashMap<String, String>();
-		session.collectTriggers(triggers);
-		handler.triggerKeybinds().replace(triggers);
+		if (keybindCategory != null) Keybinds.support().saveOptions();
+		if (handler.supportsTriggerKeybinds()) {
+			var triggers = new LinkedHashMap<String, String>();
+			session.collectTriggers(triggers);
+			handler.triggerKeybinds().replace(triggers);
+		}
 		if (!handler.save(config)) return false;
 		ClientLockManager.flushPendingLocks(handler);
-		handler.triggerKeybinds().beginSession();
-		session.beginTriggers();
+		if (handler.supportsTriggerKeybinds()) {
+			handler.triggerKeybinds().beginSession();
+			session.beginTriggers();
+		}
 		return true;
 	}
 	public void resetAll() {
@@ -100,10 +108,11 @@ public class EditingSession<C, V> {
 		if (keybindCategory != null) for (var option : keybindCategory.options().values())
 			session.view(option).resetToActive(handler.getConfig());
 		handler.getState().clearPendingLocks();
-		handler.triggerKeybinds().restoreSession();
+		if (handler.supportsTriggerKeybinds()) handler.triggerKeybinds().restoreSession();
 		assignTriggers();
 	}
 	public void restoreTriggerKeybinds() {
+		if (!handler.supportsTriggerKeybinds()) return;
 		handler.triggerKeybinds().restoreSession();
 		assignTriggers();
 	}
@@ -112,9 +121,9 @@ public class EditingSession<C, V> {
 		if (!session.isActiveAll()) return false;
 		if (keybindCategory != null) for (var option : keybindCategory.options().values())
 			if (!session.view(option).isActiveValue(handler.getConfig())) return false;
-		return !session.triggersChanged();
+		return !handler.supportsTriggerKeybinds() || !session.triggersChanged();
 	}
 	private void assignTriggers() {
-		session.assignTriggers(handler.triggerKeybinds().all());
+		if (handler.supportsTriggerKeybinds()) session.assignTriggers(handler.triggerKeybinds().all());
 	}
 }

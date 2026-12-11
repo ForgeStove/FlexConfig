@@ -714,6 +714,10 @@ public class ConfigShell implements UiView, RowContext {
 		return session.lockable();
 	}
 	@Override
+	public boolean supportsTriggerKeybinds() {
+		return session.supportsTriggerKeybinds();
+	}
+	@Override
 	public void rebuildTab() {
 		rebuildActiveTab();
 	}

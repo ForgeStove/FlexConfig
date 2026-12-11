@@ -11,19 +11,26 @@ import io.github.forgestove.flexconfig.foundation.ui.model.TriggerKeybindSupport
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton.Style;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiToggle;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 public class BooleanRow extends ValueRow implements KeybindConflictAware, TriggerKeybindAware {
-	private final TriggerKeybindSupport keybind;
-	private final UiButton trigger;
+	private final @Nullable TriggerKeybindSupport keybind;
+	private final @Nullable UiButton trigger;
 	private KeybindState keyState = KeybindState.BOUND;
 	private List<UiText> conflictUsages = List.of();
 	public BooleanRow(RowContext ctx, ConfigValue node) {
 		super(ctx, node);
-		keybind = new TriggerKeybindSupport(node, ctx);
-		trigger = new UiButton(UiText.empty(), Style.KEYBIND, keybind::beginCapture);
+		if (ctx.supportsTriggerKeybinds()) {
+			keybind = new TriggerKeybindSupport(node, ctx);
+			trigger = new UiButton(UiText.empty(), Style.KEYBIND, keybind::beginCapture);
+		} else {
+			keybind = null;
+			trigger = null;
+		}
 		var toggle = new UiToggle(this::booleanValue, this::setValue);
-		actionBar.add(toggle, 34).add(trigger, 96);
+		actionBar.add(toggle, 34);
+		if (trigger != null) actionBar.add(trigger, 96);
 	}
 	private static UiText conflictTooltip(List<UiText> usages) {
 		var used = UiText.empty();
@@ -38,11 +45,11 @@ public class BooleanRow extends ValueRow implements KeybindConflictAware, Trigge
 	}
 	@Override
 	public boolean hasTriggerKeybind() {
-		return keybind.serialized() != null;
+		return keybind != null && keybind.serialized() != null;
 	}
 	@Override
 	public EntryKeybind keybind() {
-		return keybind.current();
+		return keybind == null ? EntryKeybind.UNBOUND : keybind.current();
 	}
 	@Override
 	public UiText displayTitle() {
@@ -50,22 +57,24 @@ public class BooleanRow extends ValueRow implements KeybindConflictAware, Trigge
 	}
 	@Override
 	public void applyConflict(KeybindState state, List<UiText> usages) {
+		if (keybind == null) return;
 		keyState = state;
 		conflictUsages = usages;
 	}
 	@Override
 	public void resetToDefault() {
-		keybind.resetToDefault();
+		if (keybind != null) keybind.resetToDefault();
 		super.resetToDefault();
 	}
 	@Override
 	public void resetToActive() {
-		keybind.resetToActive();
+		if (keybind != null) keybind.resetToActive();
 		super.resetToActive();
 	}
 	@Override
 	public void refresh() {
 		super.refresh();
+		if (keybind == null || trigger == null) return;
 		trigger.setEnabled(!state.readOnly);
 		trigger.setLabel(Keybinds.support().displayName(keybind.current()));
 		trigger.setActive(keybind.capturing());

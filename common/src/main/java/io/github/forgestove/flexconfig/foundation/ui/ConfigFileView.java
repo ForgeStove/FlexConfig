@@ -55,8 +55,7 @@ public class ConfigFileView extends UiScreenView {
 			var available = FlexConfigScreenFactory.available(handler);
 			var button = new UiButton(label(handler), Style.SECONDARY, () -> actions.openConfig(handler));
 			button.setEnabled(available);
-			if (!available)
-				button.tooltip(Translation.SERVER_CONFIG_UNAVAILABLE.copy().withStyle(UiStyle.RED));
+			if (!available) button.tooltip(Translation.SERVER_CONFIG_UNAVAILABLE.copy().withStyle(UiStyle.RED));
 			fileButtons.add(button);
 		}
 		doneButton = new UiButton(Translation.DONE_LABEL.copy().withStyle(UiStyle.BOLD), Style.PRIMARY, this::onClose);
@@ -97,6 +96,10 @@ public class ConfigFileView extends UiScreenView {
 		closing = true;
 		closeAction = actions::close;
 		closeAnim.start(1, 0, UiMotion.EXIT);
+	}
+	@Override
+	public boolean showTooltip() {
+		return !closing;
 	}
 	private void updatePanel() {
 		var width = 200;
@@ -157,10 +160,6 @@ public class ConfigFileView extends UiScreenView {
 		renderFocusRing(painter);
 		painter.popTranslate();
 		painter.popAlpha();
-	}
-	@Override
-	public boolean showTooltip() {
-		return !closing;
 	}
 	private boolean key(Key key) {
 		var keyCode = key.keyCode();

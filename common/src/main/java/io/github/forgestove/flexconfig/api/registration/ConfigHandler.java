@@ -98,7 +98,7 @@ public class ConfigHandler<C, V> {
 		copy(fresh, savedConfig);
 		if (live) syncPending();
 		copyForRuntime(fresh, activeConfig);
-		triggerKeybinds.load(loaded == null ? Map.of() : loaded.keybinds());
+		triggerKeybinds.load(loaded == null || !supportsTriggerKeybinds() ? Map.of() : loaded.keybinds());
 		ConfigWatchService.markCurrent(new FileKey(modId, fileName));
 	}
 	public boolean applySynced(String toml) {
@@ -155,6 +155,9 @@ public class ConfigHandler<C, V> {
 	public boolean isEditable() {
 		return type != ConfigType.SERVER || ClientEnvironment.singleplayerServer();
 	}
+	public boolean supportsTriggerKeybinds() {
+		return type != ConfigType.SERVER;
+	}
 	public MenuOptions getMenuOptions() {
 		return menuOptions;
 	}
@@ -192,7 +195,7 @@ public class ConfigHandler<C, V> {
 		}
 		if (resolvedPath == null) return true;
 		try {
-			serializer.serialize(savedConfig, triggerKeybinds.all());
+			serializer.serialize(savedConfig, supportsTriggerKeybinds() ? triggerKeybinds.all() : Map.of());
 		} catch (SerializationException e) {
 			LOGGER.error("Failed to save configuration", e);
 		}

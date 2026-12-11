@@ -21,8 +21,8 @@ import java.util.ArrayList;
 import java.util.List;
 public class EnumRow extends ValueRow implements KeybindConflictAware, TriggerKeybindAware {
 	private static final int TRIGGER_WIDTH = 96;
-	private final TriggerKeybindSupport keybind;
-	private final UiButton trigger;
+	private final @Nullable TriggerKeybindSupport keybind;
+	private final @Nullable UiButton trigger;
 	private final @Nullable UiSegmented segmented;
 	private final Object[] constants;
 	private KeybindState keyState = KeybindState.BOUND;
@@ -30,7 +30,13 @@ public class EnumRow extends ValueRow implements KeybindConflictAware, TriggerKe
 	public EnumRow(RowContext ctx, ConfigValue node) {
 		super(ctx, node);
 		constants = node.getValueType().getEnumConstants();
-		keybind = new TriggerKeybindSupport(node, ctx);
+		if (ctx.supportsTriggerKeybinds()) {
+			keybind = new TriggerKeybindSupport(node, ctx);
+			trigger = new UiButton(UiText.empty(), Style.KEYBIND, keybind::beginCapture);
+		} else {
+			keybind = null;
+			trigger = null;
+		}
 		var options = new ArrayList<Option>();
 		var labels = new ArrayList<UiText>();
 		for (var constant : constants) {
@@ -38,15 +44,15 @@ public class EnumRow extends ValueRow implements KeybindConflictAware, TriggerKe
 			options.add(new Option(constant, component));
 			labels.add(component);
 		}
-		trigger = new UiButton(UiText.empty(), Style.KEYBIND, keybind::beginCapture);
 		if (constants.length <= 4) {
 			segmented = new UiSegmented(labels, () -> ((Enum<?>) value()).ordinal(), index -> setValue(constants[index]));
-			actionBar.add(segmented, Mth.clamp(constants.length * 50, 64, 150)).add(trigger, TRIGGER_WIDTH);
+			actionBar.add(segmented, Mth.clamp(constants.length * 50, 64, 150));
 		} else {
 			segmented = null;
 			var dropdown = new UiDropdown(options, this::value, this::setValue, ctx::openDropdown, ctx::closeDropdown);
-			actionBar.add(dropdown, dropdownWidth(options)).add(trigger, TRIGGER_WIDTH);
+			actionBar.add(dropdown, dropdownWidth(options));
 		}
+		if (trigger != null) actionBar.add(trigger, TRIGGER_WIDTH);
 	}
 	private static int dropdownWidth(List<Option> options) {
 		var widest = 0;
@@ -66,11 +72,11 @@ public class EnumRow extends ValueRow implements KeybindConflictAware, TriggerKe
 	}
 	@Override
 	public boolean hasTriggerKeybind() {
-		return keybind.serialized() != null;
+		return keybind != null && keybind.serialized() != null;
 	}
 	@Override
 	public EntryKeybind keybind() {
-		return keybind.current();
+		return keybind == null ? EntryKeybind.UNBOUND : keybind.current();
 	}
 	@Override
 	public UiText displayTitle() {
@@ -78,23 +84,25 @@ public class EnumRow extends ValueRow implements KeybindConflictAware, TriggerKe
 	}
 	@Override
 	public void applyConflict(KeybindState state, List<UiText> usages) {
+		if (keybind == null) return;
 		keyState = state;
 		conflictUsages = usages;
 	}
 	@Override
 	public void resetToDefault() {
-		keybind.resetToDefault();
+		if (keybind != null) keybind.resetToDefault();
 		super.resetToDefault();
 	}
 	@Override
 	public void resetToActive() {
-		keybind.resetToActive();
+		if (keybind != null) keybind.resetToActive();
 		super.resetToActive();
 	}
 	@Override
 	public void refresh() {
 		super.refresh();
 		if (segmented != null) segmented.show(((Enum<?>) value()).ordinal(), true);
+		if (keybind == null || trigger == null) return;
 		trigger.setEnabled(!state.readOnly);
 		trigger.setLabel(Keybinds.support().displayName(keybind.current()));
 		trigger.setActive(keybind.capturing());

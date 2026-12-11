@@ -13,6 +13,7 @@ public interface RowContext {
 	String modId();
 	boolean editable();
 	boolean lockable();
+	boolean supportsTriggerKeybinds();
 	void refresh();
 	void rebuildTab();
 	void beginCapture(CaptureTarget target);
