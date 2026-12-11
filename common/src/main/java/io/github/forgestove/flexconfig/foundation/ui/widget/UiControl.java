@@ -40,6 +40,9 @@ public abstract class UiControl implements Target, UiPointerTarget {
 	public boolean down() {
 		return down;
 	}
+	public void clearPressed() {
+		down = false;
+	}
 	public boolean releasedWithin(double mouseX, double mouseY) {
 		return bounds.contains(mouseX, mouseY) || pressBounds.contains(mouseX, mouseY);
 	}

@@ -1,21 +1,30 @@
 package io.github.forgestove.flexconfig.foundation.ui.screen;
+import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiFocus;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiFocus.Target;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiMotion;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiOverlay;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTween;
+import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton;
+import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton.Style;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
 public class ToastLayer implements UiOverlay {
 	private static final int HEIGHT = 20, PAD = 6, MAX_WIDTH = 315, Z = 400;
 	private final UiTween in = new UiTween(0);
 	private final UiTween swap = new UiTween(1);
+	private final UiButton actionButton = new UiButton(UiText.empty(), Style.SECONDARY, this::runAction);
+	private final UiButton previousActionButton = new UiButton(UiText.empty(), Style.SECONDARY, () -> {});
 	private @Nullable Message current;
 	private @Nullable Message previous;
 	private UiBounds bounds = UiBounds.EMPTY;
 	private float remainingMs, totalMs;
-	private boolean leaving, pressed;
+	private boolean leaving;
 	public void info(UiText text) {
 		show(new Message(text, null, null, false));
 	}
@@ -36,10 +45,20 @@ public class ToastLayer implements UiOverlay {
 		totalMs = next.undo() ? 8000F : 6000F;
 		remainingMs = totalMs;
 	}
+	private void runAction() {
+		var action = current == null ? null : current.action();
+		if (action == null || leaving) return;
+		dismiss();
+		action.run();
+	}
 	public void dismiss() {
 		if (current == null || leaving) return;
 		leaving = true;
 		in.start(in.value(), 0, UiMotion.POPUP_OUT);
+	}
+	public void focusAction(UiFocus focus) {
+		if (current == null || current.action() == null || leaving) return;
+		focus.set(actionButton);
 	}
 	@Override
 	public Space space() {
@@ -54,23 +73,8 @@ public class ToastLayer implements UiOverlay {
 		return current != null;
 	}
 	@Override
-	public boolean mouseDown(UiContext ui, double mouseX, double mouseY, int button) {
-		if (current == null || leaving || button != 0 || current.action() == null || !bounds.contains(mouseX, mouseY)) return false;
-		pressed = true;
-		return true;
-	}
-	@Override
-	public void mouseUp(UiContext ui, double mouseX, double mouseY, int button) {
-		if (!pressed) return;
-		pressed = false;
-		if (current == null || leaving || button != 0 || current.action() == null || !bounds.contains(mouseX, mouseY)) return;
-		var action = current.action();
-		dismiss();
-		action.run();
-	}
-	@Override
-	public void clearInput() {
-		pressed = false;
+	public void render(UiContext ui) {
+		render(ui, ui.viewportWidth(), ui.viewportHeight());
 	}
 	@Override
 	public void tick(UiContext ui) {
@@ -86,14 +90,33 @@ public class ToastLayer implements UiOverlay {
 			}
 			return;
 		}
-		if (!pressed && !bounds.contains(ui.mouseX, ui.mouseY)) {
+		if (!bounds.contains(ui.mouseX, ui.mouseY)) {
 			remainingMs -= ui.delta * 1000F;
 			if (remainingMs <= 0F) dismiss();
 		}
 	}
 	@Override
-	public void render(UiContext ui) {
-		render(ui, ui.viewportWidth(), ui.viewportHeight());
+	public boolean mouseDown(UiContext ui, double mouseX, double mouseY, int button) {
+		if (current == null || leaving || button != 0 || current.action() == null || !bounds.contains(mouseX, mouseY)) return false;
+		if (actionButton.mouseClicked(ui, mouseX, mouseY, button)) actionButton.markPressed();
+		return true;
+	}
+	@Override
+	public void mouseUp(UiContext ui, double mouseX, double mouseY, int button) {
+		actionButton.mouseReleased(ui, mouseX, mouseY, button);
+	}
+	@Override
+	public boolean keyPressed(UiContext ui, Key key) {
+		return current != null && current.action() != null && !leaving && actionButton.keyPressed(ui, key);
+	}
+	@Override
+	public void collectFocusables(List<Target> out) {
+		if (visible() && current != null && current.action() != null && !leaving) out.add(actionButton);
+	}
+	@Override
+	public void clearInput() {
+		actionButton.clearPressed();
+		previousActionButton.clearPressed();
 	}
 	public void render(UiContext ui, int screenWidth, int screenHeight) {
 		if (current == null) return;
@@ -127,23 +150,18 @@ public class ToastLayer implements UiOverlay {
 		painter.rect(x + 1, y + 2, width - 2, HEIGHT - 3, UiTheme.SIDEBAR);
 		painter.rect(x + 1, y + 1, 3, HEIGHT - 2, ui.accent().base());
 		painter.text(text, x + 10, y + 7, UiTheme.TEXT);
+		var button = live ? actionButton : previousActionButton;
 		if (action != null) {
-			var hovered = live && bounds.contains(ui.mouseX, ui.mouseY);
-			var down = live && pressed;
-			var buttonX = x + width - PAD - buttonWidth;
-			var faceColor = down ? UiTheme.SECONDARY_PRESSED : hovered ? UiTheme.SECONDARY_HOVER : UiTheme.SECONDARY_FACE;
-			var face = painter.bevel(
-				new UiBounds(buttonX, y + 3, buttonWidth, HEIGHT - 5),
-				UiTheme.WINDOW_EDGE,
-				faceColor,
-				UiTheme.SECONDARY_TOP,
-				UiTheme.SECONDARY_SHINE,
-				UiTheme.SECONDARY_LIP,
-				UiTheme.CONTROL_DEPTH,
-				down
-			);
-			painter.text(action, buttonX + 5, face.y() + (face.height() - 7) / 2, UiTheme.TITLE_INK);
-		}
+			button.setVisible(true);
+			button.setBounds(new UiBounds(x + width - PAD - buttonWidth, y + 3, buttonWidth, HEIGHT - 5));
+			button.setLabel(action);
+			button.render(ui);
+			if (live && ui.focus.is(actionButton)) {
+				var b = actionButton.bounds();
+				painter.border(b.x() - 2, b.y() - 1, b.width() + 4, b.height() + 2, 0x80000000);
+				painter.border(b.x() - 1, b.y(), b.width() + 2, b.height(), UiTheme.TEXT);
+			}
+		} else if (live) actionButton.setVisible(false);
 		if (live && remainingMs > 0F) {
 			var lineWidth = Math.round((width - 6) * (remainingMs / Math.max(1F, totalMs)));
 			painter.rect(x + 4, y + HEIGHT - 2, lineWidth, 1, UiTheme.mulAlpha(ui.accent().base(), 0.6F));

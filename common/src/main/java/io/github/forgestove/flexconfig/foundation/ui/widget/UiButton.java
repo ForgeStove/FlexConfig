@@ -1,4 +1,5 @@
 package io.github.forgestove.flexconfig.foundation.ui.widget;
+import com.mojang.blaze3d.platform.InputConstants;
 import io.github.forgestove.flexconfig.api.menu.Accent;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiAnim;
@@ -92,7 +93,8 @@ public class UiButton extends UiControl {
 	public boolean keyPressed(UiContext ctx, Key key) {
 		if (!focusable() || !ctx.focus.is(this)) return false;
 		var keyCode = key.keyCode();
-		if (keyCode != 257 && keyCode != 32) return false;   // Enter / Space
+		if (keyCode != InputConstants.KEY_RETURN && keyCode != InputConstants.KEY_NUMPADENTER && keyCode != InputConstants.KEY_SPACE)
+			return false;
 		UiSound.click();
 		action.run();
 		return true;

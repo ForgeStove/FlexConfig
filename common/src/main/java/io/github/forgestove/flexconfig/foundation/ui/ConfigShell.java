@@ -204,6 +204,7 @@ public class ConfigShell implements UiView, RowContext {
 				toast.info(Translation.TOAST_UNDONE);
 			}
 		);
+		toast.focusAction(ui.focus);
 	}
 	private void openRowMenu(ValueRow row, double mouseX, double mouseY) {
 		var items = new ArrayList<Item>();
