@@ -42,7 +42,7 @@ public class UiColorSlider extends UiControl {
 			0xFFECECED,
 			0xFFE2E3E5,
 			0xFF58585A,
-			2,
+			UiTheme.CONTROL_DEPTH,
 			dragging
 		);
 	}

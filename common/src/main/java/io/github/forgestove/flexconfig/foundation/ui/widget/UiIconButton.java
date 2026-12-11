@@ -34,7 +34,7 @@ public class UiIconButton extends UiControl {
 			fade(UiTheme.SECONDARY_TOP),
 			fade(UiTheme.SECONDARY_SHINE),
 			fade(UiTheme.SECONDARY_LIP),
-			2,
+			UiTheme.CONTROL_DEPTH,
 			down
 		);
 		painter.icon(icon, bounds().offset(0, down ? 1 : -1), enabled ? UiTheme.ICON_INK : UiTheme.DISABLED);

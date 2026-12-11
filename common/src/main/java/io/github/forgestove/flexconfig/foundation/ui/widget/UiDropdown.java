@@ -94,7 +94,7 @@ public class UiDropdown extends UiControl implements UiPopup {
 			UiTheme.SECONDARY_TOP,
 			UiTheme.SECONDARY_SHINE,
 			UiTheme.SECONDARY_LIP,
-			2,
+			UiTheme.CONTROL_DEPTH,
 			pressed
 		);
 		var current = currentOption();

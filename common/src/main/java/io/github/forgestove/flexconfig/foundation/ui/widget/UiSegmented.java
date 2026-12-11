@@ -22,6 +22,8 @@ public class UiSegmented extends UiControl {
 	private final List<UiTween> selectedness = new ArrayList<>();
 	private int selected;
 	private int pressedIndex = -1;
+	private boolean keyboardActive;
+	private UiBounds focusBox = UiBounds.EMPTY;
 	public UiSegmented(List<UiText> labels, IntSupplier selected, IntConsumer onSelect) {
 		this.labels = labels;
 		this.onSelect = onSelect;
@@ -51,16 +53,29 @@ public class UiSegmented extends UiControl {
 		}
 	}
 	@Override
+	public UiBounds focusBounds() {
+		if (focusBox.width() > 0 && focusBox.height() > 0) return focusBox;
+		var n = labels.size();
+		if (n == 0) return bounds();
+		var index = Mth.clamp(down && pressedIndex >= 0 ? pressedIndex : selected, 0, n - 1);
+		var x0 = segmentLeft(index, n);
+		var x1 = segmentLeft(index + 1, n);
+		return new UiBounds(x0, bounds().y(), Math.max(1, x1 - x0), bounds().height());
+	}
+	@Override
 	public void setBounds(UiBounds bounds) {
 		super.setBounds(bounds);
 		center.snap(segmentCenter(selected));
 	}
 	@Override
 	public void render(UiContext ctx) {
+		if (!ctx.focus.is(this)) keyboardActive = false;
 		if (!visible || labels.isEmpty()) return;
+		focusBox = UiBounds.EMPTY;
 		var painter = ctx.painter;
 		var accent = ctx.accent();
 		var n = labels.size();
+		var target = down && pressedIndex >= 0 ? pressedIndex : selected;
 		center.update(ctx.delta);
 		for (var tween : selectedness) tween.update(ctx.delta);
 		var hover = hovered(ctx) ? indexAt(ctx.mouseX) : -1;
@@ -78,28 +93,32 @@ public class UiSegmented extends UiControl {
 			if (x0 < pl || segRight > pr + 1) {
 				var pressed = i == pressedIndex && down && i != selected;
 				var face = pressed ? UiTheme.SECONDARY_PRESSED : i == hover ? UiTheme.SECONDARY_HOVER : UiTheme.SECONDARY_FACE;
-				painter.bevel(
+				var drawn = painter.bevel(
 					new UiBounds(x0, bounds().y(), segRight - x0, bounds().height()),
 					UiTheme.WINDOW_EDGE,
 					face,
 					UiTheme.SECONDARY_TOP,
 					UiTheme.SECONDARY_SHINE,
 					UiTheme.SECONDARY_LIP,
-					2,
+					UiTheme.CONTROL_DEPTH,
 					pressed
 				);
+				if (i == target) focusBox = drawn;
 			}
 		}
-		if (pr > pl) painter.bevel(
-			new UiBounds(pl, bounds().y(), pr - pl, bounds().height()),
-			UiTheme.WINDOW_EDGE,
-			accent.strong(),
-			accent.light(),
-			0xFFF7F7F9,
-			accent.darkest(),
-			2,
-			true
-		);
+		if (pr > pl) {
+			var drawn = painter.bevel(
+				new UiBounds(pl, bounds().y(), pr - pl, bounds().height()),
+				UiTheme.WINDOW_EDGE,
+				accent.strong(),
+				accent.light(),
+				0xFFF7F7F9,
+				accent.darkest(),
+				UiTheme.CONTROL_DEPTH,
+				true
+			);
+			if (selected == target) focusBox = drawn;
+		}
 		for (var i = 0; i < n; i++) {
 			var x0 = segmentLeft(i, n);
 			var x1 = segmentLeft(i + 1, n);
@@ -118,6 +137,7 @@ public class UiSegmented extends UiControl {
 	@Override
 	public boolean mouseClicked(UiContext ctx, double mouseX, double mouseY, int button) {
 		if (button != 0 || !focusable() || !hovered(ctx)) return false;
+		keyboardActive = false;
 		ctx.focus.set(this);
 		pressedIndex = indexAt(mouseX);
 		down = true;
@@ -127,13 +147,17 @@ public class UiSegmented extends UiControl {
 	public boolean keyPressed(UiContext ctx, Key key) {
 		if (!focusable() || !ctx.focus.is(this) || labels.isEmpty()) return false;
 		var keyCode = key.keyCode();
+		if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER || keyCode == InputConstants.KEY_SPACE) {
+			keyboardActive = !keyboardActive;
+			UiSound.click();
+			return true;
+		}
+		if (!keyboardActive) return false;
 		Integer next = null;
 		if (keyCode == InputConstants.KEY_LEFT) next = Math.max(0, selected - 1);
 		if (keyCode == InputConstants.KEY_RIGHT) next = Math.min(labels.size() - 1, selected + 1);
-		if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_SPACE) next = selected;
 		if (next == null) return false;
 		if (next != selected) onSelect.accept(next);
-		UiSound.click();
 		return true;
 	}
 	private int segmentLeft(int index, int count) {

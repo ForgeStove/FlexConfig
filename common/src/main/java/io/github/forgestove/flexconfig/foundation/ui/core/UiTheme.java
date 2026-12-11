@@ -40,6 +40,7 @@ public class UiTheme {
 	public static final int SECTION_HEIGHT = 22;
 	public static final int GROUP_HEIGHT = 22;
 	public static final int CONTROL_HEIGHT = 16;
+	public static final int CONTROL_DEPTH = 2;
 	public static final int CONTROL_WIDTH = 110;
 	public static final int ACTION_SIZE = 16;
 	public static final int GAP = 4;

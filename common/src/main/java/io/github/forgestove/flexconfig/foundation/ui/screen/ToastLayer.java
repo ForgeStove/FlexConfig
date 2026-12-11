@@ -139,7 +139,7 @@ public class ToastLayer implements UiOverlay {
 				UiTheme.SECONDARY_TOP,
 				UiTheme.SECONDARY_SHINE,
 				UiTheme.SECONDARY_LIP,
-				2,
+				UiTheme.CONTROL_DEPTH,
 				down
 			);
 			painter.text(action, buttonX + 5, face.y() + (face.height() - 7) / 2, UiTheme.TITLE_INK);

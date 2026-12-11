@@ -294,6 +294,11 @@ public class ConfigShell implements UiView, RowContext {
 		if (header.closeKeyPressed(ui, key)) return true;
 		for (var row : activeRows()) if (row.keyPressed(ui, key)) return true;
 		for (var control : footer.controls()) if (control.keyPressed(ui, key)) return true;
+		if (keyCode == InputConstants.KEY_LEFT || keyCode == InputConstants.KEY_RIGHT) {
+			ui.setFocusVisible(true);
+			ui.focus.move(keyCode == InputConstants.KEY_LEFT ? -1 : 1);
+			return true;
+		}
 		if (keyCode == InputConstants.KEY_BACKSPACE) {
 			onClose();
 			return true;

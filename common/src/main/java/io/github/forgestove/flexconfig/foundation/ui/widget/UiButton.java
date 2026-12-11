@@ -54,7 +54,16 @@ public class UiButton extends UiControl {
 		if (style == Style.PRIMARY) {
 			var palette = enabled ? palette(ctx.accent()) : PRIMARY_DISABLED;
 			var faceColor = !enabled ? palette.face : down ? palette.pressed : hover.get() > 0.5 ? palette.hover : palette.face;
-			face = painter.bevel(bounds(), UiTheme.WINDOW_EDGE, faceColor, palette.highlight, palette.shine, palette.depth, 2, down);
+			face = painter.bevel(
+				bounds(),
+				UiTheme.WINDOW_EDGE,
+				faceColor,
+				palette.highlight,
+				palette.shine,
+				palette.depth,
+				UiTheme.CONTROL_DEPTH,
+				down
+			);
 			drawLabel(ctx, enabled ? ctx.accent().ink() : 0xFF3A3830, face);
 		} else {
 			var palette = palette(ctx.accent());
@@ -65,7 +74,7 @@ public class UiButton extends UiControl {
 				fade(palette.highlight),
 				fade(palette.shine),
 				fade(palette.depth),
-				2,
+				UiTheme.CONTROL_DEPTH,
 				down
 			);
 			drawLabel(ctx, fade(style == Style.DANGER ? 0xFFFFFFFF : UiTheme.TITLE_INK), face);

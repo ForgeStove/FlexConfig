@@ -77,7 +77,7 @@ public class UiToggle extends UiControl {
 			0xFFECECED,
 			0xFFE2E3E5,
 			enabled ? 0xFF58585A : 0xFFB1B2B5,
-			2,
+			UiTheme.CONTROL_DEPTH,
 			down
 		);
 	}

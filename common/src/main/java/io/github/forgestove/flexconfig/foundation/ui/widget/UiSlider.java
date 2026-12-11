@@ -32,7 +32,8 @@ public class UiSlider extends UiControl {
 	private final UiTween changedTint = new UiTween(0);
 	private @Nullable DoubleSupplier defaultValue;
 	private @Nullable UiBounds valueCell;
-	private boolean dragging, thumbInit;
+	private boolean dragging, thumbInit, keyboardActive;
+	private UiBounds thumbBox = UiBounds.EMPTY;
 	private double dragStart, virtualX, lastPointerX;
 	private long lastClickMs;
 	@Nullable private UiTextField editor;
@@ -77,7 +78,7 @@ public class UiSlider extends UiControl {
 	}
 	@Override
 	public UiBounds focusBounds() {
-		return thumbBounds();
+		return thumbBox.width() > 0 && thumbBox.height() > 0 ? thumbBox : thumbBounds();
 	}
 	private UiBounds thumbBounds() {
 		var knobX = (int) Math.round(thumb.get()) - 5;
@@ -85,7 +86,9 @@ public class UiSlider extends UiControl {
 	}
 	@Override
 	public void render(UiContext ctx) {
+		if (!ctx.focus.is(this)) keyboardActive = false;
 		if (!visible) return;
+		var pressed = dragging || keyboardActive;
 		hover.target(focusable() && hovered(ctx) ? 1 : 0);
 		hover.update(ctx.delta);
 		var tintTarget = isDefault() ? 0F : 1F;
@@ -125,16 +128,16 @@ public class UiSlider extends UiControl {
 			thumbInit = true;
 		} else if (!dragging) thumb.update(ctx.delta);
 		var knobX = (int) Math.round(thumb.get()) - 5;
-		var knobFace = !enabled ? 0xFFD0D1D4 : dragging ? 0xFFB1B2B5 : hover.get() > 0.5 ? 0xFFF4F6F9 : 0xFFD0D1D4;
-		painter.bevel(
+		var knobFace = !enabled ? 0xFFD0D1D4 : pressed ? 0xFFB1B2B5 : hover.get() > 0.5 ? 0xFFF4F6F9 : 0xFFD0D1D4;
+		thumbBox = painter.bevel(
 			new UiBounds(knobX, bounds().y() + (bounds().height() - 12) / 2 - 1, 10, 12),
 			enabled ? UiTheme.WINDOW_EDGE : 0xFF8C8D90,
 			knobFace,
 			0xFFECECED,
 			0xFFE2E3E5,
 			enabled ? 0xFF58585A : 0xFFB1B2B5,
-			2,
-			dragging
+			UiTheme.CONTROL_DEPTH,
+			pressed
 		);
 		var valueCell = valueCell();
 		if (editor != null) {
@@ -161,6 +164,7 @@ public class UiSlider extends UiControl {
 	@Override
 	public boolean mouseClicked(UiContext ctx, double mouseX, double mouseY, int button) {
 		if (!focusable() || !hovered(ctx)) return false;
+		keyboardActive = false;
 		if (editor != null) {
 			if (editor.bounds().contains(mouseX, mouseY)) return editor.mouseClicked(ctx, mouseX, mouseY, button);
 			closeEditor();
@@ -191,10 +195,16 @@ public class UiSlider extends UiControl {
 		if (editor != null) return editorKeyPressed(ctx, key);
 		if (!focusable() || !ctx.focus.is(this)) return false;
 		var keyCode = key.keyCode();
+		if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER) {
+			keyboardActive = !keyboardActive;
+			if (!keyboardActive) onCommit.run();
+			UiSound.click();
+			return true;
+		}
+		if (!keyboardActive) return false;
 		if (keyCode == InputConstants.KEY_LEFT || keyCode == InputConstants.KEY_RIGHT) {
 			var delta = keyCode == InputConstants.KEY_LEFT ? -keyStep : keyStep;
 			onDrag.accept(snap(value.getAsDouble() + delta, keyStep, keyDecimals));
-			onCommit.run();
 			return true;
 		}
 		return false;
