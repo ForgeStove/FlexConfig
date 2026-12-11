@@ -598,7 +598,7 @@ public class ConfigShell implements UiView, RowContext {
 	private boolean navigateRow(int keyCode) {
 		var rows = activeRows();
 		var controls = new ArrayList<UiControl>();
-		for (var row : rows) for (var control : row.controls()) if (control.focusable()) controls.add(control);
+		for (var row : rows) for (var control : row.focusables()) if (control.focusable()) controls.add(control);
 		if (controls.isEmpty()) return false;
 		var current = ui.focus.current();
 		var index = current instanceof UiControl control ? controls.indexOf(control) : -1;

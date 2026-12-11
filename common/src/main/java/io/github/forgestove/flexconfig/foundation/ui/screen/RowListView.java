@@ -61,7 +61,7 @@ public class RowListView extends UiScrollPane {
 	public void addFocusables(List<Target> out) {
 		for (var row : rows.get()) {
 			if (!row.bounds().intersects(content)) continue;
-			for (var control : row.controls()) if (control.focusable()) out.add(control);
+			for (var control : row.focusables()) if (control.focusable()) out.add(control);
 		}
 	}
 	public @Nullable ConfigRow rowAt(UiContext ui, double mouseY) {

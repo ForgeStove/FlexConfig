@@ -11,6 +11,8 @@ import io.github.forgestove.flexconfig.foundation.ui.model.RowContext;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiControl;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 public abstract class ConfigRow implements UiPointerTarget, ConfigStatus {
 	protected final RowContext ctx;
@@ -104,6 +106,11 @@ public abstract class ConfigRow implements UiPointerTarget, ConfigStatus {
 	public abstract void render(UiContext ui);
 	public List<UiControl> controls() {
 		return List.of();
+	}
+	public List<UiControl> focusables() {
+		var controls = new ArrayList<>(controls());
+		controls.sort(Comparator.comparingInt((UiControl control) -> control.focusBounds().y()).thenComparingInt(control -> control.focusBounds().x()));
+		return controls;
 	}
 	@Override
 	public boolean mouseClicked(UiContext ui, double mouseX, double mouseY, int button) {
