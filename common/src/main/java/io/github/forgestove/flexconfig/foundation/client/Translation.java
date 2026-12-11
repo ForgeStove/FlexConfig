@@ -15,8 +15,7 @@ public class Translation {
 	public static final UiText SAVE_UNAVAILABLE = UiText.translatable("flexconfig.save_unavailable");
 	public static final UiText SAVE_UNAVAILABLE_INVALID = UiText.translatable("flexconfig.save_unavailable.invalid");
 	public static final UiText SAVE_UNAVAILABLE_READ_ONLY = UiText.translatable("flexconfig.save_unavailable.read_only");
-	public static final UiText SERVER_CONFIG_UNAVAILABLE = UiText.translatable("flexconfig.server_config.unavailable");
-	public static final UiText SERVER_CONFIG_UNAVAILABLE_TOOLTIP = UiText.translatable("flexconfig.server_config.unavailable.tooltip");
+	public static final UiText SERVER_CONFIG_UNAVAILABLE = UiText.translatable("flexconfig.notloaded");
 	public static final UiText QUIT_TITLE = UiText.translatable("flexconfig.quit.title");
 	public static final UiText QUIT_WARNING = UiText.translatable("flexconfig.quit.warning");
 	public static final UiText QUIT_DISCARD_LABEL = UiText.translatable("flexconfig.quit.discard");

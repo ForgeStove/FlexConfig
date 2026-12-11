@@ -56,7 +56,7 @@ public class ConfigFileView extends UiScreenView {
 			var button = new UiButton(label(handler), Style.SECONDARY, () -> actions.openConfig(handler));
 			button.setEnabled(available);
 			if (!available)
-				button.tooltip(Translation.tooltip(Translation.SERVER_CONFIG_UNAVAILABLE, Translation.SERVER_CONFIG_UNAVAILABLE_TOOLTIP));
+				button.tooltip(Translation.SERVER_CONFIG_UNAVAILABLE.copy().withStyle(UiStyle.RED));
 			fileButtons.add(button);
 		}
 		doneButton = new UiButton(Translation.DONE_LABEL.copy().withStyle(UiStyle.BOLD), Style.PRIMARY, this::onClose);
