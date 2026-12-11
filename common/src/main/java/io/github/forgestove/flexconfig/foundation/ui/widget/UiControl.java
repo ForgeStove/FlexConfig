@@ -78,6 +78,9 @@ public abstract class UiControl implements Target, UiPointerTarget {
 	public void markPressed() {
 		pressBounds = bounds;
 	}
+	public boolean navigationKey(UiContext ctx, Key key) {
+		return false;
+	}
 	public boolean keyPressed(UiContext ctx, Key key) {
 		return false;
 	}

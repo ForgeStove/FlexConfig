@@ -135,19 +135,31 @@ public class UiSegmented extends UiControl {
 		return true;
 	}
 	@Override
+	public boolean navigationKey(UiContext ctx, Key key) {
+		if (!focusable() || !ctx.focus.is(this) || labels.isEmpty()) return false;
+		var keyCode = key.keyCode();
+		if (keyCode == InputConstants.KEY_LEFT || keyCode == InputConstants.KEY_UP) return moveCursor(-1);
+		if (keyCode == InputConstants.KEY_RIGHT || keyCode == InputConstants.KEY_DOWN) return moveCursor(1);
+		if (keyCode == InputConstants.KEY_HOME) {
+			cursor = 0;
+			return true;
+		}
+		if (keyCode == InputConstants.KEY_END) {
+			cursor = labels.size() - 1;
+			return true;
+		}
+		return false;
+	}
+	private boolean moveCursor(int delta) {
+		var next = cursor + delta;
+		if (next < 0 || next >= labels.size()) return false;
+		cursor = next;
+		return true;
+	}
+	@Override
 	public boolean keyPressed(UiContext ctx, Key key) {
 		if (!focusable() || !ctx.focus.is(this) || labels.isEmpty()) return false;
 		var keyCode = key.keyCode();
-		if (keyCode == InputConstants.KEY_LEFT) {
-			if (cursor <= 0) return false;
-			cursor--;
-			return true;
-		}
-		if (keyCode == InputConstants.KEY_RIGHT) {
-			if (cursor >= labels.size() - 1) return false;
-			cursor++;
-			return true;
-		}
 		if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER || keyCode == InputConstants.KEY_SPACE) {
 			onSelect.accept(cursor);
 			UiSound.click();

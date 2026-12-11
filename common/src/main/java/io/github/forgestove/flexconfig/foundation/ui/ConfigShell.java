@@ -281,6 +281,8 @@ public class ConfigShell implements UiView, RowContext {
 		}
 		if (sidebar.handleKey(ui, keyCode)) return true;
 		if (header.keyPressed(ui, key)) return true;
+		var focused = ui.focus.current();
+		if (focused instanceof UiControl control && control.navigationKey(ui, key)) return true;
 		switch (keyCode) {
 			case InputConstants.KEY_UP, InputConstants.KEY_DOWN, InputConstants.KEY_HOME, InputConstants.KEY_END -> {
 				if (navigateRow(keyCode)) return true;
@@ -598,7 +600,10 @@ public class ConfigShell implements UiView, RowContext {
 	private boolean navigateRow(int keyCode) {
 		var rows = activeRows();
 		var controls = new ArrayList<UiControl>();
-		for (var row : rows) for (var control : row.focusables()) if (control.focusable()) controls.add(control);
+		for (var row : rows) {
+			if (!row.bounds().intersects(layout.content)) continue;
+			for (var control : row.focusables()) if (control.focusable()) controls.add(control);
+		}
 		if (controls.isEmpty()) return false;
 		var current = ui.focus.current();
 		var index = current instanceof UiControl control ? controls.indexOf(control) : -1;
