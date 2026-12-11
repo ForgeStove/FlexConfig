@@ -278,6 +278,7 @@ public class ConfigShell implements UiView, RowContext {
 			ui.focus.move(host.shiftDown() ? -1 : 1);
 			return true;
 		}
+		if (sidebar.handleKey(ui, keyCode)) return true;
 		if (header.keyPressed(ui, key)) return true;
 		switch (keyCode) {
 			case InputConstants.KEY_UP, InputConstants.KEY_DOWN, InputConstants.KEY_HOME, InputConstants.KEY_END -> {
@@ -418,6 +419,7 @@ public class ConfigShell implements UiView, RowContext {
 		ui.painter.popTranslate();
 		ui.painter.popAlpha();
 		var focusables = new ArrayList<Target>();
+		focusables.addAll(sidebar.focusables());
 		contentPane.addFocusables(focusables);
 		focusables.addAll(header.focusables());
 		for (var control : footer.controls()) if (control.focusable()) focusables.add(control);
