@@ -21,13 +21,14 @@ public class UiSegmented extends UiControl {
 	private final UiAnim center = new UiAnim(0, UiMotion.SELECT);
 	private final List<UiTween> selectedness = new ArrayList<>();
 	private int selected;
+	private int cursor;
 	private int pressedIndex = -1;
-	private boolean keyboardActive;
 	public UiSegmented(List<UiText> labels, IntSupplier selected, IntConsumer onSelect) {
 		this.labels = labels;
 		this.onSelect = onSelect;
 		int value = selected.getAsInt();
 		this.selected = Mth.clamp(value, 0, Math.max(0, labels.size() - 1));
+		cursor = this.selected;
 		for (var i = 0; i < labels.size(); i++) selectedness.add(new UiTween(i == this.selected ? 1 : 0));
 	}
 	private static int lerpInk(int to, double amount) {
@@ -44,6 +45,7 @@ public class UiSegmented extends UiControl {
 	private void moveTo(int index, boolean animate) {
 		selectedness.get(selected).start(selectedness.get(selected).value(), 0, UiMotion.TOOLTIP_FADE);
 		selected = index;
+		cursor = index;
 		selectedness.get(selected).start(selectedness.get(selected).value(), 1, UiMotion.TOOLTIP_FADE);
 		if (animate) center.target(segmentCenter(selected));
 		else {
@@ -58,12 +60,11 @@ public class UiSegmented extends UiControl {
 	}
 	@Override
 	public void render(UiContext ctx) {
-		if (!ctx.focus.is(this)) keyboardActive = false;
 		if (!visible || labels.isEmpty()) return;
 		var painter = ctx.painter;
 		var accent = ctx.accent();
 		var n = labels.size();
-		var target = down && pressedIndex >= 0 ? pressedIndex : selected;
+		var target = down && pressedIndex >= 0 ? pressedIndex : cursor;
 		center.update(ctx.delta);
 		for (var tween : selectedness) tween.update(ctx.delta);
 		var hover = hovered(ctx) ? indexAt(ctx.mouseX) : -1;
@@ -127,9 +128,9 @@ public class UiSegmented extends UiControl {
 	@Override
 	public boolean mouseClicked(UiContext ctx, double mouseX, double mouseY, int button) {
 		if (button != 0 || !focusable() || !hovered(ctx)) return false;
-		keyboardActive = false;
 		ctx.focus.set(this);
-		pressedIndex = indexAt(mouseX);
+		cursor = indexAt(mouseX);
+		pressedIndex = cursor;
 		down = true;
 		return true;
 	}
@@ -137,18 +138,22 @@ public class UiSegmented extends UiControl {
 	public boolean keyPressed(UiContext ctx, Key key) {
 		if (!focusable() || !ctx.focus.is(this) || labels.isEmpty()) return false;
 		var keyCode = key.keyCode();
+		if (keyCode == InputConstants.KEY_LEFT) {
+			if (cursor <= 0) return false;
+			cursor--;
+			return true;
+		}
+		if (keyCode == InputConstants.KEY_RIGHT) {
+			if (cursor >= labels.size() - 1) return false;
+			cursor++;
+			return true;
+		}
 		if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER || keyCode == InputConstants.KEY_SPACE) {
-			keyboardActive = !keyboardActive;
+			onSelect.accept(cursor);
 			UiSound.click();
 			return true;
 		}
-		if (!keyboardActive) return false;
-		Integer next = null;
-		if (keyCode == InputConstants.KEY_LEFT) next = Math.max(0, selected - 1);
-		if (keyCode == InputConstants.KEY_RIGHT) next = Math.min(labels.size() - 1, selected + 1);
-		if (next == null) return false;
-		if (next != selected) onSelect.accept(next);
-		return true;
+		return false;
 	}
 	private int segmentLeft(int index, int count) {
 		return bounds().x() + bounds().width() * index / count;
@@ -168,6 +173,7 @@ public class UiSegmented extends UiControl {
 		if (button != 0 || !enabled || !releasedWithin(mouseX, mouseY)) return true;
 		if (index >= 0 && index != selected) {
 			UiSound.click();
+			cursor = index;
 			onSelect.accept(index);
 		}
 		return true;
