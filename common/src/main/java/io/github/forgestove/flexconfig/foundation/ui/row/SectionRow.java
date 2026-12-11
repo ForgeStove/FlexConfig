@@ -23,8 +23,6 @@ public class SectionRow extends ConfigRow {
 		var ty = bounds().bottom() - 13;
 		var textX = bounds().x() + UiTheme.INDENT + depth * UiTheme.INDENT;
 		painter.textEmphasis(text, textX, ty, UiTheme.TEXT);
-		var ruleX = textX + painter.textWidthEmphasis(text) + 4;
-		if (ruleX < bounds().right() - UiTheme.PADDING) painter.groove(ruleX, bounds().right() - UiTheme.PADDING, ty + 4);
 		if (hovered(ui)) ui.hover(this, () -> UiText.fromNullable(group.tooltip()), bounds());
 	}
 }

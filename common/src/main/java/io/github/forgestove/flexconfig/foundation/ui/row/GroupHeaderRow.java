@@ -73,9 +73,7 @@ public class GroupHeaderRow extends ConfigRow {
 		var painter = ui.painter;
 		var text = painter.trim(label.getString().toUpperCase(), bounds().width() - UiTheme.PADDING * 2 - 18);
 		var ty = bounds().bottom() - 13;
-		painter.text(text, bounds().x() + UiTheme.INDENT + depth * UiTheme.INDENT, ty, UiTheme.TEXT_2);
-		var ruleX = bounds().x() + UiTheme.INDENT + depth * UiTheme.INDENT + painter.textWidth(text) + 4;
-		if (ruleX < bounds().right() - UiTheme.PADDING - 18) painter.groove(ruleX, bounds().right() - UiTheme.PADDING - 18, ty + 4);
+		painter.textEmphasis(text, bounds().x() + UiTheme.INDENT + depth * UiTheme.INDENT, ty, UiTheme.TEXT);
 		if (delete != null) delete.render(ui);
 	}
 	@Override

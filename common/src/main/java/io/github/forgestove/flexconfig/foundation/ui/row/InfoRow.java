@@ -14,10 +14,13 @@ public class InfoRow extends ConfigRow {
 	}
 	@Override
 	public void render(UiContext ui) {
-		ui.painter.text(
+		var painter = ui.painter;
+		painter.rect(bounds().x(), bounds().y(), bounds().width(), 1, UiTheme.GROOVE_LIGHT);
+		painter.rect(bounds().x(), bounds().bottom() - 1, bounds().width(), 1, UiTheme.SEP);
+		painter.text(
 			text,
 			bounds().x() + UiTheme.INDENT + depth * UiTheme.INDENT,
-			bounds().y() + (bounds().height() - ui.painter.lineHeight()) / 2,
+			bounds().y() + (bounds().height() - painter.lineHeight()) / 2,
 			error ? UiTheme.DANGER : UiTheme.MUTED
 		);
 	}

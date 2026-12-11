@@ -282,7 +282,8 @@ public abstract class ValueRow extends ConfigRow {
 		var markerAlpha = marker.value();
 		if (markerAlpha > 0.01F)
 			painter.rect(bounds().x(), bounds().y(), 2, bounds().height(), UiTheme.mulAlpha(ui.accent().bright(), markerAlpha));
-		painter.groove(bounds().x(), bounds().right(), bounds().y());
+		painter.rect(bounds().x(), bounds().y(), bounds().width(), 1, UiTheme.GROOVE_LIGHT);
+		painter.rect(bounds().x(), bounds().bottom() - 1, bounds().width(), 1, UiTheme.SEP);
 		var available = descriptionWidth(bounds().width());
 		var title = painter.trim(label.getString(), available);
 		var titleY = titleTop();
