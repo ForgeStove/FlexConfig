@@ -97,7 +97,19 @@ public class ConfigHandler<C, V> {
 		var fresh = loaded == null ? newInstance() : loaded.config();
 		copy(fresh, savedConfig);
 		if (live) syncPending();
-		copyForRuntime(fresh, activeConfig);
+		if (live) ConfigChangeDispatcher.begin();
+		try {
+			for (var option : schema.options()) {
+				if (state.hasPending(option.key())) continue;
+				var oldValue = option.read(activeConfig);
+				var newValue = option.read(fresh);
+				option.write(activeConfig, newValue);
+				var callback = option.changeCallback();
+				if (live && callback != null && !FieldAccess.deepEquals(oldValue, newValue)) callback.onChange(oldValue, newValue);
+			}
+		} finally {
+			if (live) ConfigChangeDispatcher.end();
+		}
 		triggerKeybinds.load(loaded == null || !supportsTriggerKeybinds() ? Map.of() : loaded.keybinds());
 		ConfigWatchService.markCurrent(new FileKey(modId, fileName));
 	}
@@ -207,12 +219,6 @@ public class ConfigHandler<C, V> {
 	}
 	private void copy(Object from, Object to) {
 		for (var option : schema.options()) option.write(to, option.read(from));
-	}
-	private void copyForRuntime(Object from, Object to) {
-		for (var option : schema.options()) {
-			if (state.hasPending(option.key())) continue;
-			option.write(to, option.read(from));
-		}
 	}
 	private void syncPending() {
 		for (var option : schema.options()) {
