@@ -17,8 +17,8 @@ import io.github.forgestove.flexconfig.foundation.schema.Option.Reader;
 import io.github.forgestove.flexconfig.foundation.schema.Option.SliderRange;
 import io.github.forgestove.flexconfig.foundation.schema.Option.Validator;
 import io.github.forgestove.flexconfig.foundation.schema.Option.Writer;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 import java.lang.invoke.VarHandle;
 import java.lang.reflect.Field;
@@ -38,7 +38,7 @@ public final class SchemaBuilder {
 		this.type = type;
 		schema = new ConfigSchema(modId, fileName);
 	}
-	public static @NotNull ConfigSchema build(Object defaultConfig, String modId, String fileName, ConfigType type) {
+	public static @NonNull ConfigSchema build(Object defaultConfig, String modId, String fileName, ConfigType type) {
 		return new SchemaBuilder(defaultConfig, modId, fileName, type).build();
 	}
 	private static @Nullable Validator validatorFor(Class<?> type, Field field) {
@@ -48,24 +48,24 @@ public final class SchemaBuilder {
 		var range = FieldValidators.sliderRange(field);
 		return range == null ? null : new SliderRange(range.min(), range.max(), range.step());
 	}
-	private static boolean evaluatePathCondition(@NotNull List<Field> path) {
+	private static boolean evaluatePathCondition(@NonNull List<Field> path) {
 		for (var field : path) if (!ConfigCondition.evaluate(field)) return false;
 		return true;
 	}
-	private static @NotNull Reader makeFieldReader(Field field, boolean isArray) {
+	private static @NonNull Reader makeFieldReader(Field field, boolean isArray) {
 		return instance -> {
 			var value = FieldAccess.getFieldValue(field, instance);
 			return isArray ? FieldAccess.arrayToList(value) : value;
 		};
 	}
-	private static @NotNull Writer makeFieldWriter(Field field, boolean isArray) {
+	private static @NonNull Writer makeFieldWriter(Field field, boolean isArray) {
 		var elementType = isArray ? field.getType().getComponentType() : null;
 		return (instance, value) -> {
 			var target = elementType != null ? value == null ? null : FieldAccess.listToArray(elementType, (List<?>) value) : value;
 			FieldAccess.setFieldValue(field, instance, target);
 		};
 	}
-	private @NotNull ConfigSchema build() {
+	private @NonNull ConfigSchema build() {
 		Arrays.stream(FieldAccess.collectOrderedFields(defaultConfig.getClass()))
 			.filter(field -> field.isAnnotationPresent(Category.class))
 			.filter(ConfigCondition::evaluate)
@@ -142,7 +142,7 @@ public final class SchemaBuilder {
 			elementSchema
 		));
 	}
-	private @NotNull ElementSchema buildElementSchema(Class<?> elementRaw, String collectionPath) {
+	private @NonNull ElementSchema buildElementSchema(Class<?> elementRaw, String collectionPath) {
 		var elementSchema = new ElementSchema(elementRaw);
 		var rootPrefix = ConfigTranslationKeys.option(modId, collectionPath) + "." + elementRaw.getSimpleName();
 		var defaults = FieldAccess.newInstance(elementRaw);
@@ -181,7 +181,7 @@ public final class SchemaBuilder {
 			elementSchema.addOption(buildElementOption(field, defaults, relativeKey, parentKey, titleKey, collectionPath));
 		}
 	}
-	private @NotNull Option buildElementOption(
+	private @NonNull Option buildElementOption(
 		Field field,
 		@Nullable Object defaults,
 		String relativeKey,
@@ -229,7 +229,7 @@ public final class SchemaBuilder {
 			nestedSchema
 		);
 	}
-	private @NotNull String buildPathKey(@NotNull List<Field> fields) {
+	private @NonNull String buildPathKey(@NonNull List<Field> fields) {
 		if (fields.isEmpty()) return "";
 		var builder = new StringBuilder();
 		for (var field : fields) {
@@ -257,7 +257,7 @@ public final class SchemaBuilder {
 		var handlerType = annotation.value();
 		return (oldValue, newValue) -> ConfigChangeDispatcher.record(handlerType, path, oldValue, newValue);
 	}
-	private @NotNull Reader makePathValueReader(Class<?> type, @NotNull List<Field> path, Field valueField) {
+	private @NonNull Reader makePathValueReader(Class<?> type, @NonNull List<Field> path, Field valueField) {
 		var pathHandles = path.stream().map(FieldAccess::varHandle).toArray(VarHandle[]::new);
 		var valueHandle = FieldAccess.varHandle(valueField);
 		var isArray = valueField.getType().isArray();
@@ -269,7 +269,7 @@ public final class SchemaBuilder {
 			return type.cast(value);
 		};
 	}
-	private @NotNull Writer makePathValueWriter(Class<?> type, @NotNull List<Field> path, Field valueField) {
+	private @NonNull Writer makePathValueWriter(Class<?> type, @NonNull List<Field> path, Field valueField) {
 		var pathHandles = path.stream().map(FieldAccess::varHandle).toArray(VarHandle[]::new);
 		var valueHandle = FieldAccess.varHandle(valueField);
 		var elementType = valueField.getType().isArray() ? valueField.getType().getComponentType() : null;

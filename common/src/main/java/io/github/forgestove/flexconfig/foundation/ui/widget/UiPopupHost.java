@@ -4,7 +4,7 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiFocus.Target;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiOverlay;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 public class UiPopupHost implements UiOverlay {

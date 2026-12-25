@@ -5,7 +5,7 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiFocus.Target;
 import io.github.forgestove.flexconfig.foundation.ui.row.ConfigRow;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiControl;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiScrollPane;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.function.Supplier;

@@ -3,7 +3,7 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import net.minecraft.resources.ResourceLocation;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 public class ShowcaseView {
 	private final @Nullable ResourceLocation icon;
 	public ShowcaseView(@Nullable ResourceLocation icon) {

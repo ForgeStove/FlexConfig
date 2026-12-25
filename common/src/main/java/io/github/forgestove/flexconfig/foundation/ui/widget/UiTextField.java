@@ -11,7 +11,7 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiTexts;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import net.minecraft.Util;
 import net.minecraft.util.Mth;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayDeque;
 import java.util.Deque;

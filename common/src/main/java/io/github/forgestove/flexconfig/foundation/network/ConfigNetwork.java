@@ -17,7 +17,7 @@ import io.github.forgestove.flexconfig.platform.services.PayloadContext;
 import io.github.forgestove.flexconfig.platform.services.PayloadRegistrarService;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.util.HashMap;

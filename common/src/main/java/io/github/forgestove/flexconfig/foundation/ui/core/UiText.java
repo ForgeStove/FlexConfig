@@ -1,7 +1,7 @@
 package io.github.forgestove.flexconfig.foundation.ui.core;
 import io.github.forgestove.flexconfig.foundation.ConfigText;
 import io.github.forgestove.flexconfig.foundation.TranslationKeyRegistry;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 public sealed interface UiText {
 	static UiText empty() {
 		return literal("");

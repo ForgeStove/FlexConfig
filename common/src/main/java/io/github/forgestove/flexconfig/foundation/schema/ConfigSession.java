@@ -2,8 +2,8 @@ package io.github.forgestove.flexconfig.foundation.schema;
 import io.github.forgestove.flexconfig.api.RestartType;
 import io.github.forgestove.flexconfig.foundation.ConfigText;
 import io.github.forgestove.flexconfig.foundation.FieldAccess;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -50,19 +50,19 @@ public final class ConfigSession {
 		}
 		return FieldAccess.newInstance(type);
 	}
-	public @NotNull ConfigSchema schema() {
+	public @NonNull ConfigSchema schema() {
 		return schema;
 	}
-	public @NotNull Object active() {
+	public @NonNull Object active() {
 		return active;
 	}
-	public @NotNull Object draft() {
+	public @NonNull Object draft() {
 		return draft;
 	}
-	public @NotNull ConfigState state() {
+	public @NonNull ConfigState state() {
 		return state;
 	}
-	public @NotNull ConfigValue view(Option option) {
+	public @NonNull ConfigValue view(Option option) {
 		return views.computeIfAbsent(option.key(), ignored -> new ConfigValue(option, this));
 	}
 	public Object read(Option option) {
@@ -150,7 +150,7 @@ public final class ConfigSession {
 	public Object copyForEditing(@Nullable Object value) {
 		return value instanceof List<?> ? FieldAccess.deepCopy(value) : value;
 	}
-	public @NotNull List<Cell> cells(Option collection) {
+	public @NonNull List<Cell> cells(Option collection) {
 		return cells.computeIfAbsent(
 			collection.key(), ignored -> {
 				var list = new ArrayList<Cell>();
@@ -185,7 +185,7 @@ public final class ConfigSession {
 		if (list.size() > values.size()) list.subList(values.size(), list.size()).clear();
 		writeCells(collection, list);
 	}
-	public @NotNull List<Cell> nestedCells(Option field, Cell owner, Object element) {
+	public @NonNull List<Cell> nestedCells(Option field, Cell owner, Object element) {
 		var nested = owner.nested(field.key());
 		return nested != null ? nested : initializeNested(field, owner, element);
 	}

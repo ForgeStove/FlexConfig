@@ -1,7 +1,7 @@
 package io.github.forgestove.flexconfig.foundation;
 import io.github.forgestove.flexconfig.api.ConfigType;
 import io.github.forgestove.flexconfig.api.FileKey;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
 import java.nio.file.Files;

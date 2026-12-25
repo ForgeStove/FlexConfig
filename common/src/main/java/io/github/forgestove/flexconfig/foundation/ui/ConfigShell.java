@@ -48,7 +48,7 @@ import io.github.forgestove.flexconfig.foundation.ui.widget.UiPopupHost;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiPopupMenu;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiPopupMenu.Item;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiTextField;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;

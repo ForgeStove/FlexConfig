@@ -7,7 +7,7 @@ import io.github.forgestove.flexconfig.foundation.schema.Group;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.row.ConfigRow;
 import io.github.forgestove.flexconfig.foundation.ui.row.GroupHeaderRow;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 public class GroupRows {

@@ -22,7 +22,7 @@ import io.github.forgestove.flexconfig.foundation.ui.screen.UiScreenView;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton.Style;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiControl;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;

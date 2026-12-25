@@ -21,6 +21,7 @@ subprojects {
 		tasks.named<Test>("test") { failOnNoDiscoveredTests.set(false) }
 		dependencies {
 			add("compileOnly", "com.demonwav.mcdev:annotations:${p("mcdevAnnotationsVersion")}")
+			add("compileOnly", "org.jspecify:jspecify:${p("jspecifyVersion")}")
 		}
 		if(path == ":common") return@withId
 		val commonJava = configurations.create("commonJava") { isCanBeResolved = true }

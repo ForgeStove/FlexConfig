@@ -1,5 +1,5 @@
 package io.github.forgestove.flexconfig.foundation.schema;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 public final class LockState {
 	private Object original;
 	private boolean hasOriginal;

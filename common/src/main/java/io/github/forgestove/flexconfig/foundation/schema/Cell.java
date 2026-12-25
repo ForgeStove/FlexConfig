@@ -1,5 +1,5 @@
 package io.github.forgestove.flexconfig.foundation.schema;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.List;

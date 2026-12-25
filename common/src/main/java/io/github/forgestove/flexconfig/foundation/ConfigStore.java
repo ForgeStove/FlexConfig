@@ -8,9 +8,8 @@ import io.github.forgestove.flexconfig.foundation.schema.ConfigSchema;
 import io.github.forgestove.flexconfig.platform.FlexConfigClientServices;
 import io.github.forgestove.flexconfig.platform.FlexConfigServices;
 import net.minecraft.server.MinecraftServer;
-import org.jetbrains.annotations.ApiStatus.Internal;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -65,13 +64,13 @@ public class ConfigStore {
 		if (!FlexConfigServices.PLATFORM.isClient()) return;
 		FlexConfigClientServices.CLIENT_UI.registerConfigScreen(modId, () -> FlexConfigScreenFactory.createConfigScreen(modId));
 	}
-	public static @NotNull Config requireAnnotation(Class<?> configClass) {
+	public static @NonNull Config requireAnnotation(Class<?> configClass) {
 		var annotation = configClass.getAnnotation(Config.class);
 		if (annotation == null) throw new IllegalStateException("Config class %s is missing @Config".formatted(configClass.getName()));
 		if (annotation.value().isBlank()) throw new IllegalStateException("Mod id must be provided before building ConfigHandler");
 		return annotation;
 	}
-	public static String getModId(@NotNull Class<?> configClass) {
+	public static String getModId(@NonNull Class<?> configClass) {
 		return requireAnnotation(configClass).value();
 	}
 	public static List<ConfigHandler<?, ?>> getHandlers(String modId) {
@@ -85,22 +84,20 @@ public class ConfigStore {
 		return List.copyOf(handlers);
 	}
 	@SuppressWarnings("unused")
-	public static <C> @NotNull ConfigHandler<C, ?> getHandler(Class<C> configClass) {
+	public static <C> @NonNull ConfigHandler<C, ?> getHandler(Class<C> configClass) {
 		var handler = getByClass(SNAPSHOT.byClass(), configClass);
 		if (handler == null)
 			throw new IllegalStateException("Config handler for '%s' is not initialized.".formatted(configClass.getName()));
 		return handler;
 	}
-	public static @NotNull ConfigHandler<?, ?> getHandler(FileKey key) {
+	public static @NonNull ConfigHandler<?, ?> getHandler(FileKey key) {
 		var handler = findByFile(key);
 		if (handler == null) throw new IllegalStateException("Config handler for '%s' is not initialized.".formatted(key));
 		return handler;
 	}
-	@Internal
 	public static ConfigSchema getSchema(FileKey key) {
 		return getHandler(key).cast().getSchema();
 	}
-	@Internal
 	public static void resetToSaved(FileKey key) {
 		getHandler(key).cast().reloadAndCopy();
 	}
@@ -113,12 +110,10 @@ public class ConfigStore {
 	public static void unloadServerConfigs() {
 		for (var handler : allHandlers()) if (handler.getType() == ConfigType.SERVER) handler.unload();
 	}
-	@Internal
 	public static boolean isLockable(FileKey key) {
 		var handler = findByFile(key);
 		return handler != null && handler.getType() == ConfigType.CLIENT && handler.isLockable();
 	}
-	@Internal
 	public static Set<FileKey> getRegisteredFileKeys() {
 		return SNAPSHOT.byFile().keySet();
 	}

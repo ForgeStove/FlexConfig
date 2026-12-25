@@ -11,7 +11,7 @@ import io.github.forgestove.flexconfig.foundation.schema.ConfigValue;
 import io.github.forgestove.flexconfig.foundation.schema.Group;
 import io.github.forgestove.flexconfig.foundation.schema.KeybindCategory;
 import io.github.forgestove.flexconfig.foundation.ui.factory.Keybinds;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;

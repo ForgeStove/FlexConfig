@@ -9,7 +9,7 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiTween;
 import io.github.forgestove.flexconfig.foundation.ui.model.ConfigStatus;
 import io.github.forgestove.flexconfig.foundation.ui.model.RowContext;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiControl;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;

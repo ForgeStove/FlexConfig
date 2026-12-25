@@ -1,6 +1,6 @@
 package io.github.forgestove.flexconfig.foundation.schema;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -20,10 +20,10 @@ public final class ConfigSchema {
 		this.modId = modId;
 		this.fileName = fileName;
 	}
-	public @NotNull String modId() {
+	public @NonNull String modId() {
 		return modId;
 	}
-	public @NotNull String fileName() {
+	public @NonNull String fileName() {
 		return fileName;
 	}
 	public void addGroup(Group group, boolean root) {
@@ -49,7 +49,7 @@ public final class ConfigSchema {
 	public @Nullable Group group(String key) {
 		return groups.get(key);
 	}
-	public @NotNull List<Group> groups() {
+	public @NonNull List<Group> groups() {
 		var list = new ArrayList<Group>(roots.size());
 		for (var key : roots) {
 			var group = groups.get(key);
@@ -57,7 +57,7 @@ public final class ConfigSchema {
 		}
 		return list;
 	}
-	public @NotNull Collection<Option> options() {
+	public @NonNull Collection<Option> options() {
 		return Collections.unmodifiableCollection(options.values());
 	}
 }

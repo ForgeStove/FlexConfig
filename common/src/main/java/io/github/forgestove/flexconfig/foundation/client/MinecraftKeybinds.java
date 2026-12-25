@@ -15,7 +15,7 @@ import io.github.forgestove.flexconfig.foundation.ui.factory.KeybindSupport;
 import io.github.forgestove.flexconfig.foundation.ui.model.RowRegistry;
 import io.github.forgestove.flexconfig.foundation.ui.row.KeybindRow;
 import net.minecraft.client.KeyMapping;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;

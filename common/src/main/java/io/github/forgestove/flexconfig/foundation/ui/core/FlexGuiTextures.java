@@ -2,7 +2,7 @@ package io.github.forgestove.flexconfig.foundation.ui.core;
 import io.github.forgestove.flexconfig.api.CategoryIcon;
 import io.github.forgestove.flexconfig.foundation.common.CommonUtil;
 import net.minecraft.resources.ResourceLocation;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 public enum FlexGuiTextures {
 	ICON_ON("icon/on"),
 	ICON_OFF("icon/off"),

@@ -18,7 +18,7 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
-import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NonNull;
 
 import java.util.Objects;
 import java.util.function.IntConsumer;
@@ -96,7 +96,7 @@ public class MinecraftScreen extends Screen implements ConfigActions {
 		return mouseY / zoom;
 	}
 	@Override
-	public void render(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+	public void render(@NonNull GuiGraphics graphics, int mouseX, int mouseY, float delta) {
 		renderBackground(graphics, mouseX, mouseY, delta);
 		ui.beginFrame(new UiPainter(graphics), seconds(), logicalX(mouseX), logicalY(mouseY));
 		ui.painter.pushScale(zoom);
@@ -122,7 +122,7 @@ public class MinecraftScreen extends Screen implements ConfigActions {
 		view().onRemoved();
 	}
 	@Override
-	public void resize(@NotNull Minecraft minecraft, int width, int height) {
+	public void resize(@NonNull Minecraft minecraft, int width, int height) {
 		super.resize(minecraft, width, height);
 		updateViewport();
 		view().resize();

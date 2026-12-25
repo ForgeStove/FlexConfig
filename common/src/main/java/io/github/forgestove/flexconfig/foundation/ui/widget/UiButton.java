@@ -9,7 +9,7 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiPainter;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiSound;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
-import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NonNull;
 
 import java.util.Locale;
 public class UiButton extends UiControl {
@@ -19,7 +19,7 @@ public class UiButton extends UiControl {
 	private final Runnable action;
 	private UiText label;
 	private boolean active;
-	public UiButton(@NotNull UiText label, @NotNull Style style, @NotNull Runnable action) {
+	public UiButton(@NonNull UiText label, @NonNull Style style, @NonNull Runnable action) {
 		this.label = label;
 		this.style = style;
 		this.action = action;

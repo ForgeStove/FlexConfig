@@ -1,6 +1,6 @@
 package io.github.forgestove.flexconfig.api.registration;
 import io.github.forgestove.flexconfig.foundation.FieldAccess;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.awt.Point;
 import java.util.List;

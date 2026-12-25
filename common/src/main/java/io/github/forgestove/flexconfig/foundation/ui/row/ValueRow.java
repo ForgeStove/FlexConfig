@@ -19,7 +19,7 @@ import io.github.forgestove.flexconfig.foundation.ui.model.ValueRowState;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiActionBar;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiControl;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiIconButton;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.awt.Point;
 import java.util.ArrayList;

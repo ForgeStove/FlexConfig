@@ -5,7 +5,7 @@ import io.github.forgestove.flexconfig.foundation.FieldRange.Allowed;
 import io.github.forgestove.flexconfig.foundation.FieldRange.Interval;
 import io.github.forgestove.flexconfig.foundation.schema.Option.SliderRange;
 import io.github.forgestove.flexconfig.foundation.schema.Option.Validator;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.lang.reflect.Field;

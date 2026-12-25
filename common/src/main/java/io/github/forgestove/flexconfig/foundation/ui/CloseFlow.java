@@ -11,7 +11,7 @@ import io.github.forgestove.flexconfig.foundation.ui.model.EditingSession;
 import io.github.forgestove.flexconfig.foundation.ui.screen.DialogView;
 import io.github.forgestove.flexconfig.foundation.ui.screen.DialogView.Choice;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton.Style;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.function.Supplier;
 public class CloseFlow {

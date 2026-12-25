@@ -23,9 +23,8 @@ import io.github.forgestove.flexconfig.foundation.schema.SchemaBuilder;
 import io.github.forgestove.flexconfig.platform.FlexConfigServices;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import org.jetbrains.annotations.ApiStatus.Internal;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.nio.file.Path;
@@ -60,10 +59,10 @@ public class ConfigHandler<C, V> {
 		activeConfig = newInstance();
 		if (loadsAtRegistration()) loadFromDisk(null);
 	}
-	public static <C, V> @NotNull Builder<C, V> builder(Class<C> configClass) {
+	public static <C, V> @NonNull Builder<C, V> builder(Class<C> configClass) {
 		return new Builder<>(configClass);
 	}
-	private @NotNull C newInstance() {
+	private @NonNull C newInstance() {
 		try {
 			return configClass.getDeclaredConstructor().newInstance();
 		} catch (Exception e) {
@@ -134,11 +133,9 @@ public class ConfigHandler<C, V> {
 		syncPending();
 		triggerKeybinds.clearAll();
 	}
-	@Internal
 	public ConfigSchema getSchema() {
 		return schema;
 	}
-	@Internal
 	public ConfigState getState() {
 		return state;
 	}
@@ -151,7 +148,6 @@ public class ConfigHandler<C, V> {
 	public Class<C> getConfigClass() {
 		return configClass;
 	}
-	@Internal
 	public ConfigSerializer<C> getSerializer() {
 		return serializer;
 	}
@@ -176,7 +172,7 @@ public class ConfigHandler<C, V> {
 	public Accent getAccent() {
 		return accent;
 	}
-	private @NotNull MenuOptions buildMenuOptions(Builder<C, V> builder) {
+	private @NonNull MenuOptions buildMenuOptions(Builder<C, V> builder) {
 		return builder.menuLogo == null ? MenuOptions.NONE : new MenuOptions(builder.menuLogo);
 	}
 	public String getFileName() {
@@ -284,7 +280,7 @@ public class ConfigHandler<C, V> {
 			menuLogo = logo;
 			return this;
 		}
-		public @NotNull ConfigHandler<C, V> build() {
+		public @NonNull ConfigHandler<C, V> build() {
 			if (lockable && type != ConfigType.CLIENT)
 				throw new IllegalArgumentException("Config %s of type %s declares lockable, which cannot be used for that config type".formatted(
 					configClass.getName(),

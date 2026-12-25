@@ -1,7 +1,7 @@
 package io.github.forgestove.flexconfig.foundation.keybind;
 import io.github.forgestove.flexconfig.api.registration.ConfigHandler;
 import io.github.forgestove.flexconfig.foundation.schema.Option;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 public class TriggerActions {
 	public static @Nullable Runnable create(Option option, ConfigHandler<?, ?> handler, @Nullable TriggerFeedback feedback) {
 		return supports(option) ? () -> toggle(option, handler, feedback) : null;

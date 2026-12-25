@@ -8,7 +8,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.Context;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type;
 import net.minecraft.server.level.ServerPlayer;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 public class FabricClientPayloadReceiver implements ClientPayloadReceiver {
 	@Override
 	public <P extends NetworkPayload> void serverToClient(String channel, Class<P> type, PayloadHandler<P> handler) {

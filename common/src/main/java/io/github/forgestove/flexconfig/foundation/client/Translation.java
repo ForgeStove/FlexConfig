@@ -3,8 +3,8 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiStyle;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 public class Translation {
 	public static final UiText ON_LABEL = UiText.literal("✔");
 	public static final UiText OFF_LABEL = UiText.literal("❌");
@@ -67,7 +67,7 @@ public class Translation {
 	public static Component toComponent(UiText text) {
 		return MinecraftTextEngine.toComponent(text);
 	}
-	public static @NotNull UiText tooltip(@NotNull UiText title, @NotNull UiText detail) {
+	public static @NonNull UiText tooltip(@NonNull UiText title, @NonNull UiText detail) {
 		return title.copy().withStyle(UiStyle.BOLD).append("\n").append(detail.copy().withStyle(UiStyle.GRAY));
 	}
 }

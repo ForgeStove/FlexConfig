@@ -2,7 +2,7 @@ package io.github.forgestove.flexconfig.platform;
 import io.github.forgestove.flexconfig.platform.services.PlatformService;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.loader.api.FabricLoader;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.nio.file.Path;
 public class FabricPlatformService implements PlatformService {

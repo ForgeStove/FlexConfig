@@ -3,7 +3,7 @@ import io.github.forgestove.flexconfig.foundation.client.ClientLockManager;
 import io.github.forgestove.flexconfig.foundation.client.ClientUtil;
 import io.github.forgestove.flexconfig.foundation.schema.ConfigValue;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 public class ValueRowState {
 	public @Nullable UiText validationError;
 	public boolean changed, defaultValue = true, locked, readOnly, hasPendingLock, canLock, showLock;

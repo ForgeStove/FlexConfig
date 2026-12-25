@@ -6,7 +6,7 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiFocus.Target;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiPointerTarget;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 public abstract class UiControl implements Target, UiPointerTarget {
 	protected boolean enabled = true, visible = true;
 	protected boolean down;

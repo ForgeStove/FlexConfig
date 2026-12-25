@@ -6,14 +6,14 @@ import io.github.forgestove.flexconfig.foundation.client.ClientUtil;
 import io.github.forgestove.flexconfig.foundation.client.screen.ConfigFileScreen;
 import io.github.forgestove.flexconfig.foundation.client.screen.ConfigScreen;
 import net.minecraft.client.gui.screens.Screen;
-import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NonNull;
 public class FlexConfigScreenFactory {
-	public static @NotNull Screen createConfigScreen(String modId) {
+	public static @NonNull Screen createConfigScreen(String modId) {
 		var handlers = ConfigRegistry.getHandlers(modId);
 		if (handlers.size() == 1 && available(handlers.getFirst())) return new ConfigScreen<>(handlers.getFirst());
 		return new ConfigFileScreen(modId, handlers);
 	}
-	public static boolean available(@NotNull ConfigHandler<?, ?> handler) {
+	public static boolean available(@NonNull ConfigHandler<?, ?> handler) {
 		return handler.getType() != ConfigType.SERVER || ClientUtil.mc.level != null;
 	}
 }

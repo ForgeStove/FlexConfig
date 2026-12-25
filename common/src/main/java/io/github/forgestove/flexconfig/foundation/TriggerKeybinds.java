@@ -5,7 +5,7 @@ import io.github.forgestove.flexconfig.foundation.keybind.KeybindPress;
 import io.github.forgestove.flexconfig.foundation.keybind.TriggerActions;
 import io.github.forgestove.flexconfig.foundation.keybind.TriggerFeedback;
 import io.github.forgestove.flexconfig.foundation.schema.IndexedPath;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;

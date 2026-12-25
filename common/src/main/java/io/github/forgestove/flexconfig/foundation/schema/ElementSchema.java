@@ -1,6 +1,6 @@
 package io.github.forgestove.flexconfig.foundation.schema;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -16,7 +16,7 @@ public final class ElementSchema {
 	public ElementSchema(Class<?> raw) {
 		this.raw = raw;
 	}
-	public @NotNull Class<?> raw() {
+	public @NonNull Class<?> raw() {
 		return raw;
 	}
 	public void addOption(Option option) {
@@ -41,7 +41,7 @@ public final class ElementSchema {
 	public @Nullable Group group(String relativeKey) {
 		return groups.get(relativeKey);
 	}
-	public @NotNull Collection<Option> options() {
+	public @NonNull Collection<Option> options() {
 		return Collections.unmodifiableCollection(options.values());
 	}
 	public @Nullable Object target(Object root, String relativeKey) {
@@ -58,7 +58,7 @@ public final class ElementSchema {
 		}
 		return current;
 	}
-	public @NotNull List<String> roots() {
+	public @NonNull List<String> roots() {
 		return Collections.unmodifiableList(roots);
 	}
 }

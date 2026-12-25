@@ -1,7 +1,7 @@
 package io.github.forgestove.flexconfig.foundation;
 import com.mojang.logging.LogUtils;
 import io.github.forgestove.flexconfig.api.registration.ConfigChangeHandler;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;

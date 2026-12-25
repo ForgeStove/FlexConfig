@@ -15,7 +15,7 @@ import io.github.forgestove.flexconfig.foundation.ui.widget.UiDropdown;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiDropdown.Option;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiSegmented;
 import net.minecraft.util.Mth;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;

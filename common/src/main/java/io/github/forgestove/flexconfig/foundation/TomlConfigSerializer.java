@@ -12,7 +12,7 @@ import io.github.forgestove.flexconfig.foundation.toml.TomlWriter;
 import io.github.forgestove.flexconfig.platform.FlexConfigClientServices;
 import io.github.forgestove.flexconfig.platform.FlexConfigServices;
 import io.github.forgestove.flexconfig.platform.services.CommentService;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.lang.reflect.Field;

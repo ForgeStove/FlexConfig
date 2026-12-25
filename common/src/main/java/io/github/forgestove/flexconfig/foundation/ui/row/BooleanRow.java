@@ -11,7 +11,7 @@ import io.github.forgestove.flexconfig.foundation.ui.model.TriggerKeybindSupport
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton.Style;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiToggle;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 public class BooleanRow extends ValueRow implements KeybindConflictAware, TriggerKeybindAware {

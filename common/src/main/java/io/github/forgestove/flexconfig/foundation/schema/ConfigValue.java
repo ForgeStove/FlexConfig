@@ -3,8 +3,8 @@ import io.github.forgestove.flexconfig.foundation.ConfigText;
 import io.github.forgestove.flexconfig.foundation.ElementType;
 import io.github.forgestove.flexconfig.foundation.FieldAccess;
 import io.github.forgestove.flexconfig.foundation.schema.Option.SliderRange;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -87,7 +87,7 @@ public final class ConfigValue {
 		defaultValue = option.defaultValue();
 		hasDefault = true;
 	}
-	public static @NotNull ConfigValue cell(ConfigValue collection, Cell cell, int index) {
+	public static @NonNull ConfigValue cell(ConfigValue collection, Cell cell, int index) {
 		var session = collection.session();
 		var view = cell.valueView();
 		if (view == null) {
@@ -103,7 +103,7 @@ public final class ConfigValue {
 		);
 		return view;
 	}
-	public static @NotNull ConfigValue field(
+	public static @NonNull ConfigValue field(
 		Option field,
 		ConfigSession session,
 		Cell cell,
@@ -130,13 +130,13 @@ public final class ConfigValue {
 		this.defaultValue = defaultValue;
 		this.hasDefault = hasDefault;
 	}
-	public @NotNull Option option() {
+	public @NonNull Option option() {
 		return option;
 	}
-	public @NotNull ConfigSession session() {
+	public @NonNull ConfigSession session() {
 		return session;
 	}
-	public @NotNull ConfigText getTitle() {
+	public @NonNull ConfigText getTitle() {
 		return title;
 	}
 	public @Nullable ConfigText getTooltip() {
@@ -145,13 +145,13 @@ public final class ConfigValue {
 	public boolean isWarnCheat() {
 		return !simpleCell && option.warnCheat();
 	}
-	public @NotNull String getPath() {
+	public @NonNull String getPath() {
 		return path;
 	}
-	public @NotNull String getName() {
+	public @NonNull String getName() {
 		return name;
 	}
-	public @NotNull Class<?> getValueType() {
+	public @NonNull Class<?> getValueType() {
 		return simpleCell ? FieldAccess.boxed(Objects.requireNonNull(option.elementType()).raw()) : option.valueType();
 	}
 	public @Nullable Field getField() {
@@ -245,7 +245,7 @@ public final class ConfigValue {
 	public boolean isLockOwner() {
 		return !elementView;
 	}
-	public @NotNull ConfigValue lockOwner() {
+	public @NonNull ConfigValue lockOwner() {
 		var root = this;
 		while (root.elementView && root.owner != null) root = root.owner;
 		return root;
@@ -268,7 +268,7 @@ public final class ConfigValue {
 	public void clearPendingLock() {
 		lockState().clearPending();
 	}
-	public @NotNull TriggerState triggerBinding() {
+	public @NonNull TriggerState triggerBinding() {
 		if (simpleCell) return Objects.requireNonNull(cell).trigger();
 		if (elementView) return Objects.requireNonNull(cell).fieldTrigger(option.path());
 		return session.state().trigger(option.key());
@@ -388,7 +388,7 @@ public final class ConfigValue {
 			}
 		}
 	}
-	public @NotNull List<Cell> getElements(Object ignored) {
+	public @NonNull List<Cell> getElements(Object ignored) {
 		if (!option.isCollection() || simpleCell) return List.of();
 		return elementView
 			? session.nestedCells(option, Objects.requireNonNull(cell), Objects.requireNonNull(element))

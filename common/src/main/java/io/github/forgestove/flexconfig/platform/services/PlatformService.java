@@ -1,5 +1,5 @@
 package io.github.forgestove.flexconfig.platform.services;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.nio.file.Path;
 public interface PlatformService {

@@ -3,7 +3,7 @@ import io.github.forgestove.flexconfig.foundation.keybind.EntryKeybind;
 import io.github.forgestove.flexconfig.foundation.keybind.KeybindPress;
 import io.github.forgestove.flexconfig.foundation.schema.KeybindCategory;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 public interface KeybindSupport extends KeybindPress {
