@@ -11,7 +11,7 @@ import io.github.forgestove.flexconfig.api.annotation.WarnCheat;
 
 import java.util.ArrayList;
 import java.util.List;
-@Config(value = FlexConfig.ID, type = ConfigType.SERVER)
+@Config(id = FlexConfig.ID, type = ConfigType.SERVER)
 @SuppressWarnings("unused")
 public class DemoServerConfig {
 	@Category public Gameplay gameplay = new Gameplay();

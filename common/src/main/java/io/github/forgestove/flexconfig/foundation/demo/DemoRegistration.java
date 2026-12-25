@@ -13,7 +13,7 @@ public class DemoRegistration {
 	}
 	private static final class Client {
 		static void register() {
-			ConfigHandler.builder(DemoConfig.class).lockable(true).build();
+			ConfigHandler.builder(DemoClientConfig.class).lockable(true).build();
 		}
 	}
 	private static final class Server {
