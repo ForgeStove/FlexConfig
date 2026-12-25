@@ -6,12 +6,12 @@ import io.github.forgestove.flexconfig.api.CategoryIcon;
 import io.github.forgestove.flexconfig.foundation.ClientEnvironment;
 import io.github.forgestove.flexconfig.foundation.ConfigText;
 import io.github.forgestove.flexconfig.foundation.keybind.EntryKeybind;
+import io.github.forgestove.flexconfig.foundation.keybind.KeybindPress;
 import io.github.forgestove.flexconfig.foundation.schema.Group;
 import io.github.forgestove.flexconfig.foundation.schema.KeybindCategory;
 import io.github.forgestove.flexconfig.foundation.schema.Option;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.factory.KeybindState;
-import io.github.forgestove.flexconfig.foundation.ui.factory.KeybindSupport;
 import io.github.forgestove.flexconfig.foundation.ui.model.RowRegistry;
 import io.github.forgestove.flexconfig.foundation.ui.row.KeybindRow;
 import net.minecraft.client.KeyMapping;
@@ -21,7 +21,7 @@ import org.lwjgl.glfw.GLFW;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-public class MinecraftKeybinds implements KeybindSupport {
+public class MinecraftKeybinds implements KeybindPress {
 	public static final MinecraftKeybinds INSTANCE = new MinecraftKeybinds();
 	static {
 		ClientEnvironment.install(INSTANCE::singleplayerServer);
@@ -66,7 +66,6 @@ public class MinecraftKeybinds implements KeybindSupport {
 	private static boolean isAnyModifierDown(long window) {
 		return shiftDown(window) || controlDown(window) || altDown(window);
 	}
-	@Override
 	public UiText displayName(EntryKeybind keybind) {
 		var text = UiText.nativeText(key(keybind).getDisplayName());
 		if (keybind.modifierFlags() != EntryKeybind.NONE) {
@@ -78,7 +77,6 @@ public class MinecraftKeybinds implements KeybindSupport {
 		}
 		return text.withStyle(keybind.isUnbound() ? KeybindState.UNBOUND.color() : KeybindState.BOUND.color());
 	}
-	@Override
 	public @Nullable UiText displayValue(Object value) {
 		if (!(value instanceof Key key)) return null;
 		try {
@@ -87,7 +85,6 @@ public class MinecraftKeybinds implements KeybindSupport {
 			return UiText.translatable(key.getName());
 		}
 	}
-	@Override
 	public EntryKeybind fromRaw(Object key) {
 		if (!(key instanceof Key raw)) return EntryKeybind.UNBOUND;
 		var type = switch (raw.getType()) {
@@ -97,23 +94,18 @@ public class MinecraftKeybinds implements KeybindSupport {
 		};
 		return new EntryKeybind(type, raw.getValue(), EntryKeybind.NONE);
 	}
-	@Override
 	public Object rawKey(EntryKeybind keybind) {
 		return key(keybind);
 	}
-	@Override
 	public Object unboundRawKey() {
 		return InputConstants.UNKNOWN;
 	}
-	@Override
 	public EntryKeybind captureKey(int keyCode) {
 		return new EntryKeybind(EntryKeybind.Type.KEYSYM, keyCode, activeModifiers());
 	}
-	@Override
 	public EntryKeybind captureMouse(int button) {
 		return new EntryKeybind(EntryKeybind.Type.MOUSE, button, activeModifiers());
 	}
-	@Override
 	public boolean isModifier(int keyCode) {
 		return keyCode == InputConstants.KEY_LSHIFT
 			|| keyCode == InputConstants.KEY_RSHIFT
@@ -136,7 +128,6 @@ public class MinecraftKeybinds implements KeybindSupport {
 		if ((keybind.modifierFlags() & EntryKeybind.CONTROL) != 0 && !controlDown(window)) return false;
 		return (keybind.modifierFlags() & EntryKeybind.ALT) == 0 || altDown(window);
 	}
-	@Override
 	public List<UiText> registeredUsages(EntryKeybind keybind) {
 		var physical = keybind.physicalKey();
 		var usages = new ArrayList<UiText>();
@@ -148,7 +139,6 @@ public class MinecraftKeybinds implements KeybindSupport {
 		}
 		return usages;
 	}
-	@Override
 	public @Nullable KeybindCategory buildCategory(String modId) {
 		var modMappings = new ArrayList<KeyMapping>();
 		for (var mapping : ClientUtil.mc.options.keyMappings)
@@ -187,11 +177,9 @@ public class MinecraftKeybinds implements KeybindSupport {
 		}
 		return new KeybindCategory(group, options);
 	}
-	@Override
 	public void saveOptions() {
 		ClientUtil.mc.options.save();
 	}
-	@Override
 	public boolean singleplayerServer() {
 		return ClientUtil.mc.hasSingleplayerServer();
 	}

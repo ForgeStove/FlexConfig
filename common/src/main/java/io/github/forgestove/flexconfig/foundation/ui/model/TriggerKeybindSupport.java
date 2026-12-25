@@ -3,7 +3,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import io.github.forgestove.flexconfig.foundation.keybind.EntryKeybind;
 import io.github.forgestove.flexconfig.foundation.schema.ConfigValue;
 import io.github.forgestove.flexconfig.foundation.schema.TriggerState;
-import io.github.forgestove.flexconfig.foundation.ui.factory.Keybinds;
+import io.github.forgestove.flexconfig.foundation.client.MinecraftKeybinds;
 import org.jspecify.annotations.Nullable;
 public class TriggerKeybindSupport implements CaptureTarget {
 	private final TriggerState binding;
@@ -39,16 +39,16 @@ public class TriggerKeybindSupport implements CaptureTarget {
 	@Override
 	public boolean captureKey(int keyCode) {
 		if (!capturing) return false;
-		if (Keybinds.support().isModifier(keyCode)) return true;
+		if (MinecraftKeybinds.INSTANCE.isModifier(keyCode)) return true;
 		if (keyCode == InputConstants.KEY_ESCAPE) binding.set(null);
-		else binding.set(Keybinds.support().captureKey(keyCode).serialize());
+		else binding.set(MinecraftKeybinds.INSTANCE.captureKey(keyCode).serialize());
 		finishCapture();
 		return true;
 	}
 	@Override
 	public void captureMouse(int button) {
 		if (!capturing) return;
-		binding.set(Keybinds.support().captureMouse(button).serialize());
+		binding.set(MinecraftKeybinds.INSTANCE.captureMouse(button).serialize());
 		finishCapture();
 	}
 	public void resetToDefault() {

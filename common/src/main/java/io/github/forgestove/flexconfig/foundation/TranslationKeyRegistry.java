@@ -1,4 +1,6 @@
 package io.github.forgestove.flexconfig.foundation;
+import io.github.forgestove.flexconfig.platform.FlexConfigServices;
+
 import java.util.Collections;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -8,6 +10,7 @@ public class TranslationKeyRegistry {
 	private static final AtomicLong VERSION = new AtomicLong();
 	public static void record(String key) {
 		if (key == null || key.isBlank()) return;
+		if (!FlexConfigServices.PLATFORM.isDevelopmentEnvironment()) return;
 		if (KEYS.add(key)) VERSION.incrementAndGet();
 	}
 	public static Set<String> keys() {

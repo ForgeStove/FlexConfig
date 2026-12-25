@@ -2,7 +2,7 @@ package io.github.forgestove.flexconfig.foundation.ui.model;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.keybind.EntryKeybind;
 import io.github.forgestove.flexconfig.foundation.ui.factory.KeybindState;
-import io.github.forgestove.flexconfig.foundation.ui.factory.Keybinds;
+import io.github.forgestove.flexconfig.foundation.client.MinecraftKeybinds;
 import io.github.forgestove.flexconfig.foundation.ui.row.ConfigRow;
 
 import java.util.ArrayList;
@@ -29,7 +29,7 @@ public class KeybindConflictIndex {
 				continue;
 			}
 			var physical = keybind.physicalKey();
-			var registered = Keybinds.support().registeredUsages(physical);
+			var registered = MinecraftKeybinds.INSTANCE.registeredUsages(physical);
 			var self = target.displayTitle().getString();
 			var registeredOthers = new ArrayList<UiText>(registered.size());
 			var skippedSelf = false;

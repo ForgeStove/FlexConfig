@@ -57,10 +57,10 @@ public sealed interface UiText {
 		return new Literal(content, style());
 	}
 	default String getString() {
-		return UiTexts.engine().getString(this);
+		return UiTexts.getString(this);
 	}
 	default int width() {
-		return UiTexts.engine().width(this);
+		return UiTexts.width(this);
 	}
 	default boolean isEmpty() {
 		return getString().isEmpty();

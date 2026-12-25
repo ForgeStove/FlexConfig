@@ -1,6 +1,7 @@
 package io.github.forgestove.flexconfig.foundation.client;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiStyle;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiTexts;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.NonNull;
@@ -65,7 +66,7 @@ public class Translation {
 		return I18n.exists(key) ? I18n.get(key) : null;
 	}
 	public static Component toComponent(UiText text) {
-		return MinecraftTextEngine.toComponent(text);
+		return UiTexts.toComponent(text);
 	}
 	public static @NonNull UiText tooltip(@NonNull UiText title, @NonNull UiText detail) {
 		return title.copy().withStyle(UiStyle.BOLD).append("\n").append(detail.copy().withStyle(UiStyle.GRAY));

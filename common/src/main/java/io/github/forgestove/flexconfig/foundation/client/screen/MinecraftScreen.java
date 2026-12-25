@@ -58,7 +58,7 @@ public class MinecraftScreen extends Screen implements ConfigActions {
 		return Accent.DEFAULT;
 	}
 	@Override
-	public void openConfig(ConfigHandler<?, ?> handler) {
+	public void openConfig(ConfigHandler<?> handler) {
 		ClientUtil.mc.setScreen(new ConfigScreen<>(handler));
 	}
 	@Override

@@ -6,7 +6,7 @@ import io.github.forgestove.flexconfig.foundation.ui.widget.UiDropdown;
 
 import java.util.function.IntConsumer;
 public interface RowContext {
-	ConfigHandler<?, ?> handler();
+	ConfigHandler<?> handler();
 	ConfigSchema schema();
 	ConfigValue value(String key);
 	Object config();

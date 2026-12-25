@@ -11,10 +11,10 @@ public class ValueRowState {
 		locked = node.effectiveLocked();
 		readOnly = locked || !ctx.editable();
 		hasPendingLock = node.hasPendingLock();
-		var error = node.validate(ctx.config());
+		var error = node.validate();
 		validationError = error == null ? null : UiText.from(error);
-		changed = hasPendingLock || !readOnly && !node.isActiveValue(ctx.config());
-		defaultValue = node.isDefaultValue(ctx.config());
+		changed = hasPendingLock || !readOnly && !node.isActiveValue();
+		defaultValue = node.isDefaultValue();
 		canLock = ClientUtil.mc.player != null && ClientUtil.mc.player.hasPermissions(2);
 		showLock = shouldShowLockButton(node, ctx);
 	}

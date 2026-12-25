@@ -17,7 +17,7 @@ import java.util.function.Supplier;
 public class CloseFlow {
 	private final ConfigActions host;
 	private final UiContext ui;
-	private final EditingSession<?, ?> session;
+	private final EditingSession<?> session;
 	private final DialogView dialog;
 	private final Supplier<ConfigUiModel> model;
 	private final Runnable dismissTransients;
@@ -27,7 +27,7 @@ public class CloseFlow {
 	public CloseFlow(
 		ConfigActions host,
 		UiContext ui,
-		EditingSession<?, ?> session,
+		EditingSession<?> session,
 		DialogView dialog,
 		Supplier<ConfigUiModel> model,
 		Runnable dismissTransients

@@ -1,72 +1,88 @@
 package io.github.forgestove.flexconfig.foundation.ui.core;
+import io.github.forgestove.flexconfig.foundation.client.ClientUtil;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText.Composite;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText.Literal;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText.Native;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText.Translatable;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.util.FormattedCharSequence;
 
 import java.util.ArrayList;
 import java.util.List;
-public class UiTexts {
-	private static UiTextEngine engine = Fallback.INSTANCE;
-	public static void install(UiTextEngine engine) {
-		if (engine != null) UiTexts.engine = engine;
-	}
-	public static UiTextEngine engine() {
-		return engine;
+public final class UiTexts {
+	private UiTexts() {}
+	public static String getString(UiText text) {
+		return toComponent(text).getString();
 	}
 	public static int width(UiText text) {
-		return engine.width(text);
+		return ClientUtil.mc.font.width(toComponent(text));
 	}
 	public static int width(String text) {
-		return engine.width(text);
+		return ClientUtil.mc.font.width(text);
 	}
 	public static int lineHeight() {
-		return engine.lineHeight();
+		return ClientUtil.mc.font.lineHeight;
 	}
 	public static String trim(String text, int maxWidth) {
-		return engine.trim(text, maxWidth);
+		return ClientUtil.mc.font.plainSubstrByWidth(text, maxWidth);
 	}
 	public static List<UiText> split(UiText text, int maxWidth) {
-		return engine.split(text, maxWidth);
+		var lines = ClientUtil.mc.font.split(toComponent(text), maxWidth);
+		var out = new ArrayList<UiText>(lines.size());
+		for (var line : lines) out.add(UiText.nativeText(fromSequence(line)));
+		return out;
 	}
-	private enum Fallback implements UiTextEngine {
-		INSTANCE;
-		private static String string(UiText text) {
-			return switch (text) {
-				case Literal literal -> literal.text();
-				case Translatable translatable -> translatable.key();
-				case Native nativeText -> String.valueOf(nativeText.value());
-				case Composite composite -> string(composite.left()) + string(composite.right());
-			};
-		}
-		@Override
-		public String getString(UiText text) {
-			return string(text);
-		}
-		@Override
-		public int width(UiText text) {
-			return width(getString(text));
-		}
-		@Override
-		public int width(String text) {
-			return text.length() * 6;
-		}
-		@Override
-		public int lineHeight() {
-			return 9;
-		}
-		@Override
-		public String trim(String text, int maxWidth) {
-			var max = Math.max(0, maxWidth / 6);
-			return text.length() <= max ? text : text.substring(0, max);
-		}
-		@Override
-		public List<UiText> split(UiText text, int maxWidth) {
-			var value = getString(text);
-			if (value.isEmpty()) return List.of();
-			var lines = new ArrayList<UiText>();
-			for (var line : value.split("\n", -1)) lines.add(UiText.literal(line));
-			return lines;
-		}
+	public static Component toComponent(UiText text) {
+		return switch (text) {
+			case Literal literal -> Component.literal(literal.text()).withStyle(style(literal.style()));
+			case Translatable translatable -> {
+				var converted = args(translatable.args());
+				var result = translatable.fallback() == null
+					? Component.translatable(translatable.key(), converted)
+					: Component.translatableWithFallback(translatable.key(), translatable.fallback(), converted);
+				yield result.withStyle(style(translatable.style()));
+			}
+			case Native nativeText -> {
+				var value = nativeText.value();
+				var result = value instanceof Component component ? component : Component.literal(String.valueOf(value));
+				yield nativeText.style() == UiStyle.EMPTY ? result : result.copy().withStyle(style(nativeText.style()));
+			}
+			case Composite composite -> Component.empty()
+				.withStyle(style(composite.style()))
+				.append(toComponent(composite.left()))
+				.append(toComponent(composite.right()));
+		};
+	}
+	private static Style style(UiStyle style) {
+		var result = Style.EMPTY;
+		if (style.color() != null) result = result.withColor(style.color());
+		if (style.bold() != null) result = result.withBold(style.bold());
+		if (style.italic() != null) result = result.withItalic(style.italic());
+		if (style.underlined() != null) result = result.withUnderlined(style.underlined());
+		if (style.strikethrough() != null) result = result.withStrikethrough(style.strikethrough());
+		if (style.obfuscated() != null) return result.withObfuscated(style.obfuscated());
+		return result;
+	}
+	private static Object[] args(Object[] args) {
+		var converted = new Object[args.length];
+		for (var i = 0; i < args.length; i++) converted[i] = args[i] instanceof UiText text ? toComponent(text) : args[i];
+		return converted;
+	}
+	private static Component fromSequence(FormattedCharSequence sequence) {
+		var result = Component.empty();
+		var run = new StringBuilder();
+		var runStyle = new Style[]{Style.EMPTY};
+		sequence.accept((index, style, codePoint) -> {
+			if (!style.equals(runStyle[0])) {
+				if (!run.isEmpty()) result.append(Component.literal(run.toString()).withStyle(runStyle[0]));
+				run.setLength(0);
+				runStyle[0] = style;
+			}
+			run.appendCodePoint(codePoint);
+			return true;
+		});
+		if (!run.isEmpty()) result.append(Component.literal(run.toString()).withStyle(runStyle[0]));
+		return result;
 	}
 }

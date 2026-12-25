@@ -7,9 +7,9 @@ import io.github.forgestove.flexconfig.foundation.ui.ConfigShell;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 
 import java.util.Set;
-public class ConfigScreen<C, V> extends MinecraftScreen {
-	private final ConfigHandler<C, V> handler;
-	public ConfigScreen(ConfigHandler<C, V> handler) {
+public class ConfigScreen<C> extends MinecraftScreen {
+	private final ConfigHandler<C> handler;
+	public ConfigScreen(ConfigHandler<C> handler) {
 		super(UiText.empty(), ClientUtil.mc.screen);
 		this.handler = handler;
 		setView(new ConfigShell(this, handler, parent instanceof MinecraftScreen, ui));

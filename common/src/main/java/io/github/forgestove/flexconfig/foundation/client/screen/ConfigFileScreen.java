@@ -7,8 +7,8 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 
 import java.util.List;
 public class ConfigFileScreen extends MinecraftScreen {
-	private final List<ConfigHandler<?, ?>> handlers;
-	public ConfigFileScreen(String modId, List<ConfigHandler<?, ?>> handlers) {
+	private final List<ConfigHandler<?>> handlers;
+	public ConfigFileScreen(String modId, List<ConfigHandler<?>> handlers) {
 		super(UiText.from(ClientUtil.modName(modId)), ClientUtil.mc.screen);
 		this.handlers = handlers;
 		setView(new ConfigFileView(this, ui, uiTitle(), handlers, parent instanceof MinecraftScreen));

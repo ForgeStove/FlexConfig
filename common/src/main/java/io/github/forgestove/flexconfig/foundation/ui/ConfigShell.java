@@ -55,13 +55,15 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.IntConsumer;
 public class ConfigShell implements UiView, RowContext {
-	private static final Map<FileKey, String> LAST_SELECTED = new HashMap<>();
+	private static final int LAST_SELECTED_LIMIT = 64;
+	private static final Map<FileKey, String> LAST_SELECTED = new LinkedHashMap<>();
 	private final ConfigActions host;
-	private final EditingSession<?, ?> session;
+	private final EditingSession<?> session;
 	private final boolean backdropImmediate;
 	private final UiContext ui;
 	private final OverlayHost overlays = new OverlayHost();
@@ -92,7 +94,7 @@ public class ConfigShell implements UiView, RowContext {
 	private int modelVersion;
 	private @Nullable CaptureTarget capture;
 	private boolean ready;
-	public ConfigShell(ConfigActions host, ConfigHandler<?, ?> handler, boolean backdropImmediate, UiContext ui) {
+	public ConfigShell(ConfigActions host, ConfigHandler<?> handler, boolean backdropImmediate, UiContext ui) {
 		this.host = host;
 		this.backdropImmediate = backdropImmediate;
 		this.ui = ui;
@@ -107,6 +109,14 @@ public class ConfigShell implements UiView, RowContext {
 			var stagger = Math.min(i, UiMotion.ROW_STAGGER_MAX) * UiMotion.ROW_STAGGER;
 			rows.get(i).reveal(UiMotion.CONTENT_ROWS_DELAY + stagger);
 		}
+	}
+	private static void rememberSelectedTab(FileKey key, String tabKey) {
+		if (!LAST_SELECTED.containsKey(key) && LAST_SELECTED.size() >= LAST_SELECTED_LIMIT) {
+			var oldest = LAST_SELECTED.keySet().iterator();
+			oldest.next();
+			oldest.remove();
+		}
+		LAST_SELECTED.put(key, tabKey);
 	}
 	private void selectRememberedTab() {
 		var remembered = LAST_SELECTED.get(fileKey());
@@ -191,7 +201,7 @@ public class ConfigShell implements UiView, RowContext {
 		for (var row : List.copyOf(tab.rows))
 			if (row instanceof ValueRow valueRow && valueRow.canReset()) {
 				var node = valueRow.node();
-				var previous = node.copyForEditing(node.getEditingValue(session.config()));
+				var previous = node.copyForEditing(node.getEditingValue());
 				valueRow.resetToDefault();
 				restores.add(() -> node.setEditingValue(previous));
 			}
@@ -244,7 +254,7 @@ public class ConfigShell implements UiView, RowContext {
 			ui.focus.clear();
 			return;
 		}
-		LAST_SELECTED.put(fileKey(), next.group.key());
+		rememberSelectedTab(fileKey(), next.group.key());
 		if (!wasFiltering) {
 			next.clampScroll(layout.content.height(), layout.content.width());
 			contentPane.setScroll(next.scroll);
@@ -686,7 +696,7 @@ public class ConfigShell implements UiView, RowContext {
 		refresh();
 	}
 	@Override
-	public ConfigHandler<?, ?> handler() {
+	public ConfigHandler<?> handler() {
 		return session.handler();
 	}
 	@Override

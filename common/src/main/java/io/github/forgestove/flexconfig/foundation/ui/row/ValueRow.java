@@ -12,7 +12,7 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTexts;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTween;
-import io.github.forgestove.flexconfig.foundation.ui.factory.Keybinds;
+import io.github.forgestove.flexconfig.foundation.client.MinecraftKeybinds;
 import io.github.forgestove.flexconfig.foundation.ui.model.RowContext;
 import io.github.forgestove.flexconfig.foundation.ui.model.TriggerKeybindAware;
 import io.github.forgestove.flexconfig.foundation.ui.model.ValueRowState;
@@ -68,7 +68,7 @@ public abstract class ValueRow extends ConfigRow {
 		}
 	}
 	protected Object value() {
-		return node.getEditingValue(ctx.config());
+		return node.getEditingValue();
 	}
 	protected void setValue(Object value) {
 		node.setEditingValue(value);
@@ -163,7 +163,7 @@ public abstract class ValueRow extends ConfigRow {
 		return displayValue(node.getDefaultValue());
 	}
 	protected String displayValue(@Nullable Object value) {
-		var keybindName = value == null ? null : Keybinds.support().displayValue(value);
+		var keybindName = value == null ? null : MinecraftKeybinds.INSTANCE.displayValue(value);
 		if (keybindName != null) return keybindName.getString();
 		switch (value) {
 			case null -> {
@@ -207,7 +207,7 @@ public abstract class ValueRow extends ConfigRow {
 	}
 	protected void writeActive() {
 		if (!node.isElement()) node.clearPendingLock();
-		node.resetToActive(ctx.config());
+		node.resetToActive();
 	}
 	private void toggleLock() {
 		node.togglePendingLock();

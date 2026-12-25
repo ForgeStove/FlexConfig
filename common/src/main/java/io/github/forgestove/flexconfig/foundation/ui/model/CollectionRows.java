@@ -25,13 +25,13 @@ public class CollectionRows {
 		if (isReadOnly(ctx, collection)) return;
 		var element = collection.session().newElement(collection.option());
 		if (element == null) return;
-		var cell = collection.addElement(null, element);
+		var cell = collection.addElement(element);
 		cell.trigger().initialize(null);
 		ctx.rebuildTab();
 	}
 	public static void remove(RowContext ctx, ConfigValue collection, Cell cell) {
 		if (isReadOnly(ctx, collection)) return;
-		collection.removeElement(null, cell);
+		collection.removeElement(cell);
 		ctx.rebuildTab();
 	}
 	private static boolean isReadOnly(RowContext ctx, ConfigValue collection) {
@@ -41,7 +41,7 @@ public class CollectionRows {
 		var option = collection.option();
 		var shape = option.elementType();
 		if (shape == null) return;
-		var elements = collection.getElements(null);
+		var elements = collection.getElements();
 		for (var i = 0; i < elements.size(); i++) {
 			var cell = elements.get(i);
 			cell.trigger().initialize(ctx.handler().triggerKeybinds().get(collection.getPath() + "[" + i + "]"));

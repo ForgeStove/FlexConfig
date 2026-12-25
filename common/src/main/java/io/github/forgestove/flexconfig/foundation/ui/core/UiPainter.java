@@ -3,7 +3,6 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.logging.LogUtils;
 import io.github.forgestove.flexconfig.foundation.client.ClientUtil;
-import io.github.forgestove.flexconfig.foundation.client.MinecraftTextEngine;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 import org.jspecify.annotations.Nullable;
@@ -179,7 +178,7 @@ public class UiPainter {
 		if (text == null || text.isEmpty()) return;
 		var argb = col(color);
 		if (argb >>> 24 < MIN_TEXT_ALPHA) return;
-		gui.drawString(ClientUtil.mc.font, MinecraftTextEngine.toComponent(text), x, y, argb, shadow);
+		gui.drawString(ClientUtil.mc.font, UiTexts.toComponent(text), x, y, argb, shadow);
 	}
 	public void textEmphasis(String text, int x, int y, int color) {
 		text(UiText.literal(text).withStyle(UiStyle.BOLD), x, y, color);

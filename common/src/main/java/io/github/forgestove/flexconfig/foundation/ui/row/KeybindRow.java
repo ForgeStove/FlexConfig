@@ -5,7 +5,7 @@ import io.github.forgestove.flexconfig.foundation.schema.ConfigValue;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import io.github.forgestove.flexconfig.foundation.ui.factory.KeybindState;
-import io.github.forgestove.flexconfig.foundation.ui.factory.Keybinds;
+import io.github.forgestove.flexconfig.foundation.client.MinecraftKeybinds;
 import io.github.forgestove.flexconfig.foundation.ui.model.CaptureTarget;
 import io.github.forgestove.flexconfig.foundation.ui.model.KeybindConflictAware;
 import io.github.forgestove.flexconfig.foundation.ui.model.RowContext;
@@ -34,15 +34,15 @@ public class KeybindRow extends ValueRow implements CaptureTarget, KeybindConfli
 	@Override
 	public boolean captureKey(int keyCode) {
 		if (!capturing) return false;
-		if (keyCode == InputConstants.KEY_ESCAPE) writeValue(Keybinds.support().unboundRawKey());
-		else writeValue(Keybinds.support().rawKey(Keybinds.support().captureKey(keyCode)));
+		if (keyCode == InputConstants.KEY_ESCAPE) writeValue(MinecraftKeybinds.INSTANCE.unboundRawKey());
+		else writeValue(MinecraftKeybinds.INSTANCE.rawKey(MinecraftKeybinds.INSTANCE.captureKey(keyCode)));
 		finish();
 		return true;
 	}
 	@Override
 	public void captureMouse(int button) {
 		if (!capturing) return;
-		writeValue(Keybinds.support().rawKey(Keybinds.support().captureMouse(button)));
+		writeValue(MinecraftKeybinds.INSTANCE.rawKey(MinecraftKeybinds.INSTANCE.captureMouse(button)));
 		finish();
 	}
 	private void finish() {
@@ -70,12 +70,12 @@ public class KeybindRow extends ValueRow implements CaptureTarget, KeybindConfli
 		} else button.tooltip(null);
 	}
 	private UiText displayName() {
-		var name = Keybinds.support().displayValue(key());
+		var name = MinecraftKeybinds.INSTANCE.displayValue(key());
 		return name != null ? name : UiText.literal(String.valueOf(key()));
 	}
 	@Override
 	public EntryKeybind keybind() {
-		return Keybinds.support().fromRaw(key());
+		return MinecraftKeybinds.INSTANCE.fromRaw(key());
 	}
 	@Override
 	public UiText displayTitle() {

@@ -14,7 +14,7 @@ public class ColorPickerScreen extends MinecraftScreen {
 	}
 	@Override
 	public Accent accent() {
-		return parent instanceof ConfigScreen<?, ?> screen ? screen.accent() : Accent.DEFAULT;
+		return parent instanceof ConfigScreen<?> screen ? screen.accent() : Accent.DEFAULT;
 	}
 	@Override
 	public void resize(@NonNull Minecraft minecraft, int width, int height) {
