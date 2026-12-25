@@ -13,10 +13,35 @@ import java.util.Collection;
 import java.util.List;
 public class LockValueCodec {
 	public static String format(Option option, Object value) {
-		if (option.colorValue() != null) return String.format(option.colorValue().value() ? "0x%08X" : "0x%06X", value);
-		if (value instanceof Collection<?> collection) return join(option, collection);
+		if (value.getClass().isArray()) return format(option, FieldAccess.arrayToList(value));
+		var colorValue = option.colorValue();
+		if (colorValue != null && value instanceof Number color) return formatColor(color.intValue(), colorValue.value());
+		if (value instanceof Collection<?> collection) {
+			var leaf = colorLeaf(option);
+			if (colorValue != null && leaf != null) return joinColor(leaf, colorValue.value(), collection);
+			return join(option, collection);
+		}
 		var adapter = ConfigValueRegistry.adapterFor(value.getClass());
 		return adapter == null ? String.valueOf(value) : adapter.format(value.getClass(), value);
+	}
+	private static String formatColor(int argb, boolean alpha) {
+		return alpha ? "0x%08X".formatted(argb) : "0x%06X".formatted(argb & 0xFFFFFF);
+	}
+	private static @Nullable ElementType colorLeaf(Option option) {
+		if (option.colorValue() == null) return null;
+		var shape = option.elementType();
+		if (shape == null || shape.isCollection()) return null;
+		var raw = shape.raw();
+		return raw == int.class || raw == Integer.class ? shape : null;
+	}
+	private static String joinColor(ElementType shape, boolean alpha, Collection<?> values) {
+		var parts = new ArrayList<String>(values.size());
+		var elementType = shape.raw();
+		var adapter = ConfigValueRegistry.adapterFor(elementType);
+		for (var value : values)
+			if (value instanceof Number number) parts.add(TomlWriter.quote(formatColor(number.intValue(), alpha)));
+			else parts.add(TomlWriter.quote(adapter == null ? String.valueOf(value) : adapter.format(elementType, value)));
+		return "[" + String.join(", ", parts) + "]";
 	}
 	private static String join(Option option, Collection<?> values) {
 		var parts = new ArrayList<String>(values.size());
@@ -31,9 +56,12 @@ public class LockValueCodec {
 	public static @Nullable Object toToml(Option option, String raw) {
 		if (raw.isEmpty()) return null;
 		var type = option.valueType();
-		if (option.colorValue() != null) {
+		var colorValue = option.colorValue();
+		if (colorValue != null) {
+			var leaf = colorLeaf(option);
+			if (leaf != null) return toColorList(colorValue.value(), raw);
 			var color = toInt(raw);
-			return color == null ? null : new TomlHexInt(color, option.colorValue().value());
+			return color == null ? null : new TomlHexInt(color, colorValue.value());
 		}
 		var adapter = ConfigValueRegistry.adapterFor(type);
 		if (adapter != null) {
@@ -42,6 +70,17 @@ public class LockValueCodec {
 		}
 		if (type == List.class) return toList(option.elementType(), raw);
 		return null;
+	}
+	private static @Nullable Object toColorList(boolean alpha, String raw) {
+		var list = parseList(raw);
+		if (list == null) return null;
+		var result = new ArrayList<TomlHexInt>(list.size());
+		for (var element : list) {
+			var color = TomlConfigSerializer.parseColor(element, alpha);
+			if (color == null) return null;
+			result.add(new TomlHexInt(color, alpha));
+		}
+		return result;
 	}
 	private static @Nullable Integer toInt(String raw) {
 		try {
@@ -56,13 +95,8 @@ public class LockValueCodec {
 		var elementType = shape.raw();
 		var adapter = ConfigValueRegistry.adapterFor(elementType);
 		if (adapter == null) return null;
-		TomlTable document;
-		try {
-			document = TomlParser.parse("value = " + raw);
-		} catch (TomlParseException e) {
-			return null;
-		}
-		if (!(document.get("value") instanceof List<?> list)) return null;
+		var list = parseList(raw);
+		if (list == null) return null;
 		var result = new ArrayList<>();
 		for (var element : list) {
 			if (!(element instanceof String text)) return null;
@@ -73,5 +107,14 @@ public class LockValueCodec {
 			result.add(encoded);
 		}
 		return result;
+	}
+	private static @Nullable List<?> parseList(String raw) {
+		TomlTable document;
+		try {
+			document = TomlParser.parse("value = " + raw);
+		} catch (TomlParseException e) {
+			return null;
+		}
+		return document.get("value") instanceof List<?> list ? list : null;
 	}
 }

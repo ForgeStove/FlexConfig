@@ -8,6 +8,7 @@ import io.github.forgestove.flexconfig.foundation.schema.IndexedPath;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 public class TriggerKeybinds {
@@ -50,15 +51,17 @@ public class TriggerKeybinds {
 		session = null;
 	}
 	public void tick(
-		ConfigHandler<?, ?> handler,
+		ConfigHandler<?> handler,
 		KeybindPress press,
 		@Nullable TriggerFeedback feedback,
 		long window,
 		Map<String, Boolean> previousStates
 	) {
+		var activePaths = new HashSet<String>();
 		bindings.forEach((path, value) -> {
 			var keybind = EntryKeybind.deserialize(value);
 			if (keybind.isUnbound()) return;
+			activePaths.add(path);
 			var isPressed = press.isPressed(window, keybind);
 			var wasPressed = previousStates.getOrDefault(path, false);
 			previousStates.put(path, isPressed);
@@ -67,8 +70,9 @@ public class TriggerKeybinds {
 			if (action == null) action = resolve(handler, path, feedback);
 			if (action != null) action.run();
 		});
+		previousStates.keySet().retainAll(activePaths);
 	}
-	private @Nullable Runnable resolve(ConfigHandler<?, ?> handler, String path, @Nullable TriggerFeedback feedback) {
+	private @Nullable Runnable resolve(ConfigHandler<?> handler, String path, @Nullable TriggerFeedback feedback) {
 		var option = handler.getSchema().byPath(path);
 		if (option == null) option = IndexedPath.resolve(handler.getSchema(), path, handler.getConfig());
 		if (option == null) return null;

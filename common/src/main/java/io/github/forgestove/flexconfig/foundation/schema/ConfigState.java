@@ -1,4 +1,5 @@
 package io.github.forgestove.flexconfig.foundation.schema;
+import io.github.forgestove.flexconfig.foundation.FieldAccess;
 import org.jspecify.annotations.Nullable;
 
 import java.util.HashMap;
@@ -18,7 +19,7 @@ public final class ConfigState {
 	}
 	public void pending(String key, @Nullable Object value) {
 		if (value == null) pending.remove(key);
-		else pending.put(key, value);
+		else pending.put(key, FieldAccess.deepCopy(value));
 	}
 	public TriggerState trigger(String key) {
 		return triggers.computeIfAbsent(key, ignored -> new TriggerState());

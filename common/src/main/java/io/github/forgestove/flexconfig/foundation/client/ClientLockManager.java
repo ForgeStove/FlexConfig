@@ -2,7 +2,9 @@ package io.github.forgestove.flexconfig.foundation.client;
 import com.mojang.logging.LogUtils;
 import io.github.forgestove.flexconfig.api.FileKey;
 import io.github.forgestove.flexconfig.api.registration.ConfigHandler;
+import io.github.forgestove.flexconfig.foundation.ConfigChangeDispatcher;
 import io.github.forgestove.flexconfig.foundation.ConfigStore;
+import io.github.forgestove.flexconfig.foundation.FieldAccess;
 import io.github.forgestove.flexconfig.foundation.LockValueCodec;
 import io.github.forgestove.flexconfig.foundation.network.ConfigLockPayload;
 import io.github.forgestove.flexconfig.foundation.toml.TomlParser;
@@ -10,7 +12,9 @@ import io.github.forgestove.flexconfig.foundation.toml.TomlTable;
 import io.github.forgestove.flexconfig.platform.FlexConfigServices;
 import org.slf4j.Logger;
 
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 public class ClientLockManager {
 	private static final Logger LOGGER = LogUtils.getLogger();
@@ -38,33 +42,57 @@ public class ClientLockManager {
 		} catch (Exception e) {
 			LOGGER.error(e.getMessage());
 		}
-		for (var option : schema.options()) {
-			var lock = handler.getState().lock(option.key());
-			if (!lock.isLocked() || newLocks.contains(option.path())) continue;
-			if (lock.hasOriginal()) option.write(config, lock.original());
-			lock.unlock();
-		}
-		for (var path : newLocks) {
-			var option = schema.byPath(path);
-			if (option == null) continue;
-			var lock = handler.getState().lock(option.key());
-			if (lock.beginLock()) lock.captureOriginal(option.read(config));
-			if (instance == null) continue;
-			var value = option.read(instance);
-			if (value == null) continue;
-			lock.setValue(value);
-			option.write(config, value);
+		ConfigChangeDispatcher.begin();
+		try {
+			for (var option : schema.options()) {
+				var lock = handler.getState().lock(option.key());
+				if (!lock.isLocked() || newLocks.contains(option.path())) continue;
+				if (lock.hasOriginal()) handler.writeActive(option, lock.original());
+				lock.unlock();
+			}
+			for (var path : newLocks) {
+				var option = schema.byPath(path);
+				if (option == null) continue;
+				var lock = handler.getState().lock(option.key());
+				if (lock.beginLock()) lock.captureOriginal(FieldAccess.deepCopy(option.read(config)));
+				if (instance == null) continue;
+				var value = option.read(instance);
+				if (value == null) continue;
+				lock.setValue(FieldAccess.deepCopy(value));
+				handler.writeActive(option, value);
+			}
+		} finally {
+			ConfigChangeDispatcher.end();
 		}
 	}
+	@SuppressWarnings("unused")
 	public static void reapply(FileKey key) {
 		var handler = ConfigStore.getHandler(key).cast();
-		var config = handler.getConfig();
-		for (var option : handler.getSchema().options()) {
-			var lock = handler.getState().lock(option.key());
-			if (lock.isLocked() && lock.value() != null) option.write(config, lock.value());
+		var values = lockedValues(handler);
+		ConfigChangeDispatcher.begin();
+		try {
+			for (var option : handler.getSchema().options()) {
+				if (!values.containsKey(option.key())) continue;
+				handler.writeActive(option, values.get(option.key()));
+			}
+		} finally {
+			ConfigChangeDispatcher.end();
 		}
 	}
-	public static void flushPendingLocks(ConfigHandler<?, ?> handler) {
+	/** 从磁盘重新加载配置，并把当前锁定值合并进最终活跃值，每个选项只通知一次。 */
+	public static void reloadAndApply(FileKey key) {
+		var handler = ConfigStore.getHandler(key).cast();
+		handler.reloadAndApply(lockedValues(handler));
+	}
+	private static Map<String, Object> lockedValues(ConfigHandler<?> handler) {
+		Map<String, Object> values = new HashMap<>();
+		for (var option : handler.getSchema().options()) {
+			var lock = handler.getState().lock(option.key());
+			if (lock.isLocked() && lock.value() != null) values.put(option.key(), FieldAccess.deepCopy(lock.value()));
+		}
+		return values;
+	}
+	public static void flushPendingLocks(ConfigHandler<?> handler) {
 		var config = handler.getConfig();
 		var player = ClientUtil.mc.player;
 		var file = new FileKey(handler.getModId(), handler.getFileName());

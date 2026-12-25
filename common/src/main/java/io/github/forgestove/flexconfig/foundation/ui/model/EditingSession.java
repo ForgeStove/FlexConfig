@@ -1,4 +1,5 @@
 package io.github.forgestove.flexconfig.foundation.ui.model;
+import com.mojang.logging.LogUtils;
 import io.github.forgestove.flexconfig.api.FileKey;
 import io.github.forgestove.flexconfig.api.RestartType;
 import io.github.forgestove.flexconfig.api.registration.ConfigHandler;
@@ -10,24 +11,26 @@ import io.github.forgestove.flexconfig.foundation.schema.ConfigSession;
 import io.github.forgestove.flexconfig.foundation.schema.ConfigValue;
 import io.github.forgestove.flexconfig.foundation.schema.Group;
 import io.github.forgestove.flexconfig.foundation.schema.KeybindCategory;
-import io.github.forgestove.flexconfig.foundation.ui.factory.Keybinds;
+import io.github.forgestove.flexconfig.foundation.client.MinecraftKeybinds;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-public class EditingSession<C, V> {
-	private final ConfigHandler<C, V> handler;
+public class EditingSession<C> {
+	private static final Logger LOGGER = LogUtils.getLogger();
+	private final ConfigHandler<C> handler;
 	private final ConfigSchema schema;
 	private ConfigSession session;
 	private @Nullable KeybindCategory keybindCategory;
 	private boolean initialized;
-	public EditingSession(ConfigHandler<C, V> handler) {
+	public EditingSession(ConfigHandler<C> handler) {
 		this.handler = handler;
 		schema = handler.getSchema();
 		session = new ConfigSession(schema, handler.getConfig(), handler.getState());
 	}
-	public ConfigHandler<C, V> handler() {
+	public ConfigHandler<C> handler() {
 		return handler;
 	}
 	public ConfigSchema schema() {
@@ -55,7 +58,7 @@ public class EditingSession<C, V> {
 	}
 	public void buildKeybindCategory() {
 		if (!handler.supportsTriggerKeybinds()) return;
-		keybindCategory = Keybinds.support().buildCategory(handler.getModId());
+		keybindCategory = MinecraftKeybinds.INSTANCE.buildCategory(handler.getModId());
 	}
 	public List<Group> categories() {
 		var list = new ArrayList<>(schema.groups());
@@ -88,25 +91,36 @@ public class EditingSession<C, V> {
 	@SuppressWarnings("unchecked")
 	public boolean save() {
 		var config = (C) session.draft();
-		session.preparePending();
-		if (keybindCategory != null) Keybinds.support().saveOptions();
-		if (handler.supportsTriggerKeybinds()) {
-			var triggers = new LinkedHashMap<String, String>();
-			session.collectTriggers(triggers);
-			handler.triggerKeybinds().replace(triggers);
+		var triggers = new LinkedHashMap<String, String>();
+		try {
+			session.preparePending();
+			if (handler.supportsTriggerKeybinds()) session.collectTriggers(triggers);
+			if (!handler.save(config, triggers)) return false;
+		} catch (RuntimeException e) {
+			LOGGER.error("Failed to save configuration '{}'", handler.getModId(), e);
+			handler.resyncPending();
+			return false;
 		}
-		if (!handler.save(config)) return false;
-		ClientLockManager.flushPendingLocks(handler);
+		postSave("flush pending locks", () -> ClientLockManager.flushPendingLocks(handler));
+		if (keybindCategory != null) postSave("save keybind options", MinecraftKeybinds.INSTANCE::saveOptions);
 		if (handler.supportsTriggerKeybinds()) {
-			handler.triggerKeybinds().beginSession();
-			session.beginTriggers();
+			postSave("replace trigger keybinds", () -> handler.triggerKeybinds().replace(triggers));
+			postSave("begin trigger keybind session", () -> handler.triggerKeybinds().beginSession());
+			postSave("refresh trigger session", session::beginTriggers);
 		}
 		return true;
+	}
+	private void postSave(String action, Runnable task) {
+		try {
+			task.run();
+		} catch (RuntimeException e) {
+			LOGGER.error("Failed to {} after saving configuration '{}'", action, handler.getModId(), e);
+		}
 	}
 	public void resetAll() {
 		session.resetAll();
 		if (keybindCategory != null) for (var option : keybindCategory.options().values())
-			session.view(option).resetToActive(handler.getConfig());
+			session.view(option).resetToActive();
 		handler.getState().clearPendingLocks();
 		if (handler.supportsTriggerKeybinds()) handler.triggerKeybinds().restoreSession();
 		assignTriggers();
@@ -120,7 +134,7 @@ public class EditingSession<C, V> {
 		if (handler.getState().hasPendingLocks()) return false;
 		if (!session.isActiveAll()) return false;
 		if (keybindCategory != null) for (var option : keybindCategory.options().values())
-			if (!session.view(option).isActiveValue(handler.getConfig())) return false;
+			if (!session.view(option).isActiveValue()) return false;
 		return !handler.supportsTriggerKeybinds() || !session.triggersChanged();
 	}
 	private void assignTriggers() {

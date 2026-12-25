@@ -16,10 +16,7 @@ public class ServerLifecycleHandler {
 	}
 	public static void onServerTick() {
 		if (++watchTicks % ConfigWatchService.INTERVAL_TICKS != 0) return;
-		for (var key : ConfigWatchService.poll(Set.of(), ConfigType.SERVER)) {
-			ConfigStore.getHandler(key).reloadAndCopy();
-			ServerLockApplier.reapply(key);
-		}
+		for (var key : ConfigWatchService.poll(Set.of(), ConfigType.SERVER)) ServerLockApplier.reloadAndApply(key);
 	}
 	public static void onServerStarting(MinecraftServer server) {
 		ConfigStore.getRegisteredFileKeys().forEach(key -> {

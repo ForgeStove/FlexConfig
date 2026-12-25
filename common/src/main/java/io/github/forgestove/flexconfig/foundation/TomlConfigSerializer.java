@@ -3,6 +3,7 @@ import com.mojang.logging.LogUtils;
 import io.github.forgestove.flexconfig.api.ConfigTranslationKeys;
 import io.github.forgestove.flexconfig.api.annotation.Category;
 import io.github.forgestove.flexconfig.api.annotation.ColorValue;
+import io.github.forgestove.flexconfig.api.registration.ConfigCondition;
 import io.github.forgestove.flexconfig.api.registration.ConfigValueRegistry;
 import io.github.forgestove.flexconfig.foundation.FieldRange.Allowed;
 import io.github.forgestove.flexconfig.foundation.toml.TomlHexInt;
@@ -20,7 +21,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -43,6 +43,7 @@ public class TomlConfigSerializer<C> implements ConfigSerializer<C> {
 	private static void validateType(Class<?> type, Set<Class<?>> visited) {
 		if (!visited.add(type)) return;
 		for (var field : FieldAccess.collectOrderedFields(type)) {
+			if (!isEnabled(field)) continue;
 			var shape = FieldAccess.elementShape(field);
 			if (shape == null) validateInstantiable(field.getType(), field, visited);
 			else validateShape(shape, field, visited);
@@ -72,25 +73,39 @@ public class TomlConfigSerializer<C> implements ConfigSerializer<C> {
 		}
 		validateType(type, visited);
 	}
-	private static @Nullable Object toTomlValue(Field field, @Nullable Object value) {
-		if (value == null) return warnNull(field, "value is null");
-		return toTomlElement(field, value);
+	private static boolean isEnabled(Field field) {
+		try {
+			return ConfigCondition.evaluate(field);
+		} catch (RuntimeException e) {
+			LOGGER.warn("Failed to evaluate condition of option '{}', skipping it", field.getName(), e);
+			return false;
+		}
+	}
+	private static boolean isColorField(Field field) {
+		if (!field.isAnnotationPresent(ColorValue.class)) return false;
+		var type = field.getType();
+		if (type == int.class || type == Integer.class) return true;
+		var shape = FieldAccess.elementShape(field);
+		while (shape != null && shape.isCollection()) shape = shape.element();
+		return shape != null && (shape.raw() == int.class || shape.raw() == Integer.class);
+	}
+	private static @Nullable Object toTomlValue(Field field, @Nullable Object value, String path) {
+		if (value == null) return warnNull(path, "value is null");
+		return toTomlElement(field, value, path);
 	}
 	@Nullable
-	private static Object toTomlElement(Field field, @Nullable Object value) {
-		if (value == null) return warnNull(field, "value is null");
-		if ((field.getType() == int.class || field.getType() == Integer.class) && field.isAnnotationPresent(ColorValue.class)) {
-			if (!(value instanceof Integer color)) return warnNull(field, "color value is not an integer");
-			return new TomlHexInt(color, field.getAnnotation(ColorValue.class).value());
+	private static Object toTomlElement(Field field, @Nullable Object value, String path) {
+		if (value == null) return warnNull(path, "value is null");
+		if (isColorField(field)) {
+			if (value instanceof Integer color) return new TomlHexInt(color, field.getAnnotation(ColorValue.class).value());
+			if (!(value instanceof List<?>) && !value.getClass().isArray()) return warnNull(path, "color value is not an integer");
 		}
-		if (value instanceof Double number && !Double.isFinite(number)) return warnNull(field, "value is not a finite number");
-		if (value instanceof Float number && !Float.isFinite(number)) return warnNull(field, "value is not a finite number");
 		var adapter = ConfigValueRegistry.adapterFor(value.getClass());
 		if (adapter != null) return adapter.encode(value);
-		if (value.getClass().isArray()) return toTomlList(field, FieldAccess.arrayToList(value));
-		if (value instanceof List<?> list) return toTomlList(field, list);
-		if (!isConfigObject(value.getClass())) return warnNull(field, "unsupported type " + value.getClass().getName());
-		return objectConfig(value);
+		if (value.getClass().isArray()) return toTomlList(field, FieldAccess.arrayToList(value), path);
+		if (value instanceof List<?> list) return toTomlList(field, list, path);
+		if (!isConfigObject(value.getClass())) return warnNull(path, "unsupported type " + value.getClass().getName());
+		return objectConfig(value, path);
 	}
 	private static boolean isConfigObject(Class<?> type) {
 		var name = type.getName();
@@ -98,111 +113,117 @@ public class TomlConfigSerializer<C> implements ConfigSerializer<C> {
 			"net.minecraft.");
 	}
 	@Nullable
-	private static List<Object> toTomlList(Field field, List<?> list) {
+	private static List<Object> toTomlList(Field field, List<?> list, String path) {
 		var result = new ArrayList<>(list.size());
-		for (var element : list) {
+		for (var i = 0; i < list.size(); i++) {
+			var element = list.get(i);
+			var elementPath = path + "[" + i + "]";
 			if (element == null) {
-				warnNull(field, "list contains a null element");
+				warnNull(elementPath, "list contains a null element");
 				return null;
 			}
-			var converted = toTomlElement(field, element);
+			var converted = toTomlElement(field, element, elementPath);
 			if (converted == null) return null;
 			result.add(converted);
 		}
 		return result;
 	}
-	private static TomlTable objectConfig(Object value) {
+	private static TomlTable objectConfig(Object value, String path) {
 		var config = table();
 		for (var subField : FieldAccess.collectOrderedFields(value.getClass())) {
-			var subValue = toTomlElement(subField, FieldAccess.getFieldValue(subField, value));
+			if (!isEnabled(subField)) continue;
+			var subValue = toTomlElement(subField, FieldAccess.getFieldValue(subField, value), path + "." + subField.getName());
 			if (subValue != null) config.set(subField.getName(), subValue);
 		}
 		return config;
 	}
 	@Nullable
-	private static Object warnNull(Field field, String reason) {
-		LOGGER.warn("Skipping option '{}': {}", field.getName(), reason);
+	private static Object warnNull(String path, String reason) {
+		LOGGER.warn("Skipping option '{}': {}", path, reason);
 		return null;
 	}
-	@Nullable
-	private static List<Object> toList(Field field, @Nullable ElementType shape, List<?> raw) {
-		if (shape == null) {
-			LOGGER.warn("Skipping option '{}': raw List without an element type is not supported", field.getName());
-			return null;
-		}
+	private static List<Object> toList(Field field, @Nullable ElementType shape, List<?> raw, String path) {
+		if (shape == null) throw invalid(path, raw, "raw List without an element type is not supported");
 		var result = new ArrayList<>(raw.size());
-		for (var element : raw) {
-			var converted = toElement(field, shape, element);
-			if (converted == null) return null;
-			result.add(converted);
-		}
+		for (var i = 0; i < raw.size(); i++) result.add(toElement(field, shape, raw.get(i), path + "[" + i + "]"));
 		return result;
 	}
-	@Nullable
-	private static Object toElement(Field field, ElementType shape, @Nullable Object element) {
-		if (element == null) return warnNull(field, "list contains a null element");
+	private static Object toElement(Field field, ElementType shape, @Nullable Object element, String path) {
+		if (element == null) throw invalid(path, null, "list contains a null element");
 		if (shape.isList()) {
-			if (!(element instanceof List<?> nested)) return warnNull(field, "nested list element is not a list");
-			return toList(field, shape.element(), nested);
+			if (!(element instanceof List<?> nested)) throw invalid(path, element, "nested list element is not a list");
+			return toList(field, shape.element(), nested, path);
 		}
 		if (shape.isArray()) {
-			if (!(element instanceof List<?> nested)) return warnNull(field, "nested array element is not a list");
-			var list = toList(field, shape.element(), nested);
-			return list == null ? null : FieldAccess.listToArray(shape.raw().getComponentType(), list);
+			if (!(element instanceof List<?> nested)) throw invalid(path, element, "nested array element is not a list");
+			return FieldAccess.listToArray(shape.raw().getComponentType(), toList(field, shape.element(), nested, path));
 		}
-		var converted = convert(field, shape.raw(), element, false);
-		return converted == null ? warnNull(field, "list element does not match " + shape.raw().getSimpleName()) : converted;
+		return convert(field, shape.raw(), element, path);
 	}
-	private static @Nullable Object convert(Field field, Class<?> type, Object value, boolean validate) {
-		if ((field.getType() == int.class || field.getType() == Integer.class) && field.isAnnotationPresent(ColorValue.class)) {
-			var color = parseColor(value, field.getAnnotation(ColorValue.class).value());
-			if (color == null) return null;
-			return validate ? correct(field, type, color) : color;
+	private static Object convert(Field field, Class<?> type, Object value, String path) {
+		var colorValue = field.getAnnotation(ColorValue.class);
+		if (colorValue != null && (type == int.class || type == Integer.class)) {
+			var color = parseColor(value, colorValue.value());
+			if (color == null) throw invalid(path, value, "is not a valid color");
+			var corrected = correct(field, type, color, path);
+			if (corrected == null) throw invalid(path, value, "does not satisfy the field constraints");
+			return corrected;
 		}
 		var adapter = ConfigValueRegistry.adapterFor(type);
 		if (adapter != null) {
-			var converted = adapter.decode(type, value);
-			if (converted == null) return null;
-			return validate ? correct(field, type, converted) : converted;
+			Object converted;
+			try {
+				converted = adapter.decode(type, value);
+			} catch (RuntimeException e) {
+				throw invalid(path, value, "does not match type " + type.getSimpleName(), e);
+			}
+			if (converted == null) throw invalid(path, value, "does not match type " + type.getSimpleName());
+			var corrected = correct(field, type, converted, path);
+			if (corrected == null) throw invalid(path, converted, "does not satisfy the field constraints");
+			return corrected;
 		}
 		if (type.isArray()) {
-			if (!(value instanceof List<?> raw)) return null;
+			if (!(value instanceof List<?> raw)) throw invalid(path, value, "does not match type " + type.getSimpleName());
 			var shape = FieldAccess.elementShape(field);
-			if (shape == null) return null;
-			var list = toList(field, shape, raw);
-			return list == null ? null : FieldAccess.listToArray(type.getComponentType(), list);
+			if (shape == null) throw invalid(path, value, "array element type is missing");
+			return FieldAccess.listToArray(type.getComponentType(), toList(field, shape, raw, path));
 		}
 		if (List.class.isAssignableFrom(type)) {
-			if (!(value instanceof List<?> raw)) return null;
+			if (!(value instanceof List<?> raw)) throw invalid(path, value, "does not match type List");
 			var shape = FieldAccess.elementShape(field);
-			if (shape == null) {
-				LOGGER.warn("Option '{}' uses a raw List; declare a generic element type", field.getName());
-				return null;
-			}
-			return toList(field, shape, raw);
+			if (shape == null) throw invalid(path, value, "uses a raw List; declare a generic element type");
+			return toList(field, shape, raw, path);
 		}
 		if (value instanceof TomlTable config && !FieldAccess.isSimpleType(type) && isConfigObject(type))
-			return readObject(field, type, config);
-		return type.isInstance(value) ? value : null;
+			return readObject(type, config, path);
+		if (type.isInstance(value)) return value;
+		throw invalid(path, value, "does not match type " + type.getSimpleName());
 	}
-	private static @Nullable Object correct(Field field, Class<?> type, Object value) {
-		if (type == int.class || type == Integer.class) return FieldValidators.correct(field, (Integer) value);
-		if (type == long.class || type == Long.class) return FieldValidators.correct(field, (Long) value);
-		if (type == double.class || type == Double.class) return FieldValidators.correct(field, (Double) value);
-		if (type == float.class || type == Float.class) return FieldValidators.correct(field, (Float) value);
-		if (type == String.class) return FieldValidators.correct(field, (String) value);
+	private static @Nullable Object correct(Field field, Class<?> type, Object value, String path) {
+		if (type == int.class || type == Integer.class) return FieldValidators.correct(field, (Integer) value, path);
+		if (type == long.class || type == Long.class) return FieldValidators.correct(field, (Long) value, path);
+		if (type == double.class || type == Double.class) return FieldValidators.correct(field, (Double) value, path);
+		if (type == float.class || type == Float.class) return FieldValidators.correct(field, (Float) value, path);
+		if (type == String.class) return FieldValidators.correct(field, (String) value, path);
 		return value;
 	}
-	/** 颜色写成 {@code "#RRGGBB"} 或 {@code "#AARRGGBB"}；读取也接受 {@code [r, g, b]} 和 {@code [r, g, b, a]}。 */
-	private static @Nullable Integer parseColor(Object value, boolean hasAlpha) {
-		if (value instanceof Number number) return number.intValue();
+	/**
+	 * 颜色写成 {@code "#RRGGBB"} 或 {@code "#AARRGGBB"}；读取也接受 {@code [r, g, b]} 和 {@code [r, g, b, a]}。
+	 * {@code hasAlpha} 为 {@code false} 时与写入（{@link TomlWriter} 只输出低 24 位）和 UI 保持一致：忽略 alpha，高 8 位清零。
+	 */
+	static @Nullable Integer parseColor(Object value, boolean hasAlpha) {
+		if (value instanceof Number number) {
+			var color = number.intValue();
+			return hasAlpha ? color : color & 0xFFFFFF;
+		}
 		if (value instanceof String text) {
 			var hex = text.startsWith("#") ? text.substring(1) : text;
 			if (hex.startsWith("0x") || hex.startsWith("0X")) hex = hex.substring(2);
 			if (hex.length() != 6 && hex.length() != 8) return null;
 			try {
 				var color = (int) Long.parseLong(hex, 16);
-				return hex.length() == 6 && hasAlpha ? color | 0xFF000000 : color;
+				if (!hasAlpha) return color & 0xFFFFFF;
+				return hex.length() == 6 ? color | 0xFF000000 : color;
 			} catch (NumberFormatException exception) {
 				return null;
 			}
@@ -213,6 +234,7 @@ public class TomlConfigSerializer<C> implements ConfigSerializer<C> {
 			var blue = channel(list.get(2));
 			var alpha = list.size() == 4 ? channel(list.get(3)) : Integer.valueOf(hasAlpha ? 255 : 0);
 			if (red == null || green == null || blue == null || alpha == null) return null;
+			if (!hasAlpha) return red << 16 | green << 8 | blue;
 			return alpha << 24 | red << 16 | green << 8 | blue;
 		}
 		return null;
@@ -220,25 +242,27 @@ public class TomlConfigSerializer<C> implements ConfigSerializer<C> {
 	private static @Nullable Integer channel(Object value) {
 		return value instanceof Number number ? Math.clamp(number.intValue(), 0, 255) : null;
 	}
-	@Nullable
-	private static Object readObject(Field field, Class<?> type, TomlTable config) {
+	private static Object readObject(Class<?> type, TomlTable config, String path) {
 		var instance = FieldAccess.newInstance(type);
-		if (instance == null) return warnNull(field, "cannot instantiate nested object type " + type.getSimpleName());
+		if (instance == null) throw invalid(path, config, "cannot instantiate nested object type " + type.getSimpleName());
 		for (var subField : FieldAccess.collectOrderedFields(type)) {
+			if (!isEnabled(subField)) continue;
 			var raw = config.get(subField.getName());
 			if (raw == null) continue;
-			try {
-				if (!applyValue(instance, subField, raw)) LOGGER.warn(
-					"Ignoring nested field '{}': value '{}' does not match type {}",
-					subField.getName(),
-					raw,
-					subField.getType().getSimpleName()
-				);
-			} catch (Exception e) {
-				LOGGER.warn("Ignoring option '{}': failed to read nested value", subField.getName(), e);
-			}
+			applyValue(instance, subField, raw, path + "." + subField.getName());
 		}
 		return instance;
+	}
+	private static IllegalArgumentException invalid(String path, @Nullable Object value, String reason) {
+		return new IllegalArgumentException("Option '%s': %s (value: %s)".formatted(path, reason, value));
+	}
+	private static Object requireCategory(Field field, Object category, String path) {
+		var value = FieldAccess.getFieldValue(field, category);
+		if (value == null) throw invalid(path, null, "category must not be null");
+		return value;
+	}
+	private static IllegalArgumentException invalid(String path, @Nullable Object value, String reason, Throwable cause) {
+		return new IllegalArgumentException("Option '%s': %s (value: %s)".formatted(path, reason, value), cause);
 	}
 	private static void writeKeybinds(TomlTable toml, Map<String, String> keybinds) {
 		if (keybinds.isEmpty()) return;
@@ -263,12 +287,15 @@ public class TomlConfigSerializer<C> implements ConfigSerializer<C> {
 	private static TomlTable table() {
 		return new TomlTable();
 	}
-	private static boolean applyValue(Object category, Field field, Object value) throws IllegalAccessException {
-		field.setAccessible(true);
-		var converted = convert(field, field.getType(), value, true);
-		if (converted == null) return false;
-		field.set(category, converted);
-		return true;
+	private static void applyValue(Object category, Field field, Object value, String path) {
+		try {
+			FieldAccess.setFieldValue(field, category, convert(field, field.getType(), value, path));
+		} catch (IllegalArgumentException e) {
+			if (e.getMessage() != null && e.getMessage().startsWith("Option '")) throw e;
+			throw invalid(path, value, "failed to read value", e);
+		} catch (RuntimeException e) {
+			throw invalid(path, value, "failed to read value", e);
+		}
 	}
 	@Override
 	public void setTargetPath(Path targetPath) {
@@ -284,13 +311,7 @@ public class TomlConfigSerializer<C> implements ConfigSerializer<C> {
 		} catch (Exception e) {
 			throw new SerializationException(e);
 		}
-		C config;
-		try {
-			config = deserializeFrom(table);
-		} catch (SerializationException e) {
-			LOGGER.error("Failed to load configuration, using defaults", e);
-			config = newInstance();
-		}
+		var config = deserializeFrom(table);
 		return new Loaded<>(config, readKeybinds(table));
 	}
 	@Override
@@ -333,6 +354,7 @@ public class TomlConfigSerializer<C> implements ConfigSerializer<C> {
 		var toml = table();
 		try {
 			for (var categoryField : getCategoryFields()) {
+				if (!isEnabled(categoryField)) continue;
 				categoryField.setAccessible(true);
 				writeCategory(toml, categoryField.get(config), categoryField.getName());
 			}
@@ -344,15 +366,22 @@ public class TomlConfigSerializer<C> implements ConfigSerializer<C> {
 	private C deserializeFrom(TomlTable config) throws SerializationException {
 		try {
 			var instance = newInstance();
-			var fallbackValues = buildFlatValueMap(config);
+			var flat = isFlatLayout(config);
 			for (var categoryField : getCategoryFields()) {
-				categoryField.setAccessible(true);
-				readCategory(config, categoryField.getName(), categoryField.get(instance), fallbackValues);
+				if (!isEnabled(categoryField)) continue;
+				var path = categoryField.getName();
+				readCategory(config, config, path, path, requireCategory(categoryField, instance, path), flat);
 			}
 			return instance;
+		} catch (SerializationException e) {
+			throw e;
 		} catch (Exception e) {
 			throw new SerializationException(e);
 		}
+	}
+	private boolean isFlatLayout(TomlTable config) {
+		for (var categoryField : getCategoryFields()) if (config.getTable(categoryField.getName()) != null) return false;
+		return true;
 	}
 	private Field[] getCategoryFields() {
 		List<Field> list = new ArrayList<>();
@@ -374,13 +403,14 @@ public class TomlConfigSerializer<C> implements ConfigSerializer<C> {
 		var section = table();
 		parent.set(name, section);
 		for (var field : FieldAccess.collectOrderedFields(category.getClass())) {
+			if (!isEnabled(field)) continue;
 			field.setAccessible(true);
 			var fieldName = field.getName();
 			if (field.isAnnotationPresent(Category.class)) {
 				writeCategory(section, field.get(category), "%s.%s".formatted(path, fieldName));
 				continue;
 			}
-			var value = toTomlValue(field, field.get(category));
+			var value = toTomlValue(field, field.get(category), path + "." + fieldName);
 			if (value == null) continue;
 			var fieldComment = buildFieldComment(path, field);
 			if (!fieldComment.isEmpty()) section.setComment(fieldName, fieldComment);
@@ -421,7 +451,6 @@ public class TomlConfigSerializer<C> implements ConfigSerializer<C> {
 		return template == null ? null : template.formatted(pattern.display());
 	}
 	private @Nullable String translate(String key) {
-		if (translationPrefix == null) return null;
 		var source = commentSource();
 		return source == null ? null : source.get("%s.%s".formatted(translationPrefix, key));
 	}
@@ -431,41 +460,22 @@ public class TomlConfigSerializer<C> implements ConfigSerializer<C> {
 	private static final class ClientComments {
 		private static final CommentService SOURCE = FlexConfigClientServices.COMMENTS;
 	}
-	private Map<String, Object> buildFlatValueMap(TomlTable config) {
-		var map = new HashMap<String, Object>();
-		buildFlatValueMapRecursive(config, map);
-		return map;
-	}
-	private void buildFlatValueMapRecursive(TomlTable config, Map<String, Object> map) {
-		for (var entry : config.entrySet()) {
-			var key = entry.getKey();
-			var value = entry.getValue();
-			if (value instanceof TomlTable sub) buildFlatValueMapRecursive(sub, map);
-			else map.putIfAbsent(key, value);
-		}
-	}
-	private void readCategory(TomlTable config, String categoryName, Object category, Map<String, Object> fallbackValues) throws
-		IllegalAccessException {
+	private void readCategory(TomlTable root, TomlTable config, String categoryName, String path, Object category, boolean flat) {
 		TomlTable subConfig = config.getTable(categoryName);
 		for (var field : FieldAccess.collectOrderedFields(category.getClass())) {
-			field.setAccessible(true);
+			if (!isEnabled(field)) continue;
+			var fieldName = field.getName();
 			if (field.isAnnotationPresent(Category.class)) {
-				readCategory(subConfig != null ? subConfig : config, field.getName(), field.get(category), fallbackValues);
+				var child = path + "." + fieldName;
+				var subCategory = requireCategory(field, category, child);
+				if (subConfig != null) readCategory(root, subConfig, fieldName, child, subCategory, flat);
+				else if (flat) readCategory(root, root, fieldName, child, subCategory, true);
 				continue;
 			}
-			Object value = subConfig != null ? subConfig.get(field.getName()) : null;
-			if (value == null && fallbackValues != null) value = fallbackValues.get(field.getName());
+			Object value = subConfig != null ? subConfig.get(fieldName) : null;
+			if (value == null && flat) value = root.get(fieldName);
 			if (value == null) continue;
-			try {
-				if (!applyValue(category, field, value)) LOGGER.warn(
-					"Ignoring option '{}': value '{}' does not match type {}",
-					field.getName(),
-					value,
-					field.getType().getSimpleName()
-				);
-			} catch (Exception e) {
-				LOGGER.warn("Ignoring option '{}': failed to read value '{}'", field.getName(), value, e);
-			}
+			applyValue(category, field, value, path + "." + fieldName);
 		}
 	}
 }

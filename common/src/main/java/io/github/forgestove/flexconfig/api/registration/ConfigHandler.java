@@ -19,6 +19,7 @@ import io.github.forgestove.flexconfig.foundation.TomlConfigSerializer;
 import io.github.forgestove.flexconfig.foundation.TriggerKeybinds;
 import io.github.forgestove.flexconfig.foundation.schema.ConfigSchema;
 import io.github.forgestove.flexconfig.foundation.schema.ConfigState;
+import io.github.forgestove.flexconfig.foundation.schema.Option;
 import io.github.forgestove.flexconfig.foundation.schema.SchemaBuilder;
 import io.github.forgestove.flexconfig.platform.FlexConfigServices;
 import net.minecraft.resources.ResourceLocation;
@@ -27,9 +28,12 @@ import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 
+import java.io.IOException;
+import java.nio.file.FileAlreadyExistsException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
-public class ConfigHandler<C, V> {
+public class ConfigHandler<C> {
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private final Class<C> configClass;
 	private final ConfigSchema schema;
@@ -45,7 +49,9 @@ public class ConfigHandler<C, V> {
 	private final Accent accent;
 	private final TriggerKeybinds triggerKeybinds = new TriggerKeybinds();
 	@Nullable private Path resolvedPath;
-	private ConfigHandler(Builder<C, V> builder) {
+	private boolean loadFailed;
+	@Nullable private String lastLoadFailure;
+	private ConfigHandler(Builder<C> builder) {
 		configClass = builder.configClass;
 		modId = ConfigStore.getModId(configClass);
 		type = builder.type;
@@ -59,7 +65,7 @@ public class ConfigHandler<C, V> {
 		activeConfig = newInstance();
 		if (loadsAtRegistration()) loadFromDisk(null);
 	}
-	public static <C, V> @NonNull Builder<C, V> builder(Class<C> configClass) {
+	public static <C> @NonNull Builder<C> builder(Class<C> configClass) {
 		return new Builder<>(configClass);
 	}
 	private @NonNull C newInstance() {
@@ -79,18 +85,38 @@ public class ConfigHandler<C, V> {
 	public void loadFromDisk(@Nullable MinecraftServer server) {
 		resolvedPath = ConfigNaming.resolve(type, fileName, server);
 		serializer.setTargetPath(resolvedPath);
+		lastLoadFailure = null;
 		reloadAndCopy(false);
 	}
 	public void reloadAndCopy() {
 		reloadAndCopy(true);
 	}
 	private void reloadAndCopy(boolean live) {
-		if (resolvedPath == null) return;
+		reload(live, Map.of());
+	}
+	/**
+	 * 从磁盘重新加载配置，并把指定选项（以 {@link Option#key()} 为键）的活跃值覆盖为给定值。
+	 * 每个有实际变化的选项只按最终值触发一次 OnChange。
+	 */
+	public void reloadAndApply(Map<String, Object> activeOverrides) {
+		reload(true, activeOverrides);
+	}
+	private void reload(boolean live, Map<String, Object> activeOverrides) {
+		if (resolvedPath == null) {
+			if (!activeOverrides.isEmpty()) applyOverrides(activeOverrides);
+			return;
+		}
 		Loaded<C> loaded;
 		try {
 			loaded = serializer.load();
 		} catch (SerializationException e) {
-			LOGGER.error("Failed to read configuration, keeping current values", e);
+			loadFailed = true;
+			var failure = describeFailure(e);
+			if (!failure.equals(lastLoadFailure)) {
+				lastLoadFailure = failure;
+				LOGGER.error("Failed to read configuration, keeping current values", e);
+			} else LOGGER.debug("Failed to read configuration again, keeping current values: {}", failure);
+			if (!activeOverrides.isEmpty()) applyOverrides(activeOverrides);
 			return;
 		}
 		var fresh = loaded == null ? newInstance() : loaded.config();
@@ -99,10 +125,14 @@ public class ConfigHandler<C, V> {
 		if (live) ConfigChangeDispatcher.begin();
 		try {
 			for (var option : schema.options()) {
+				if (activeOverrides.containsKey(option.key())) {
+					writeActive(option, activeOverrides.get(option.key()));
+					continue;
+				}
 				if (state.hasPending(option.key())) continue;
 				var oldValue = option.read(activeConfig);
 				var newValue = option.read(fresh);
-				option.write(activeConfig, newValue);
+				option.write(activeConfig, FieldAccess.deepCopy(newValue));
 				var callback = option.changeCallback();
 				if (live && callback != null && !FieldAccess.deepEquals(oldValue, newValue)) callback.onChange(oldValue, newValue);
 			}
@@ -110,7 +140,28 @@ public class ConfigHandler<C, V> {
 			if (live) ConfigChangeDispatcher.end();
 		}
 		triggerKeybinds.load(loaded == null || !supportsTriggerKeybinds() ? Map.of() : loaded.keybinds());
-		ConfigWatchService.markCurrent(new FileKey(modId, fileName));
+		loadFailed = false;
+		lastLoadFailure = null;
+		ConfigWatchService.markCurrent(new FileKey(modId, fileName), resolvedPath);
+	}
+	private void applyOverrides(Map<String, Object> activeOverrides) {
+		ConfigChangeDispatcher.begin();
+		try {
+			for (var option : schema.options())
+				if (activeOverrides.containsKey(option.key())) writeActive(option, activeOverrides.get(option.key()));
+		} finally {
+			ConfigChangeDispatcher.end();
+		}
+	}
+	/**
+	 * 写入活跃配置的单个选项值，仅在值发生实际变化时触发 OnChange。
+	 * 批量写入时，调用方需用 {@link ConfigChangeDispatcher#begin()} 与 {@link ConfigChangeDispatcher#end()} 包住整批写入。
+	 */
+	public void writeActive(Option option, @Nullable Object value) {
+		var oldValue = option.read(activeConfig);
+		option.write(activeConfig, FieldAccess.deepCopy(value));
+		var callback = option.changeCallback();
+		if (callback != null && !FieldAccess.deepEquals(oldValue, value)) callback.onChange(oldValue, value);
 	}
 	public boolean applySynced(String toml) {
 		C fresh;
@@ -121,15 +172,28 @@ public class ConfigHandler<C, V> {
 			return false;
 		}
 		copy(fresh, savedConfig);
-		copy(fresh, activeConfig);
+		ConfigChangeDispatcher.begin();
+		try {
+			for (var option : schema.options()) writeActive(option, option.read(fresh));
+		} finally {
+			ConfigChangeDispatcher.end();
+		}
 		syncPending();
 		return true;
 	}
 	public void unload() {
 		resolvedPath = null;
+		loadFailed = false;
+		lastLoadFailure = null;
+		ConfigWatchService.markCurrent(new FileKey(modId, fileName));
 		var defaults = newInstance();
 		copy(defaults, savedConfig);
-		copy(defaults, activeConfig);
+		ConfigChangeDispatcher.begin();
+		try {
+			for (var option : schema.options()) writeActive(option, option.read(defaults));
+		} finally {
+			ConfigChangeDispatcher.end();
+		}
 		syncPending();
 		triggerKeybinds.clearAll();
 	}
@@ -172,7 +236,7 @@ public class ConfigHandler<C, V> {
 	public Accent getAccent() {
 		return accent;
 	}
-	private @NonNull MenuOptions buildMenuOptions(Builder<C, V> builder) {
+	private @NonNull MenuOptions buildMenuOptions(Builder<C> builder) {
 		return builder.menuLogo == null ? MenuOptions.NONE : new MenuOptions(builder.menuLogo);
 	}
 	public String getFileName() {
@@ -182,39 +246,113 @@ public class ConfigHandler<C, V> {
 		return resolvedPath;
 	}
 	@SuppressWarnings("unchecked")
-	public ConfigHandler<Object, Object> cast() {
-		return (ConfigHandler<Object, Object>) this;
+	public ConfigHandler<Object> cast() {
+		return (ConfigHandler<Object>) this;
 	}
 	public boolean save(C config) {
+		return save(config, triggerKeybinds.all());
+	}
+	public boolean save(C config, Map<String, String> triggers) {
+		C staged;
+		try {
+			staged = newInstance();
+			for (var option : schema.options()) {
+				var value = state.hasPending(option.key()) ? state.pending(option.key()) : option.read(config);
+				option.write(staged, FieldAccess.deepCopy(value));
+			}
+			if (resolvedPath != null) {
+				if (loadFailed && Files.exists(resolvedPath)) {
+					var backup = backupUnreadableFile(resolvedPath);
+					if (backup == null) {
+						syncPending();
+						return false;
+					}
+					LOGGER.warn("Backed up unreadable configuration file '{}' to '{}' before saving", resolvedPath, backup);
+				}
+				serializer.serialize(staged, supportsTriggerKeybinds() ? triggers : Map.of());
+				loadFailed = false;
+				lastLoadFailure = null;
+			}
+		} catch (SerializationException | RuntimeException e) {
+			LOGGER.error("Failed to save configuration", e);
+			syncPending();
+			return false;
+		}
 		ConfigChangeDispatcher.begin();
 		try {
-			for (var option : schema.options()) option.write(savedConfig, option.read(config));
-			for (var option : schema.options()) if (state.hasPending(option.key())) option.write(savedConfig, state.pending(option.key()));
+			copy(staged, savedConfig);
 			for (var option : schema.options()) {
 				if (state.hasPending(option.key())) continue;
 				var oldValue = option.read(activeConfig);
-				var newValue = option.read(config);
-				option.write(activeConfig, newValue);
+				var newValue = option.read(staged);
+				option.write(activeConfig, FieldAccess.deepCopy(newValue));
 				var callback = option.changeCallback();
 				if (callback != null && !FieldAccess.deepEquals(oldValue, newValue)) callback.onChange(oldValue, newValue);
 			}
+		} catch (RuntimeException e) {
+			LOGGER.error("Configuration '{}' was saved but updating in-memory state failed; aligning to saved content", modId, e);
+			alignMemoryTo(staged);
 		} finally {
 			ConfigChangeDispatcher.end();
 		}
 		if (resolvedPath == null) return true;
 		try {
-			serializer.serialize(savedConfig, supportsTriggerKeybinds() ? triggerKeybinds.all() : Map.of());
-		} catch (SerializationException e) {
-			LOGGER.error("Failed to save configuration", e);
+			ConfigWatchService.markCurrent(new FileKey(modId, fileName), resolvedPath);
+		} catch (RuntimeException e) {
+			LOGGER.error("Failed to mark configuration '{}' as current after saving", modId, e);
 		}
-		ConfigWatchService.markCurrent(new FileKey(modId, fileName));
 		return true;
+	}
+	private void alignMemoryTo(C staged) {
+		try {
+			copy(staged, savedConfig);
+		} catch (RuntimeException e) {
+			LOGGER.error("Failed to align saved configuration for '{}'", modId, e);
+		}
+		for (var option : schema.options()) {
+			if (state.hasPending(option.key())) continue;
+			try {
+				writeActive(option, option.read(staged));
+			} catch (RuntimeException e) {
+				LOGGER.error("Failed to align active option '{}' for '{}'", option.path(), modId, e);
+			}
+		}
+		try {
+			syncPending();
+		} catch (RuntimeException e) {
+			LOGGER.error("Failed to resync pending state for '{}'", modId, e);
+		}
+	}
+	private @Nullable Path backupUnreadableFile(Path path) {
+		var fileName = path.getFileName().toString();
+		for (var index = 0; ; index++) {
+			var backup = path.resolveSibling(index == 0 ? fileName + ".bak" : fileName + ".bak." + index);
+			if (Files.exists(backup)) continue;
+			try {
+				Files.move(path, backup);
+				return backup;
+			} catch (FileAlreadyExistsException e) {
+				LOGGER.debug("Backup destination '{}' was created concurrently, retrying", backup);
+			} catch (IOException | SecurityException e) {
+				LOGGER.error("Failed to back up unreadable configuration file '{}' to '{}'; refusing to overwrite it", path, backup, e);
+				return null;
+			}
+		}
+	}
+	private static String describeFailure(SerializationException e) {
+		var cause = e.getCause();
+		if (cause == null) return e.getClass().getName();
+		return cause.getClass().getName() + ": " + cause.getMessage();
 	}
 	public void applyWorldRestart() {
 		applyRestart(savedConfig, activeConfig);
 	}
 	private void copy(Object from, Object to) {
-		for (var option : schema.options()) option.write(to, option.read(from));
+		for (var option : schema.options()) option.write(to, FieldAccess.deepCopy(option.read(from)));
+	}
+	/** 按 savedConfig 与 activeConfig 的差异重新同步待重启（pending）状态。 */
+	public void resyncPending() {
+		syncPending();
 	}
 	private void syncPending() {
 		for (var option : schema.options()) {
@@ -232,11 +370,11 @@ public class ConfigHandler<C, V> {
 		try {
 			for (var option : schema.options()) {
 				if (option.restartType() != RestartType.WORLD || !state.hasPending(option.key())) continue;
-				var savedValue = option.read(saved);
+				var savedValue = FieldAccess.deepCopy(option.read(saved));
 				var oldValue = option.read(active);
 				state.pending(option.key(), null);
 				if (FieldAccess.deepEquals(oldValue, savedValue)) continue;
-				option.write(active, savedValue);
+				option.write(active, FieldAccess.deepCopy(savedValue));
 				var callback = option.changeCallback();
 				if (callback != null) callback.onChange(oldValue, savedValue);
 			}
@@ -248,7 +386,7 @@ public class ConfigHandler<C, V> {
 		return triggerKeybinds;
 	}
 	@SuppressWarnings("unused")
-	public static class Builder<C, V> {
+	public static class Builder<C> {
 		private final Class<C> configClass;
 		private final ConfigType type;
 		private Factory<C> serializerFactory = TomlConfigSerializer::new;
@@ -260,27 +398,27 @@ public class ConfigHandler<C, V> {
 			this.configClass = configClass;
 			type = ConfigStore.requireAnnotation(configClass).type();
 		}
-		public Builder<C, V> serializer(Factory<C> factory) {
+		public Builder<C> serializer(Factory<C> factory) {
 			serializerFactory = factory;
 			return this;
 		}
-		public Builder<C, V> fileName(String fileName) {
+		public Builder<C> fileName(String fileName) {
 			this.fileName = fileName;
 			return this;
 		}
-		public Builder<C, V> lockable(boolean lockable) {
+		public Builder<C> lockable(boolean lockable) {
 			this.lockable = lockable;
 			return this;
 		}
-		public Builder<C, V> theme(int accent) {
+		public Builder<C> theme(int accent) {
 			this.accent = Accent.of(accent);
 			return this;
 		}
-		public Builder<C, V> menuLogo(@Nullable ResourceLocation logo) {
+		public Builder<C> menuLogo(@Nullable ResourceLocation logo) {
 			menuLogo = logo;
 			return this;
 		}
-		public @NonNull ConfigHandler<C, V> build() {
+		public @NonNull ConfigHandler<C> build() {
 			if (lockable && type != ConfigType.CLIENT)
 				throw new IllegalArgumentException("Config %s of type %s declares lockable, which cannot be used for that config type".formatted(
 					configClass.getName(),

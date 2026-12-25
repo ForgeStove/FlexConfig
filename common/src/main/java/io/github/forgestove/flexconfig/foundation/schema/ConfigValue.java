@@ -173,7 +173,7 @@ public final class ConfigValue {
 	public boolean isElement() {
 		return elementView;
 	}
-	public Object getEditingValue(Object ignored) {
+	public Object getEditingValue() {
 		if (simpleCell) return Objects.requireNonNull(cell).value();
 		if (elementView) {
 			if (option.isCollection()) return values(nestedCells());
@@ -189,7 +189,7 @@ public final class ConfigValue {
 		}
 		if (elementView) {
 			if (option.isCollection()) session.setNestedCells(option, Objects.requireNonNull(cell), Objects.requireNonNull(element), value);
-			else option.write(Objects.requireNonNull(element), value);
+			else option.write(Objects.requireNonNull(element), FieldAccess.deepCopy(value));
 			return;
 		}
 		if (option.isCollection()) session.setCells(option, value);
@@ -198,27 +198,27 @@ public final class ConfigValue {
 	public Object copyForEditing(Object value) {
 		return session.copyForEditing(value);
 	}
-	public boolean isDefaultValue(Object ignored) {
+	public boolean isDefaultValue() {
 		if (elementView) {
 			if (owner != null && collectionSizeChanged(owner)) return false;
-			return hasDefault && FieldAccess.deepEquals(defaultValue, getEditingValue(null));
+			return hasDefault && FieldAccess.deepEquals(defaultValue, getEditingValue());
 		}
 		return session.isDefault(option);
 	}
 	private static boolean collectionSizeChanged(ConfigValue collection) {
 		if (!collection.option().isCollection()) return false;
-		var current = collection.getEditingValue(null);
+		var current = collection.getEditingValue();
 		var defaults = collection.getDefaultValue();
 		return current instanceof List<?> values && defaults instanceof List<?> defaultsList && values.size() != defaultsList.size();
 	}
-	public boolean isActiveValue(Object ignored) {
-		if (elementView) return FieldAccess.deepEquals(baseline, getEditingValue(null));
+	public boolean isActiveValue() {
+		if (elementView) return FieldAccess.deepEquals(baseline, getEditingValue());
 		if (writeThrough) return FieldAccess.deepEquals(baseline, session.read(option));
 		return session.isActive(option);
 	}
-	public @Nullable ConfigText validate(Object ignored) {
+	public @Nullable ConfigText validate() {
 		var validator = option.validator();
-		return validator == null ? null : validator.validate(getEditingValue(null));
+		return validator == null ? null : validator.validate(getEditingValue());
 	}
 	public void resetToDefault() {
 		if (elementView) {
@@ -227,7 +227,7 @@ public final class ConfigValue {
 		}
 		session.resetDefault(option);
 	}
-	public void resetToActive(Object ignored) {
+	public void resetToActive() {
 		if (simpleCell) {
 			setEditingValue(Objects.requireNonNull(cell).baseline());
 			return;
@@ -388,17 +388,17 @@ public final class ConfigValue {
 			}
 		}
 	}
-	public @NonNull List<Cell> getElements(Object ignored) {
+	public @NonNull List<Cell> getElements() {
 		if (!option.isCollection() || simpleCell) return List.of();
 		return elementView
 			? session.nestedCells(option, Objects.requireNonNull(cell), Objects.requireNonNull(element))
 			: session.cells(option);
 	}
-	public Cell addElement(Object ignored, Object value) {
+	public Cell addElement(Object value) {
 		if (elementView) return session.addNestedCell(option, Objects.requireNonNull(cell), Objects.requireNonNull(element), value);
 		return session.addCell(option, value);
 	}
-	public void removeElement(Object ignored, Cell cell) {
+	public void removeElement(Cell cell) {
 		if (elementView) session.removeNestedCell(option, Objects.requireNonNull(this.cell), Objects.requireNonNull(element), cell);
 		else session.removeCell(option, cell);
 	}

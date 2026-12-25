@@ -55,6 +55,12 @@ public class ConfigValueRegistry {
 		}
 	}
 	private static final class NumberAdapter implements ConfigValueAdapter<Object> {
+		private static boolean isIntegral(Class<?> type) {
+			return type == int.class || type == Integer.class
+				|| type == long.class || type == Long.class
+				|| type == byte.class || type == Byte.class
+				|| type == short.class || type == Short.class;
+		}
 		@Override
 		public Object encode(Object value) {
 			return value;
@@ -62,6 +68,7 @@ public class ConfigValueRegistry {
 		@Override
 		public Object decode(Class<?> type, Object value) {
 			if (!(value instanceof Number num)) return null;
+			if (isIntegral(type) && !Double.isFinite(num.doubleValue())) return null;
 			if (type == int.class || type == Integer.class) return num.intValue();
 			if (type == long.class || type == Long.class) return num.longValue();
 			if (type == double.class || type == Double.class) return num.doubleValue();

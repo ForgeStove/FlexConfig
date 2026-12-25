@@ -25,7 +25,7 @@ public final class ConfigSession {
 		if (draft == null) throw new IllegalStateException("Failed to create draft for " + active.getClass().getName());
 		for (var option : schema.options()) {
 			var value = state.hasPending(option.key()) ? state.pending(option.key()) : option.read(active);
-			option.write(draft, option.isCollection() ? copyForEditing(value) : value);
+			option.write(draft, copyForEditing(value));
 		}
 	}
 	private static List<Object> values(List<Cell> cells) {
@@ -69,7 +69,7 @@ public final class ConfigSession {
 		return option.read(draft);
 	}
 	public void write(Option option, Object value) {
-		option.write(draft, value);
+		option.write(draft, FieldAccess.deepCopy(value));
 	}
 	public Object readActive(Option option) {
 		return option.read(active);
@@ -148,7 +148,7 @@ public final class ConfigSession {
 		cells.remove(option.key());
 	}
 	public Object copyForEditing(@Nullable Object value) {
-		return value instanceof List<?> ? FieldAccess.deepCopy(value) : value;
+		return FieldAccess.deepCopy(value);
 	}
 	public @NonNull List<Cell> cells(Option collection) {
 		return cells.computeIfAbsent(
@@ -162,7 +162,7 @@ public final class ConfigSession {
 	}
 	public Cell addCell(Option collection, Object value) {
 		var list = cells(collection);
-		var cell = newCell(collection.key(), value);
+		var cell = newCell(collection.key(), FieldAccess.deepCopy(value));
 		list.add(cell);
 		writeCells(collection, list);
 		return cell;
@@ -173,15 +173,15 @@ public final class ConfigSession {
 		writeCells(collection, list);
 	}
 	public void setCellValue(Option collection, Cell cell, Object value) {
-		cell.setValue(value);
+		cell.setValue(FieldAccess.deepCopy(value));
 		writeCells(collection, cells(collection));
 	}
 	public void setCells(Option collection, @Nullable Object value) {
 		var list = cells(collection);
 		if (!(value instanceof List<?> values)) return;
 		for (var i = 0; i < values.size(); i++)
-			if (i < list.size()) list.get(i).setValue(values.get(i));
-			else list.add(newCell(collection.key(), values.get(i)));
+			if (i < list.size()) list.get(i).setValue(FieldAccess.deepCopy(values.get(i)));
+			else list.add(newCell(collection.key(), FieldAccess.deepCopy(values.get(i))));
 		if (list.size() > values.size()) list.subList(values.size(), list.size()).clear();
 		writeCells(collection, list);
 	}
@@ -199,7 +199,7 @@ public final class ConfigSession {
 	}
 	public Cell addNestedCell(Option field, Cell owner, Object element, Object value) {
 		var list = nestedCells(field, owner, element);
-		var cell = newCell(owner.key() + "$" + field.key(), value);
+		var cell = newCell(owner.key() + "$" + field.key(), FieldAccess.deepCopy(value));
 		list.add(cell);
 		writeNested(field, element, list);
 		return cell;
@@ -213,8 +213,8 @@ public final class ConfigSession {
 		var list = nestedCells(field, owner, element);
 		if (!(value instanceof List<?> values)) return;
 		for (var i = 0; i < values.size(); i++)
-			if (i < list.size()) list.get(i).setValue(values.get(i));
-			else list.add(newCell(owner.key() + "$" + field.key(), values.get(i)));
+			if (i < list.size()) list.get(i).setValue(FieldAccess.deepCopy(values.get(i)));
+			else list.add(newCell(owner.key() + "$" + field.key(), FieldAccess.deepCopy(values.get(i))));
 		if (list.size() > values.size()) list.subList(values.size(), list.size()).clear();
 		writeNested(field, element, list);
 	}

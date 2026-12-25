@@ -51,68 +51,88 @@ public class FieldValidators {
 				"Option '%s' sets slider = true, so its range must be a closed interval with both bounds".formatted(field.getName()));
 		return new SliderRange(interval.min().doubleValue(), interval.max().doubleValue(), step);
 	}
+	@SuppressWarnings("unused")
 	public static @Nullable Integer correct(Field field, int value) {
+		return correct(field, value, field.getName());
+	}
+	public static @Nullable Integer correct(Field field, int value, String path) {
 		var range = FieldRange.of(field);
 		if (range == null) return value;
 		var corrected = range.clamp(value);
 		if (corrected == null) {
-			rejected(field, value, range);
+			rejected(path, value, range);
 			return null;
 		}
-		if (corrected.intValue() != value) corrected(field, value, corrected, range.display());
+		if (corrected.intValue() != value) corrected(path, value, corrected, range.display());
 		return corrected.intValue();
 	}
+	@SuppressWarnings("unused")
 	public static @Nullable Long correct(Field field, long value) {
+		return correct(field, value, field.getName());
+	}
+	public static @Nullable Long correct(Field field, long value, String path) {
 		var range = FieldRange.of(field);
 		if (range == null) return value;
 		var corrected = range.clamp(value);
 		if (corrected == null) {
-			rejected(field, value, range);
+			rejected(path, value, range);
 			return null;
 		}
-		if (corrected.longValue() != value) corrected(field, value, corrected, range.display());
+		if (corrected.longValue() != value) corrected(path, value, corrected, range.display());
 		return corrected.longValue();
 	}
+	@SuppressWarnings("unused")
 	public static @Nullable Float correct(Field field, float value) {
+		return correct(field, value, field.getName());
+	}
+	public static @Nullable Float correct(Field field, float value, String path) {
 		if (Float.isNaN(value)) return value;
 		var range = FieldRange.of(field);
 		if (range == null) return value;
 		var corrected = range.clamp(value);
 		if (corrected == null) {
-			rejected(field, value, range);
+			rejected(path, value, range);
 			return null;
 		}
-		if (corrected.floatValue() != value) corrected(field, value, corrected, range.display());
+		if (corrected.floatValue() != value) corrected(path, value, corrected, range.display());
 		return corrected.floatValue();
 	}
+	@SuppressWarnings("unused")
 	public static @Nullable Double correct(Field field, double value) {
+		return correct(field, value, field.getName());
+	}
+	public static @Nullable Double correct(Field field, double value, String path) {
 		if (Double.isNaN(value)) return value;
 		var range = FieldRange.of(field);
 		if (range == null) return value;
 		var corrected = range.clamp(value);
 		if (corrected == null) {
-			rejected(field, value, range);
+			rejected(path, value, range);
 			return null;
 		}
-		if (corrected.doubleValue() != value) corrected(field, value, corrected, range.display());
+		if (corrected.doubleValue() != value) corrected(path, value, corrected, range.display());
 		return corrected.doubleValue();
 	}
+	@SuppressWarnings("unused")
 	public static @Nullable String correct(Field field, String value) {
+		return correct(field, value, field.getName());
+	}
+	public static @Nullable String correct(Field field, String value, String path) {
 		var range = FieldRange.of(field);
 		var pattern = FieldPattern.of(field);
 		if (range == null && pattern == null) return value;
-		var corrected = range == null ? value : correctLength(field, value, range);
+		var corrected = range == null ? value : correctLength(path, value, range);
 		if (corrected == null) return null;
 		if (pattern != null && !pattern.matches(corrected)) {
-			LOGGER.warn("Ignoring '{}': value '{}' does not match the pattern ({})", field.getName(), corrected, pattern.display());
+			LOGGER.warn("Ignoring '{}': value '{}' does not match the pattern ({})", path, corrected, pattern.display());
 			return null;
 		}
 		return corrected;
 	}
-	private static @Nullable String correctLength(Field field, String value, FieldRange range) {
+	private static @Nullable String correctLength(String path, String value, FieldRange range) {
 		if (range instanceof Allowed) {
 			if (range.allows(value.length())) return value;
-			LOGGER.warn("Ignoring '{}': length {} is not allowed ({})", field.getName(), value.length(), range.display());
+			LOGGER.warn("Ignoring '{}': length {} is not allowed ({})", path, value.length(), range.display());
 			return null;
 		}
 		var interval = (Interval) range;
@@ -122,20 +142,20 @@ public class FieldValidators {
 			var max = interval.maxInclusive() ? interval.max().intValue() : FieldRange.decrement(interval.max()).intValue();
 			var allowedMax = Math.max(0, max);
 			if (length <= allowedMax) return value;
-			LOGGER.warn("Truncated '{}' to {} characters (allowed {})", field.getName(), allowedMax, range.display());
+			LOGGER.warn("Truncated '{}' to {} characters (allowed {})", path, allowedMax, range.display());
 			return value.substring(0, allowedMax);
 		}
 		var lower = FieldRange.compare(length, interval.min());
 		if (lower < 0 || lower == 0 && !interval.minInclusive()) {
-			LOGGER.warn("Ignoring '{}': length {} is outside the allowed range ({})", field.getName(), length, range.display());
+			LOGGER.warn("Ignoring '{}': length {} is outside the allowed range ({})", path, length, range.display());
 			return null;
 		}
 		return value;
 	}
-	private static void rejected(Field field, Object value, FieldRange range) {
-		LOGGER.warn("Ignoring '{}': value {} is not allowed ({})", field.getName(), value, range.display());
+	private static void rejected(String path, Object value, FieldRange range) {
+		LOGGER.warn("Ignoring '{}': value {} is not allowed ({})", path, value, range.display());
 	}
-	private static void corrected(Field field, Object from, Object to, String allowed) {
-		LOGGER.warn("Corrected '{}' from {} to {} (allowed {})", field.getName(), from, to, allowed);
+	private static void corrected(String path, Object from, Object to, String allowed) {
+		LOGGER.warn("Corrected '{}' from {} to {} (allowed {})", path, from, to, allowed);
 	}
 }
