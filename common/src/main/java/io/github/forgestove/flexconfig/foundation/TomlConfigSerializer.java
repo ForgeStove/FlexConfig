@@ -84,7 +84,7 @@ public class TomlConfigSerializer<C> implements ConfigSerializer<C> {
 			return false;
 		}
 	}
-	private static boolean isColorField(Field field) {
+	static boolean isColorField(Field field) {
 		if (!field.isAnnotationPresent(ColorValue.class)) return false;
 		var type = field.getType();
 		if (type == int.class || type == Integer.class) return true;
@@ -211,10 +211,7 @@ public class TomlConfigSerializer<C> implements ConfigSerializer<C> {
 		if (type == String.class) return FieldValidators.correct(field, (String) value, path);
 		return value;
 	}
-	/**
-	 * 颜色写成 {@code "#RRGGBB"} 或 {@code "#AARRGGBB"}；读取也接受 {@code [r, g, b]} 和 {@code [r, g, b, a]}。
-	 * {@code hasAlpha} 为 {@code false} 时与写入（{@link TomlWriter} 只输出低 24 位）和 UI 保持一致：忽略 alpha，高 8 位清零。
-	 */
+	/** 颜色写成 {@code "#RRGGBB"} 或 {@code "#AARRGGBB"}；读取也接受 {@code [r, g, b]} 和 {@code [r, g, b, a]}。 */
 	static @Nullable Integer parseColor(Object value, boolean hasAlpha) {
 		if (value instanceof Number number) {
 			var color = number.intValue();

@@ -12,102 +12,125 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 public class LockValueCodec {
-	public static String format(Option option, Object value) {
-		if (value.getClass().isArray()) return format(option, FieldAccess.arrayToList(value));
-		var colorValue = option.colorValue();
-		if (colorValue != null && value instanceof Number color) return formatColor(color.intValue(), colorValue.value());
-		if (value instanceof Collection<?> collection) {
-			var shape = option.elementType();
-			if (colorValue != null && shape != null && colorLeaf(option) != null)
-				return joinColor(shape, colorValue.value(), collection);
-			return join(option, collection);
+	public static String format(Option option, @Nullable Object value) {
+		var alpha = colorAlpha(option);
+		if (isListOption(option)) {
+			var formatted = formatElements(option.elementType(), alpha, value);
+			return formatted == null ? "null" : formatted;
 		}
+		if (value == null) return "null";
+		if (alpha != null) return value instanceof Number color ? formatColor(color.intValue(), alpha) : "null";
+		if (value instanceof Collection<?> || value.getClass().isArray()) return "null";
 		var adapter = ConfigValueRegistry.adapterFor(value.getClass());
 		return adapter == null ? String.valueOf(value) : adapter.format(value.getClass(), value);
+	}
+	private static boolean isListOption(Option option) {
+		var type = option.valueType();
+		return type == List.class || type.isArray() || option.elementType() != null;
+	}
+	private static boolean isIntType(Class<?> type) {
+		return type == int.class || type == Integer.class;
+	}
+	private static @Nullable Boolean colorAlpha(Option option) {
+		var color = option.colorValue();
+		if (color == null) return null;
+		var field = option.field();
+		var isColor = field != null ? TomlConfigSerializer.isColorField(field) : fallbackIsColorField(option);
+		return isColor ? color.value() : null;
+	}
+	private static boolean fallbackIsColorField(Option option) {
+		if (isIntType(option.valueType())) return true;
+		var shape = option.elementType();
+		while (shape != null && shape.isCollection()) shape = shape.element();
+		return shape != null && isIntType(shape.raw());
 	}
 	private static String formatColor(int argb, boolean alpha) {
 		return alpha ? "0x%08X".formatted(argb) : "0x%06X".formatted(argb & 0xFFFFFF);
 	}
-	private static @Nullable ElementType colorLeaf(Option option) {
-		if (option.colorValue() == null) return null;
-		var shape = option.elementType();
-		while (shape != null && shape.isCollection()) shape = shape.element();
+	private static @Nullable String formatElements(@Nullable ElementType shape, @Nullable Boolean alpha, @Nullable Object value) {
 		if (shape == null) return null;
-		var raw = shape.raw();
-		return raw == int.class || raw == Integer.class ? shape : null;
-	}
-	private static String joinColor(ElementType shape, boolean alpha, Collection<?> values) {
-		var parts = new ArrayList<String>(values.size());
-		for (var value : values) parts.add(formatColorElement(shape, alpha, value));
-		return "[" + String.join(", ", parts) + "]";
-	}
-	private static String formatColorElement(ElementType shape, boolean alpha, @Nullable Object value) {
-		if (shape.isCollection() && value != null) {
-			var nested = value.getClass().isArray() ? FieldAccess.arrayToList(value) : value;
-			if (nested instanceof Collection<?> collection) {
-				var element = shape.element();
-				if (element != null) return joinColor(element, alpha, collection);
+		var elements = asElements(value);
+		if (elements == null) return null;
+		if (shape.isCollection()) {
+			var inner = shape.element();
+			if (inner == null) return null;
+			var parts = new ArrayList<String>(elements.size());
+			for (var element : elements) {
+				if (element == null) return null;
+				var formatted = formatElements(inner, alpha, element);
+				if (formatted == null) return null;
+				parts.add(formatted);
 			}
+			return "[" + String.join(", ", parts) + "]";
 		}
-		if (value instanceof Number number) return TomlWriter.quote(formatColor(number.intValue(), alpha));
-		var raw = shape.raw();
-		var adapter = ConfigValueRegistry.adapterFor(raw);
-		return TomlWriter.quote(adapter == null ? String.valueOf(value) : adapter.format(raw, value));
+		if (value instanceof Collection<?> || value.getClass().isArray()) return null;
+		var rawType = shape.raw();
+		String text;
+		if (alpha != null) {
+			if (!(value instanceof Number number)) return null;
+			text = formatColor(number.intValue(), alpha);
+		} else {
+			var adapter = ConfigValueRegistry.adapterFor(rawType);
+			if (adapter == null) return null;
+			text = adapter.format(rawType, value);
+		}
+		return TomlWriter.quote(text);
 	}
-	private static String join(Option option, Collection<?> values) {
-		var parts = new ArrayList<String>(values.size());
-		var shape = option.elementType();
-		for (var value : values) {
-			// TOML 没有 null 值，输出裸 null 令牌让 toToml 解析失败返回 null，而不是静默丢弃元素
-			if (value == null) {
-				parts.add("null");
-				continue;
-			}
-			var adapter = shape == null ? null : ConfigValueRegistry.adapterFor(shape.raw());
-			parts.add(TomlWriter.quote(adapter == null ? String.valueOf(value) : adapter.format(shape.raw(), value)));
-		}
-		return "[" + String.join(", ", parts) + "]";
+	private static @Nullable Collection<?> asElements(@Nullable Object value) {
+		if (value == null) return null;
+		if (value.getClass().isArray()) return FieldAccess.arrayToList(value);
+		if (value instanceof Collection<?> collection) return collection;
+		return null;
 	}
 	public static @Nullable Object toToml(Option option, String raw) {
 		if (raw.isEmpty()) return null;
-		var type = option.valueType();
-		var colorValue = option.colorValue();
-		if (colorValue != null) {
-			var shape = option.elementType();
-			if (shape != null && colorLeaf(option) != null) return toColorList(shape, colorValue.value(), raw);
+		var alpha = colorAlpha(option);
+		if (isListOption(option)) return parseCollection(option.elementType(), raw, alpha);
+		if (alpha != null) {
 			var color = toInt(raw);
-			return color == null ? null : new TomlHexInt(color, colorValue.value());
+			return color == null ? null : new TomlHexInt(color, alpha);
 		}
+		var type = option.valueType();
 		var adapter = ConfigValueRegistry.adapterFor(type);
-		if (adapter != null) {
-			var parsed = adapter.parse(type, raw);
-			return parsed == null ? null : adapter.encode(parsed);
-		}
-		if (type == List.class) return toList(option.elementType(), raw);
-		return null;
+		if (adapter == null) return null;
+		var parsed = adapter.parse(type, raw);
+		return parsed == null ? null : adapter.encode(parsed);
 	}
-	private static @Nullable Object toColorList(ElementType shape, boolean alpha, String raw) {
+	private static @Nullable Object parseCollection(@Nullable ElementType shape, String raw, @Nullable Boolean alpha) {
+		if (shape == null) return null;
 		var list = parseList(raw);
-		return list == null ? null : toColorElements(shape, alpha, list);
+		return list == null ? null : parseElements(shape, alpha, list);
 	}
-	private static @Nullable Object toColorElements(ElementType shape, boolean alpha, List<?> list) {
+	private static @Nullable List<Object> parseElements(ElementType shape, @Nullable Boolean alpha, List<?> list) {
 		var result = new ArrayList<>(list.size());
 		for (var element : list) {
-			var converted = toColorElement(shape, alpha, element);
-			if (converted == null) return null;
-			result.add(converted);
+			if (element == null) return null;
+			if (shape.isCollection()) {
+				var inner = shape.element();
+				if (inner == null || !(element instanceof List<?> nested)) return null;
+				var parsed = parseElements(inner, alpha, nested);
+				if (parsed == null) return null;
+				result.add(parsed);
+				continue;
+			}
+			if (alpha != null) {
+				if (!(element instanceof String) && !(element instanceof Number)) return null;
+				var color = TomlConfigSerializer.parseColor(element, alpha);
+				if (color == null) return null;
+				result.add(new TomlHexInt(color, alpha));
+				continue;
+			}
+			if (!(element instanceof String text)) return null;
+			var rawType = shape.raw();
+			var adapter = ConfigValueRegistry.adapterFor(rawType);
+			if (adapter == null) return null;
+			var parsed = adapter.parse(rawType, text);
+			if (parsed == null) return null;
+			var encoded = adapter.encode(parsed);
+			if (encoded == null) return null;
+			result.add(encoded);
 		}
 		return result;
-	}
-	private static @Nullable Object toColorElement(ElementType shape, boolean alpha, @Nullable Object element) {
-		if (element == null) return null;
-		if (shape.isCollection()) {
-			var inner = shape.element();
-			if (inner == null || !(element instanceof List<?> nested)) return null;
-			return toColorElements(inner, alpha, nested);
-		}
-		var color = TomlConfigSerializer.parseColor(element, alpha);
-		return color == null ? null : new TomlHexInt(color, alpha);
 	}
 	private static @Nullable Integer toInt(String raw) {
 		try {
@@ -116,24 +139,6 @@ public class LockValueCodec {
 		} catch (NumberFormatException e) {
 			return null;
 		}
-	}
-	private static @Nullable Object toList(@Nullable ElementType shape, String raw) {
-		if (shape == null || shape.isCollection()) return null;
-		var elementType = shape.raw();
-		var adapter = ConfigValueRegistry.adapterFor(elementType);
-		if (adapter == null) return null;
-		var list = parseList(raw);
-		if (list == null) return null;
-		var result = new ArrayList<>();
-		for (var element : list) {
-			if (!(element instanceof String text)) return null;
-			var parsed = adapter.parse(elementType, text);
-			if (parsed == null) return null;
-			var encoded = adapter.encode(parsed);
-			if (encoded == null) return null;
-			result.add(encoded);
-		}
-		return result;
 	}
 	private static @Nullable List<?> parseList(String raw) {
 		TomlTable document;
