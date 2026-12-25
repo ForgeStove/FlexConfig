@@ -61,11 +61,11 @@ public class ConfigStore {
 	public static @NonNull Config requireAnnotation(Class<?> configClass) {
 		var annotation = configClass.getAnnotation(Config.class);
 		if (annotation == null) throw new IllegalStateException("Config class %s is missing @Config".formatted(configClass.getName()));
-		if (annotation.value().isBlank()) throw new IllegalStateException("Mod id must be provided before building ConfigHandler");
+		if (annotation.id().isBlank()) throw new IllegalStateException("Mod id must be provided before building ConfigHandler");
 		return annotation;
 	}
 	public static String getModId(@NonNull Class<?> configClass) {
-		return requireAnnotation(configClass).value();
+		return requireAnnotation(configClass).id();
 	}
 	public static List<ConfigHandler<?>> getHandlers(String modId) {
 		var modMap = SNAPSHOT.byMod().get(modId);

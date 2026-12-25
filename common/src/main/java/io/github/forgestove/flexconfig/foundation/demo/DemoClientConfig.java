@@ -3,6 +3,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.InputConstants.Key;
 import io.github.forgestove.flexconfig.FlexConfig;
 import io.github.forgestove.flexconfig.api.CategoryIcon;
+import io.github.forgestove.flexconfig.api.ConfigType;
 import io.github.forgestove.flexconfig.api.annotation.Category;
 import io.github.forgestove.flexconfig.api.annotation.ColorValue;
 import io.github.forgestove.flexconfig.api.annotation.Condition;
@@ -16,9 +17,9 @@ import io.github.forgestove.flexconfig.api.annotation.WarnCheat;
 import java.awt.Point;
 import java.util.ArrayList;
 import java.util.List;
-@Config(FlexConfig.ID)
+@Config(id = FlexConfig.ID, type = ConfigType.CLIENT)
 @SuppressWarnings("unused")
-public class DemoConfig {
+public class DemoClientConfig {
 	@Category(CategoryIcon.GENERAL) public Appearance appearance = new Appearance();
 	@Category(CategoryIcon.CONTROLS) public Behavior behavior = new Behavior();
 	@Category(CategoryIcon.RESOURCE) public Collections collections = new Collections();
@@ -60,7 +61,9 @@ public class DemoConfig {
 		}
 	}
 	public static class Collections {
-		@Range("[1,32]") @Regex("[a-z0-9_-]+") public String name = "flexconfig";
+		@Range("[1,32]")
+		@Regex("[a-z0-9_-]+")
+		public String name = "flexconfig";
 		public List<String> keywords = new ArrayList<>(List.of("flex", "ui"));
 		public List<Theme> themeCycle = new ArrayList<>(List.of(Theme.Dark, Theme.Light));
 		public int[] weights = {1, 2, 3};
