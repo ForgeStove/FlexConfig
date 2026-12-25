@@ -2,11 +2,8 @@ package io.github.forgestove.flexconfig.foundation;
 import io.github.forgestove.flexconfig.api.ConfigType;
 import io.github.forgestove.flexconfig.api.FileKey;
 import io.github.forgestove.flexconfig.api.annotation.Config;
-import io.github.forgestove.flexconfig.api.client.FlexConfigScreenFactory;
 import io.github.forgestove.flexconfig.api.registration.ConfigHandler;
 import io.github.forgestove.flexconfig.foundation.schema.ConfigSchema;
-import io.github.forgestove.flexconfig.platform.FlexConfigClientServices;
-import io.github.forgestove.flexconfig.platform.FlexConfigServices;
 import net.minecraft.server.MinecraftServer;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -23,12 +20,12 @@ public class ConfigStore {
 	private static final Object LOCK = new Object();
 	private static final List<ConfigType> PRIMARY_ORDER = List.of(ConfigType.CLIENT, ConfigType.COMMON, ConfigType.SERVER);
 	private static volatile Snapshot SNAPSHOT = Snapshot.EMPTY;
-	public static <C, V> void register(ConfigHandler<C, V> handler) {
+	private static volatile long REGISTRATION_VERSION = 0L;
+	public static <C> void register(ConfigHandler<C> handler) {
 		var modId = handler.getModId();
 		var type = handler.getType();
 		var fileName = handler.getFileName();
 		var configClass = handler.getConfigClass();
-		boolean firstForMod;
 		var fileKey = new FileKey(modId, fileName);
 		synchronized (LOCK) {
 			var cur = SNAPSHOT;
@@ -44,25 +41,24 @@ public class ConfigStore {
 			var byClass = new HashMap<>(cur.byClass());
 			putByClass(byClass, configClass, handler);
 			var byMod = new HashMap<>(cur.byMod());
-			var modMap = new EnumMap<ConfigType, ConfigHandler<?, ?>>(ConfigType.class);
+			var modMap = new EnumMap<ConfigType, ConfigHandler<?>>(ConfigType.class);
 			if (oldMod != null) modMap.putAll(oldMod);
 			modMap.put(type, handler);
 			byMod.put(modId, Collections.unmodifiableMap(modMap));
 			SNAPSHOT = new Snapshot(Map.copyOf(byFile), Map.copyOf(byClass), Map.copyOf(byMod));
-			firstForMod = oldMod == null;
+			REGISTRATION_VERSION++;
 		}
-		if (firstForMod) ensureScreenRegistered(modId);
 	}
-	private static IllegalStateException duplicate(String dimension, String id, ConfigHandler<?, ?> existing) {
+	/** 每次成功注册都会递增，用于跳过无变化的重复扫描。 */
+	public static long getRegistrationVersion() {
+		return REGISTRATION_VERSION;
+	}
+	private static IllegalStateException duplicate(String dimension, String id, ConfigHandler<?> existing) {
 		return new IllegalStateException("Config %s '%s' is already registered by %s".formatted(
 			dimension,
 			id,
 			existing.getConfigClass().getName()
 		));
-	}
-	private static void ensureScreenRegistered(String modId) {
-		if (!FlexConfigServices.PLATFORM.isClient()) return;
-		FlexConfigClientServices.CLIENT_UI.registerConfigScreen(modId, () -> FlexConfigScreenFactory.createConfigScreen(modId));
 	}
 	public static @NonNull Config requireAnnotation(Class<?> configClass) {
 		var annotation = configClass.getAnnotation(Config.class);
@@ -73,10 +69,10 @@ public class ConfigStore {
 	public static String getModId(@NonNull Class<?> configClass) {
 		return requireAnnotation(configClass).value();
 	}
-	public static List<ConfigHandler<?, ?>> getHandlers(String modId) {
+	public static List<ConfigHandler<?>> getHandlers(String modId) {
 		var modMap = SNAPSHOT.byMod().get(modId);
 		if (modMap == null) return List.of();
-		var handlers = new ArrayList<ConfigHandler<?, ?>>(PRIMARY_ORDER.size());
+		var handlers = new ArrayList<ConfigHandler<?>>(PRIMARY_ORDER.size());
 		for (var type : PRIMARY_ORDER) {
 			var handler = modMap.get(type);
 			if (handler != null) handlers.add(handler);
@@ -84,13 +80,13 @@ public class ConfigStore {
 		return List.copyOf(handlers);
 	}
 	@SuppressWarnings("unused")
-	public static <C> @NonNull ConfigHandler<C, ?> getHandler(Class<C> configClass) {
+	public static <C> @NonNull ConfigHandler<C> getHandler(Class<C> configClass) {
 		var handler = getByClass(SNAPSHOT.byClass(), configClass);
 		if (handler == null)
 			throw new IllegalStateException("Config handler for '%s' is not initialized.".formatted(configClass.getName()));
 		return handler;
 	}
-	public static @NonNull ConfigHandler<?, ?> getHandler(FileKey key) {
+	public static @NonNull ConfigHandler<?> getHandler(FileKey key) {
 		var handler = findByFile(key);
 		if (handler == null) throw new IllegalStateException("Config handler for '%s' is not initialized.".formatted(key));
 		return handler;
@@ -117,23 +113,23 @@ public class ConfigStore {
 	public static Set<FileKey> getRegisteredFileKeys() {
 		return SNAPSHOT.byFile().keySet();
 	}
-	private static @Nullable ConfigHandler<?, ?> findByFile(FileKey key) {
+	private static @Nullable ConfigHandler<?> findByFile(FileKey key) {
 		return SNAPSHOT.byFile().get(key);
 	}
-	private static Collection<ConfigHandler<?, ?>> allHandlers() {
+	private static Collection<ConfigHandler<?>> allHandlers() {
 		return SNAPSHOT.byFile().values();
 	}
-	private static <C, V> void putByClass(Map<Class<?>, ConfigHandler<?, ?>> target, Class<C> configClass, ConfigHandler<C, V> handler) {
+	private static <C> void putByClass(Map<Class<?>, ConfigHandler<?>> target, Class<C> configClass, ConfigHandler<C> handler) {
 		target.put(configClass, handler);
 	}
 	@SuppressWarnings("unchecked")
-	private static <C> @Nullable ConfigHandler<C, ?> getByClass(Map<Class<?>, ConfigHandler<?, ?>> source, Class<C> configClass) {
-		return (ConfigHandler<C, ?>) source.get(configClass);
+	private static <C> @Nullable ConfigHandler<C> getByClass(Map<Class<?>, ConfigHandler<?>> source, Class<C> configClass) {
+		return (ConfigHandler<C>) source.get(configClass);
 	}
 	private record Snapshot(
-		Map<FileKey, ConfigHandler<?, ?>> byFile,
-		Map<Class<?>, ConfigHandler<?, ?>> byClass,
-		Map<String, Map<ConfigType, ConfigHandler<?, ?>>> byMod
+		Map<FileKey, ConfigHandler<?>> byFile,
+		Map<Class<?>, ConfigHandler<?>> byClass,
+		Map<String, Map<ConfigType, ConfigHandler<?>>> byMod
 	) {
 		static final Snapshot EMPTY = new Snapshot(Map.of(), Map.of(), Map.of());
 	}

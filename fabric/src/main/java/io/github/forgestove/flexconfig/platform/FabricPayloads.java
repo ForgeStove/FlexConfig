@@ -34,8 +34,7 @@ public class FabricPayloads implements PayloadRegistrarService {
 	public <P extends NetworkPayload> void serverToClient(
 		String channel,
 		Class<P> type,
-		Function<FriendlyByteBuf, P> decoder,
-		PayloadHandler<P> handler
+		Function<FriendlyByteBuf, P> decoder
 	) {
 		var registered = new Type<P>(CommonUtil.getFlexRes(channel));
 		PayloadTypeRegistry.playS2C().register(registered, codec(decoder));
