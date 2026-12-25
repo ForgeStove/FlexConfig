@@ -71,7 +71,6 @@ public class ServerLockApplier {
 		if (store == null) return;
 		apply(key, store);
 	}
-	/** 从磁盘重新加载配置，并把当前锁定值合并进最终活跃值，每个选项只通知一次。 */
 	public static void reloadAndApply(FileKey key) {
 		var store = ConfigNetwork.getLockStore(key);
 		if (store == null) {

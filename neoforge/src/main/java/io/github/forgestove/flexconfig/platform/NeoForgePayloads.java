@@ -21,7 +21,6 @@ public record NeoForgePayloads(PayloadRegistrar registrar) implements PayloadReg
 	public static NeoForgePayloads create(RegisterPayloadHandlersEvent event) {
 		return new NeoForgePayloads(event.registrar(FlexConfig.NETWORK_VERSION).optional());
 	}
-	/** 由 NeoForge 的 {@code ClientPayloadReceiver} 在客户端初始化时调用；处理器按频道登记，收到 S2C 包时再转发。 */
 	public static <P extends NetworkPayload> void registerClientHandler(String channel, PayloadHandler<P> handler) {
 		CLIENT_HANDLERS.put(channel, handler);
 	}
@@ -47,7 +46,6 @@ public record NeoForgePayloads(PayloadRegistrar registrar) implements PayloadReg
 		var registered = new Type<P>(CommonUtil.getFlexRes(channel));
 		registrar.playToClient(registered, codec(decoder), (payload, context) -> handleClient(channel, payload, context));
 	}
-	/** NeoForge 要求在注册事件里一并给出处理器，所以通道注册时只放转发器，真正的客户端处理器延后查找。 */
 	@SuppressWarnings("unchecked")
 	private static <P extends NetworkPayload> void handleClient(String channel, P payload, IPayloadContext context) {
 		var handler = (PayloadHandler<P>) CLIENT_HANDLERS.get(channel);

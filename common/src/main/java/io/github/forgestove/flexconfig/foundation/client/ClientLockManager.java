@@ -79,7 +79,6 @@ public class ClientLockManager {
 			ConfigChangeDispatcher.end();
 		}
 	}
-	/** 从磁盘重新加载配置，并把当前锁定值合并进最终活跃值，每个选项只通知一次。 */
 	public static void reloadAndApply(FileKey key) {
 		var handler = ConfigStore.getHandler(key).cast();
 		handler.reloadAndApply(lockedValues(handler));

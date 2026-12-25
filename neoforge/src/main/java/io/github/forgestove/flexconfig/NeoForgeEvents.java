@@ -49,7 +49,6 @@ public class NeoForgeEvents {
 		}
 		@SubscribeEvent
 		public static void onClientTick(Post event) {
-			// 兜底：晚于客户端初始化注册的配置也能补上屏幕工厂，已登记的 modId 会直接跳过
 			FlexConfigScreenFactory.registerRegisteredScreens();
 			ClientLifecycleHandler.tick();
 		}

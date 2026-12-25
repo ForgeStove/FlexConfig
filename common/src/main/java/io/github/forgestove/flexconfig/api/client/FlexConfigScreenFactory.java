@@ -15,7 +15,6 @@ import java.util.concurrent.ConcurrentHashMap;
 public class FlexConfigScreenFactory {
 	private static final Set<String> REGISTERED_MODS = ConcurrentHashMap.newKeySet();
 	private static volatile long scannedVersion = -1L;
-	/** 为当前已注册的所有 modId 登记屏幕工厂；注册集未变化时直接返回。 */
 	public static void registerRegisteredScreens() {
 		var version = ConfigStore.getRegistrationVersion();
 		if (version == scannedVersion) return;

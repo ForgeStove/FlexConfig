@@ -49,7 +49,6 @@ public class ConfigStore {
 			REGISTRATION_VERSION++;
 		}
 	}
-	/** 每次成功注册都会递增，用于跳过无变化的重复扫描。 */
 	public static long getRegistrationVersion() {
 		return REGISTRATION_VERSION;
 	}

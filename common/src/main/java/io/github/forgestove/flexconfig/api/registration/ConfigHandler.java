@@ -94,10 +94,6 @@ public class ConfigHandler<C> {
 	private void reloadAndCopy(boolean live) {
 		reload(live, Map.of());
 	}
-	/**
-	 * 从磁盘重新加载配置，并把指定选项（以 {@link Option#key()} 为键）的活跃值覆盖为给定值。
-	 * 每个有实际变化的选项只按最终值触发一次 OnChange。
-	 */
 	public void reloadAndApply(Map<String, Object> activeOverrides) {
 		reload(true, activeOverrides);
 	}
@@ -153,10 +149,6 @@ public class ConfigHandler<C> {
 			ConfigChangeDispatcher.end();
 		}
 	}
-	/**
-	 * 写入活跃配置的单个选项值，仅在值发生实际变化时触发 OnChange。
-	 * 批量写入时，调用方需用 {@link ConfigChangeDispatcher#begin()} 与 {@link ConfigChangeDispatcher#end()} 包住整批写入。
-	 */
 	public void writeActive(Option option, @Nullable Object value) {
 		var oldValue = option.read(activeConfig);
 		option.write(activeConfig, FieldAccess.deepCopy(value));
@@ -350,7 +342,6 @@ public class ConfigHandler<C> {
 	private void copy(Object from, Object to) {
 		for (var option : schema.options()) option.write(to, FieldAccess.deepCopy(option.read(from)));
 	}
-	/** 按 savedConfig 与 activeConfig 的差异重新同步待重启（pending）状态。 */
 	public void resyncPending() {
 		syncPending();
 	}
