@@ -120,7 +120,8 @@ public class ConfigValueRegistry {
 		@Override
 		public Object decode(Class<?> type, Object value) {
 			if (value instanceof String string) return string;
-			return value instanceof Number number ? number.toString() : null;
+			if (!(value instanceof Number number)) return null;
+			return Double.isFinite(number.doubleValue()) ? number.toString() : null;
 		}
 		@Override
 		public String format(Class<?> type, Object value) {
@@ -169,6 +170,7 @@ public class ConfigValueRegistry {
 				|| list.size() != 2
 				|| !(list.get(0) instanceof Number x)
 				|| !(list.get(1) instanceof Number y)) return null;
+			if (!Double.isFinite(x.doubleValue()) || !Double.isFinite(y.doubleValue())) return null;
 			return new Point(x.intValue(), y.intValue());
 		}
 		@Override

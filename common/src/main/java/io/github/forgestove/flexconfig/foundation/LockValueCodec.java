@@ -17,8 +17,9 @@ public class LockValueCodec {
 		var colorValue = option.colorValue();
 		if (colorValue != null && value instanceof Number color) return formatColor(color.intValue(), colorValue.value());
 		if (value instanceof Collection<?> collection) {
-			var leaf = colorLeaf(option);
-			if (colorValue != null && leaf != null) return joinColor(leaf, colorValue.value(), collection);
+			var shape = option.elementType();
+			if (colorValue != null && shape != null && colorLeaf(option) != null)
+				return joinColor(shape, colorValue.value(), collection);
 			return join(option, collection);
 		}
 		var adapter = ConfigValueRegistry.adapterFor(value.getClass());
@@ -30,24 +31,38 @@ public class LockValueCodec {
 	private static @Nullable ElementType colorLeaf(Option option) {
 		if (option.colorValue() == null) return null;
 		var shape = option.elementType();
-		if (shape == null || shape.isCollection()) return null;
+		while (shape != null && shape.isCollection()) shape = shape.element();
+		if (shape == null) return null;
 		var raw = shape.raw();
 		return raw == int.class || raw == Integer.class ? shape : null;
 	}
 	private static String joinColor(ElementType shape, boolean alpha, Collection<?> values) {
 		var parts = new ArrayList<String>(values.size());
-		var elementType = shape.raw();
-		var adapter = ConfigValueRegistry.adapterFor(elementType);
-		for (var value : values)
-			if (value instanceof Number number) parts.add(TomlWriter.quote(formatColor(number.intValue(), alpha)));
-			else parts.add(TomlWriter.quote(adapter == null ? String.valueOf(value) : adapter.format(elementType, value)));
+		for (var value : values) parts.add(formatColorElement(shape, alpha, value));
 		return "[" + String.join(", ", parts) + "]";
+	}
+	private static String formatColorElement(ElementType shape, boolean alpha, @Nullable Object value) {
+		if (shape.isCollection() && value != null) {
+			var nested = value.getClass().isArray() ? FieldAccess.arrayToList(value) : value;
+			if (nested instanceof Collection<?> collection) {
+				var element = shape.element();
+				if (element != null) return joinColor(element, alpha, collection);
+			}
+		}
+		if (value instanceof Number number) return TomlWriter.quote(formatColor(number.intValue(), alpha));
+		var raw = shape.raw();
+		var adapter = ConfigValueRegistry.adapterFor(raw);
+		return TomlWriter.quote(adapter == null ? String.valueOf(value) : adapter.format(raw, value));
 	}
 	private static String join(Option option, Collection<?> values) {
 		var parts = new ArrayList<String>(values.size());
 		var shape = option.elementType();
 		for (var value : values) {
-			if (value == null) continue;
+			// TOML 没有 null 值，输出裸 null 令牌让 toToml 解析失败返回 null，而不是静默丢弃元素
+			if (value == null) {
+				parts.add("null");
+				continue;
+			}
 			var adapter = shape == null ? null : ConfigValueRegistry.adapterFor(shape.raw());
 			parts.add(TomlWriter.quote(adapter == null ? String.valueOf(value) : adapter.format(shape.raw(), value)));
 		}
@@ -58,8 +73,8 @@ public class LockValueCodec {
 		var type = option.valueType();
 		var colorValue = option.colorValue();
 		if (colorValue != null) {
-			var leaf = colorLeaf(option);
-			if (leaf != null) return toColorList(colorValue.value(), raw);
+			var shape = option.elementType();
+			if (shape != null && colorLeaf(option) != null) return toColorList(shape, colorValue.value(), raw);
 			var color = toInt(raw);
 			return color == null ? null : new TomlHexInt(color, colorValue.value());
 		}
@@ -71,16 +86,28 @@ public class LockValueCodec {
 		if (type == List.class) return toList(option.elementType(), raw);
 		return null;
 	}
-	private static @Nullable Object toColorList(boolean alpha, String raw) {
+	private static @Nullable Object toColorList(ElementType shape, boolean alpha, String raw) {
 		var list = parseList(raw);
-		if (list == null) return null;
-		var result = new ArrayList<TomlHexInt>(list.size());
+		return list == null ? null : toColorElements(shape, alpha, list);
+	}
+	private static @Nullable Object toColorElements(ElementType shape, boolean alpha, List<?> list) {
+		var result = new ArrayList<>(list.size());
 		for (var element : list) {
-			var color = TomlConfigSerializer.parseColor(element, alpha);
-			if (color == null) return null;
-			result.add(new TomlHexInt(color, alpha));
+			var converted = toColorElement(shape, alpha, element);
+			if (converted == null) return null;
+			result.add(converted);
 		}
 		return result;
+	}
+	private static @Nullable Object toColorElement(ElementType shape, boolean alpha, @Nullable Object element) {
+		if (element == null) return null;
+		if (shape.isCollection()) {
+			var inner = shape.element();
+			if (inner == null || !(element instanceof List<?> nested)) return null;
+			return toColorElements(inner, alpha, nested);
+		}
+		var color = TomlConfigSerializer.parseColor(element, alpha);
+		return color == null ? null : new TomlHexInt(color, alpha);
 	}
 	private static @Nullable Integer toInt(String raw) {
 		try {

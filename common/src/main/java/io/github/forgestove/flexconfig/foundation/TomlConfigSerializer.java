@@ -74,10 +74,13 @@ public class TomlConfigSerializer<C> implements ConfigSerializer<C> {
 		validateType(type, visited);
 	}
 	private static boolean isEnabled(Field field) {
+		return isEnabled(field, field.getDeclaringClass().getSimpleName() + "." + field.getName());
+	}
+	private static boolean isEnabled(Field field, String path) {
 		try {
 			return ConfigCondition.evaluate(field);
 		} catch (RuntimeException e) {
-			LOGGER.warn("Failed to evaluate condition of option '{}', skipping it", field.getName(), e);
+			LOGGER.warn("Failed to evaluate condition of option '{}', skipping it", path, e);
 			return false;
 		}
 	}
@@ -131,8 +134,9 @@ public class TomlConfigSerializer<C> implements ConfigSerializer<C> {
 	private static TomlTable objectConfig(Object value, String path) {
 		var config = table();
 		for (var subField : FieldAccess.collectOrderedFields(value.getClass())) {
-			if (!isEnabled(subField)) continue;
-			var subValue = toTomlElement(subField, FieldAccess.getFieldValue(subField, value), path + "." + subField.getName());
+			var subPath = path + "." + subField.getName();
+			if (!isEnabled(subField, subPath)) continue;
+			var subValue = toTomlElement(subField, FieldAccess.getFieldValue(subField, value), subPath);
 			if (subValue != null) config.set(subField.getName(), subValue);
 		}
 		return config;
@@ -246,10 +250,11 @@ public class TomlConfigSerializer<C> implements ConfigSerializer<C> {
 		var instance = FieldAccess.newInstance(type);
 		if (instance == null) throw invalid(path, config, "cannot instantiate nested object type " + type.getSimpleName());
 		for (var subField : FieldAccess.collectOrderedFields(type)) {
-			if (!isEnabled(subField)) continue;
+			var subPath = path + "." + subField.getName();
+			if (!isEnabled(subField, subPath)) continue;
 			var raw = config.get(subField.getName());
 			if (raw == null) continue;
-			applyValue(instance, subField, raw, path + "." + subField.getName());
+			applyValue(instance, subField, raw, subPath);
 		}
 		return instance;
 	}
@@ -353,10 +358,12 @@ public class TomlConfigSerializer<C> implements ConfigSerializer<C> {
 	private TomlTable toConfig(C config) throws SerializationException {
 		var toml = table();
 		try {
+			if (config == null) throw new IllegalArgumentException("Config instance must not be null");
 			for (var categoryField : getCategoryFields()) {
-				if (!isEnabled(categoryField)) continue;
+				var path = categoryField.getName();
+				if (!isEnabled(categoryField, path)) continue;
 				categoryField.setAccessible(true);
-				writeCategory(toml, categoryField.get(config), categoryField.getName());
+				writeCategory(toml, categoryField.get(config), path);
 			}
 			return toml;
 		} catch (Exception e) {
@@ -368,8 +375,8 @@ public class TomlConfigSerializer<C> implements ConfigSerializer<C> {
 			var instance = newInstance();
 			var flat = isFlatLayout(config);
 			for (var categoryField : getCategoryFields()) {
-				if (!isEnabled(categoryField)) continue;
 				var path = categoryField.getName();
+				if (!isEnabled(categoryField, path)) continue;
 				readCategory(config, config, path, path, requireCategory(categoryField, instance, path), flat);
 			}
 			return instance;
@@ -396,21 +403,23 @@ public class TomlConfigSerializer<C> implements ConfigSerializer<C> {
 			throw new SerializationException(e);
 		}
 	}
-	private void writeCategory(TomlTable parent, Object category, String path) throws IllegalAccessException {
+	private void writeCategory(TomlTable parent, @Nullable Object category, String path) throws IllegalAccessException {
+		if (category == null) throw invalid(path, null, "category must not be null");
 		var name = path.substring(path.lastIndexOf('.') + 1);
 		var comment = translate("category." + path);
 		if (comment != null) parent.setComment(name, " " + comment.trim());
 		var section = table();
 		parent.set(name, section);
 		for (var field : FieldAccess.collectOrderedFields(category.getClass())) {
-			if (!isEnabled(field)) continue;
-			field.setAccessible(true);
 			var fieldName = field.getName();
+			var fieldPath = path + "." + fieldName;
+			if (!isEnabled(field, fieldPath)) continue;
+			field.setAccessible(true);
 			if (field.isAnnotationPresent(Category.class)) {
-				writeCategory(section, field.get(category), "%s.%s".formatted(path, fieldName));
+				writeCategory(section, field.get(category), fieldPath);
 				continue;
 			}
-			var value = toTomlValue(field, field.get(category), path + "." + fieldName);
+			var value = toTomlValue(field, field.get(category), fieldPath);
 			if (value == null) continue;
 			var fieldComment = buildFieldComment(path, field);
 			if (!fieldComment.isEmpty()) section.setComment(fieldName, fieldComment);
@@ -463,19 +472,19 @@ public class TomlConfigSerializer<C> implements ConfigSerializer<C> {
 	private void readCategory(TomlTable root, TomlTable config, String categoryName, String path, Object category, boolean flat) {
 		TomlTable subConfig = config.getTable(categoryName);
 		for (var field : FieldAccess.collectOrderedFields(category.getClass())) {
-			if (!isEnabled(field)) continue;
 			var fieldName = field.getName();
+			var fieldPath = path + "." + fieldName;
+			if (!isEnabled(field, fieldPath)) continue;
 			if (field.isAnnotationPresent(Category.class)) {
-				var child = path + "." + fieldName;
-				var subCategory = requireCategory(field, category, child);
-				if (subConfig != null) readCategory(root, subConfig, fieldName, child, subCategory, flat);
-				else if (flat) readCategory(root, root, fieldName, child, subCategory, true);
+				var subCategory = requireCategory(field, category, fieldPath);
+				if (subConfig != null) readCategory(root, subConfig, fieldName, fieldPath, subCategory, flat);
+				else if (flat) readCategory(root, root, fieldName, fieldPath, subCategory, true);
 				continue;
 			}
 			Object value = subConfig != null ? subConfig.get(fieldName) : null;
 			if (value == null && flat) value = root.get(fieldName);
 			if (value == null) continue;
-			applyValue(category, field, value, path + "." + fieldName);
+			applyValue(category, field, value, fieldPath);
 		}
 	}
 }
