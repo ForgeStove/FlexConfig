@@ -31,7 +31,9 @@ fun Project.configure(loader: String) {
 		val publishJar = tasks.named(if(loader == "fabric") "remapJar" else "jar", AbstractArchiveTask::class.java)
 		file.set(publishJar.flatMap { it.archiveFile })
 		additionalFiles.from(tasks.named<Jar>("sourcesJar").flatMap { it.archiveFile })
-		changelog.set(rootProject.file("CHANGELOG.md").readText())
+		val changelogText = rootProject.file("CHANGELOG.md").takeIf { it.isFile }?.readText()?.ifBlank { null }
+			?: "Version ${project.version}"
+		changelog.set(changelogText)
 		type.set(ReleaseType.BETA)
 		version.set(project.version.toString())
 		displayName.set(version)
@@ -42,16 +44,6 @@ fun Project.configure(loader: String) {
 			accessToken.set(providers.environmentVariable("GITHUB_TOKEN"))
 		}
 	}
-	println(buildString {
-		append("Java: ")
-		append(System.getProperty("java.version"))
-		append(", JVM: ")
-		append(System.getProperty("java.vm.version"))
-		append(" (")
-		append(System.getProperty("java.vendor"))
-		append("), Arch: ")
-		append(System.getProperty("os.arch"))
-	})
 }
 
 fun Project.p(key: String) = extra[key].toString()
