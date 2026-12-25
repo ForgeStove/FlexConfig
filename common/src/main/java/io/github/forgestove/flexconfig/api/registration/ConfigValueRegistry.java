@@ -170,8 +170,19 @@ public class ConfigValueRegistry {
 				|| list.size() != 2
 				|| !(list.get(0) instanceof Number x)
 				|| !(list.get(1) instanceof Number y)) return null;
-			if (!Double.isFinite(x.doubleValue()) || !Double.isFinite(y.doubleValue())) return null;
-			return new Point(x.intValue(), y.intValue());
+			var px = coord(x);
+			var py = coord(y);
+			return px == null || py == null ? null : new Point(px, py);
+		}
+		private static @Nullable Integer coord(Number number) {
+			if (number instanceof Double || number instanceof Float) {
+				var value = number.doubleValue();
+				if (!Double.isFinite(value) || value < Integer.MIN_VALUE || value > Integer.MAX_VALUE) return null;
+				return (int) value;
+			}
+			var value = number.longValue();
+			if (value < Integer.MIN_VALUE || value > Integer.MAX_VALUE) return null;
+			return (int) value;
 		}
 		@Override
 		public String format(Class<?> type, Object value) {
