@@ -1,5 +1,5 @@
 package io.github.forgestove.flexconfig;
-import io.github.forgestove.flexconfig.api.client.FlexConfigScreenFactory;
+import io.github.forgestove.flexconfig.foundation.client.FlexConfigScreenFactory;
 import io.github.forgestove.flexconfig.client.NeoForgeClientPayloadReceiver;
 import io.github.forgestove.flexconfig.foundation.client.ClientConfigSyncHandler;
 import io.github.forgestove.flexconfig.foundation.client.ClientLifecycleHandler;

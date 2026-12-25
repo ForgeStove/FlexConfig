@@ -1,5 +1,4 @@
 package io.github.forgestove.flexconfig.foundation;
-import io.github.forgestove.flexconfig.api.registration.ConfigHandler;
 import io.github.forgestove.flexconfig.foundation.keybind.EntryKeybind;
 import io.github.forgestove.flexconfig.foundation.keybind.KeybindPress;
 import io.github.forgestove.flexconfig.foundation.keybind.TriggerActions;

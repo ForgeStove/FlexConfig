@@ -1,7 +1,7 @@
 package io.github.forgestove.flexconfig.foundation.ui;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.forgestove.flexconfig.api.FileKey;
-import io.github.forgestove.flexconfig.api.registration.ConfigHandler;
+import io.github.forgestove.flexconfig.foundation.ConfigHandler;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
 import io.github.forgestove.flexconfig.foundation.schema.ConfigSchema;
 import io.github.forgestove.flexconfig.foundation.schema.ConfigValue;

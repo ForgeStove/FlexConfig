@@ -1,7 +1,7 @@
 package io.github.forgestove.flexconfig.foundation.server;
 import com.mojang.logging.LogUtils;
 import io.github.forgestove.flexconfig.api.FileKey;
-import io.github.forgestove.flexconfig.api.registration.ConfigHandler;
+import io.github.forgestove.flexconfig.foundation.ConfigHandler;
 import io.github.forgestove.flexconfig.foundation.ConfigChangeDispatcher;
 import io.github.forgestove.flexconfig.foundation.ConfigStore;
 import io.github.forgestove.flexconfig.foundation.FieldAccess;

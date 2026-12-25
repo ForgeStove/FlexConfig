@@ -2,7 +2,6 @@ package io.github.forgestove.flexconfig.foundation;
 import io.github.forgestove.flexconfig.api.ConfigType;
 import io.github.forgestove.flexconfig.api.FileKey;
 import io.github.forgestove.flexconfig.api.annotation.Config;
-import io.github.forgestove.flexconfig.api.registration.ConfigHandler;
 import io.github.forgestove.flexconfig.foundation.schema.ConfigSchema;
 import net.minecraft.server.MinecraftServer;
 import org.jspecify.annotations.NonNull;

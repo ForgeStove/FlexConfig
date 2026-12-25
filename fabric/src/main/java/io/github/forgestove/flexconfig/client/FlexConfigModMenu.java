@@ -2,7 +2,7 @@ package io.github.forgestove.flexconfig.client;
 import com.terraformersmc.modmenu.api.ConfigScreenFactory;
 import com.terraformersmc.modmenu.api.ModMenuApi;
 import io.github.forgestove.flexconfig.FlexConfig;
-import io.github.forgestove.flexconfig.api.client.FlexConfigScreenFactory;
+import io.github.forgestove.flexconfig.foundation.client.FlexConfigScreenFactory;
 import io.github.forgestove.flexconfig.platform.FlexConfigServices;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;

@@ -2,7 +2,7 @@ package io.github.forgestove.flexconfig.foundation.ui.model;
 import com.mojang.logging.LogUtils;
 import io.github.forgestove.flexconfig.api.FileKey;
 import io.github.forgestove.flexconfig.api.RestartType;
-import io.github.forgestove.flexconfig.api.registration.ConfigHandler;
+import io.github.forgestove.flexconfig.foundation.ConfigHandler;
 import io.github.forgestove.flexconfig.foundation.ConfigStore;
 import io.github.forgestove.flexconfig.foundation.ConfigText;
 import io.github.forgestove.flexconfig.foundation.client.ClientLockManager;

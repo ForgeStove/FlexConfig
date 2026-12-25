@@ -1,9 +1,8 @@
-package io.github.forgestove.flexconfig.api.client;
+package io.github.forgestove.flexconfig.foundation.client;
 import io.github.forgestove.flexconfig.api.ConfigType;
-import io.github.forgestove.flexconfig.api.registration.ConfigHandler;
-import io.github.forgestove.flexconfig.api.registration.ConfigRegistry;
+import io.github.forgestove.flexconfig.foundation.ConfigHandler;
+import io.github.forgestove.flexconfig.foundation.ConfigRegistry;
 import io.github.forgestove.flexconfig.foundation.ConfigStore;
-import io.github.forgestove.flexconfig.foundation.client.ClientUtil;
 import io.github.forgestove.flexconfig.foundation.client.screen.ConfigFileScreen;
 import io.github.forgestove.flexconfig.foundation.client.screen.ConfigScreen;
 import io.github.forgestove.flexconfig.platform.FlexConfigClientServices;

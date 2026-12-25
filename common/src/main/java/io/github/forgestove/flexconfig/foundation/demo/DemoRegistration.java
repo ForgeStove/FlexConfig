@@ -1,5 +1,5 @@
 package io.github.forgestove.flexconfig.foundation.demo;
-import io.github.forgestove.flexconfig.api.registration.ConfigHandler;
+import io.github.forgestove.flexconfig.foundation.ConfigHandler;
 import io.github.forgestove.flexconfig.platform.FlexConfigServices;
 public class DemoRegistration {
 	public static void registerClient() {

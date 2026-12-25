@@ -1,5 +1,4 @@
 package io.github.forgestove.flexconfig.api.registration;
-import io.github.forgestove.flexconfig.foundation.FieldAccess;
 import org.jspecify.annotations.Nullable;
 
 import java.awt.Point;
@@ -22,16 +21,27 @@ public class ConfigValueRegistry {
 		register(Point.class, new PointAdapter());
 	}
 	public static void register(Class<?> type, ConfigValueAdapter<?> adapter) {
-		var boxed = FieldAccess.boxed(type);
+		var boxed = boxed(type);
 		ADAPTERS.removeIf(entry -> entry.type == boxed);
 		ADAPTERS.add(new Entry(boxed, adapter));
 	}
 	@SuppressWarnings("unchecked")
 	public static @Nullable ConfigValueAdapter<Object> adapterFor(Class<?> type) {
-		var boxed = FieldAccess.boxed(type);
+		var boxed = boxed(type);
 		for (var entry : ADAPTERS) if (entry.type == boxed) return (ConfigValueAdapter<Object>) entry.adapter;
 		for (var entry : ADAPTERS) if (entry.type.isAssignableFrom(boxed)) return (ConfigValueAdapter<Object>) entry.adapter;
 		return null;
+	}
+	private static Class<?> boxed(Class<?> type) {
+		if (type == int.class) return Integer.class;
+		if (type == boolean.class) return Boolean.class;
+		if (type == long.class) return Long.class;
+		if (type == float.class) return Float.class;
+		if (type == double.class) return Double.class;
+		if (type == byte.class) return Byte.class;
+		if (type == short.class) return Short.class;
+		if (type == char.class) return Character.class;
+		return type;
 	}
 	private record Entry(Class<?> type, ConfigValueAdapter<?> adapter) {}
 	private static final class BooleanAdapter implements ConfigValueAdapter<Object> {

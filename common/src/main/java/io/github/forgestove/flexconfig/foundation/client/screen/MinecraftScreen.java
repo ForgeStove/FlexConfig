@@ -1,6 +1,6 @@
 package io.github.forgestove.flexconfig.foundation.client.screen;
 import io.github.forgestove.flexconfig.api.menu.Accent;
-import io.github.forgestove.flexconfig.api.registration.ConfigHandler;
+import io.github.forgestove.flexconfig.foundation.ConfigHandler;
 import io.github.forgestove.flexconfig.foundation.client.ClientUtil;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
 import io.github.forgestove.flexconfig.foundation.ui.ConfigActions;

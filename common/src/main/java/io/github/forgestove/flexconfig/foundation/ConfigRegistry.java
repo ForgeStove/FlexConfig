@@ -1,5 +1,4 @@
-package io.github.forgestove.flexconfig.api.registration;
-import io.github.forgestove.flexconfig.foundation.ConfigStore;
+package io.github.forgestove.flexconfig.foundation;
 import org.jspecify.annotations.NonNull;
 
 import java.util.List;

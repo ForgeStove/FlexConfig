@@ -1,5 +1,5 @@
 package io.github.forgestove.flexconfig.foundation.keybind;
-import io.github.forgestove.flexconfig.api.registration.ConfigHandler;
+import io.github.forgestove.flexconfig.foundation.ConfigHandler;
 import io.github.forgestove.flexconfig.foundation.FieldAccess;
 import io.github.forgestove.flexconfig.foundation.schema.Option;
 import org.jspecify.annotations.Nullable;
