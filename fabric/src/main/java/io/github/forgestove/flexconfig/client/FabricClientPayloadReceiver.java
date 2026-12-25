@@ -18,7 +18,6 @@ public class FabricClientPayloadReceiver implements ClientPayloadReceiver {
 			(payload, context) -> handler.handle(payload, new FabricClientContext(context))
 		);
 	}
-	/** 客户端侧实现；客户端没有服务端玩家，所以 {@link #player()} 恒为 {@code null}。 */
 	private record FabricClientContext(Context context) implements PayloadContext {
 		@Override
 		public @Nullable ServerPlayer player() {

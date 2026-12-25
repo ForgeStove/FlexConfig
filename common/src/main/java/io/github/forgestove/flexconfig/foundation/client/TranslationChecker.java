@@ -37,12 +37,10 @@ public class TranslationChecker {
 			}
 		});
 	}
-	/** 语言切换后允许所有键在新语言下重新检查。 */
 	static void reset() {
 		CHECKED.clear();
 		checkedVersion = -1;
 	}
-	/** 增量检查 {@link io.github.forgestove.flexconfig.foundation.ui.core.UiText} 构造过的键，没有新键时直接返回。 */
 	static void checkRecorded() {
 		var version = TranslationKeyRegistry.version();
 		if (version == checkedVersion) return;

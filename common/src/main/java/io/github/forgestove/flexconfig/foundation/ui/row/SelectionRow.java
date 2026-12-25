@@ -9,7 +9,6 @@ import io.github.forgestove.flexconfig.foundation.ui.widget.UiDropdown.Option;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
-/** 任意候选集的下拉行，供自定义类型提供器使用。 */
 @SuppressWarnings("unused")
 public class SelectionRow extends ValueRow {
 	public SelectionRow(RowContext ctx, ConfigValue node, List<?> candidates, Function<Object, UiText> text) {

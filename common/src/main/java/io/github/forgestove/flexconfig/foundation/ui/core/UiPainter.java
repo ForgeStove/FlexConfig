@@ -78,7 +78,6 @@ public class UiPainter {
 		if (width <= 0 || height <= 0 || alpha <= 0.004F) return;
 		gui.fill(x, y, x + width, y + height, col(color));
 	}
-	/** 图集精灵的原始像素尺寸。 */
 	@SuppressWarnings("resource")
 	public int @Nullable [] spriteSize(@Nullable ResourceLocation sprite) {
 		if (sprite == null) return null;

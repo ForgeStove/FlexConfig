@@ -64,7 +64,6 @@ public class ConfigNetwork {
 	public static void setLockStore(FileKey key, ServerConfigLockStore store) {
 		lockStores.put(key, store);
 	}
-	/** 取某份配置的锁定存储，未注册时返回 {@code null}。 */
 	public static @Nullable ServerConfigLockStore getLockStore(FileKey key) {
 		return lockStores.get(key);
 	}

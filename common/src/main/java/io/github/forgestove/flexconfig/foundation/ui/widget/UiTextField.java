@@ -43,7 +43,7 @@ public class UiTextField extends UiControl {
 	public String value() {
 		return value;
 	}
-	/** 外部同步值：不触发 responder，光标放到末尾并清除选区。 */
+	/** 外部同步值：不触发 responder，光标移至末尾并清除选区。 */
 	public void setValue(String newValue) {
 		var next = newValue == null ? "" : newValue;
 		if (next.equals(value)) return;
@@ -85,7 +85,7 @@ public class UiTextField extends UiControl {
 		if (!visible) return;
 		clampScroll();
 		var focused = isFocused(ctx);
-		if (focused && !focusedLast) caretShownAt = Util.getMillis();   // 聚焦后光标从可见相开始闪
+		if (focused && !focusedLast) caretShownAt = Util.getMillis();
 		focusedLast = focused;
 		var painter = ctx.painter;
 		painter.well(bounds(), error ? UiTheme.DANGER : focused ? ctx.accent().base() : UiTheme.WINDOW_EDGE, hovered(ctx) ? 0.3F : 0F);
@@ -123,7 +123,7 @@ public class UiTextField extends UiControl {
 		ctx.focus.set(this);
 		var previous = cursor;
 		var now = Util.getMillis();
-		if (now - lastClickMs < 300) {   // 双击全选
+		if (now - lastClickMs < 300) {
 			lastClickMs = 0;
 			anchor = 0;
 			cursor = value.length();
@@ -252,7 +252,7 @@ public class UiTextField extends UiControl {
 	}
 	private void moveCaret(int direction, boolean word) {
 		var extend = UiInputs.shiftDown();
-		if (!extend && anchor >= 0 && anchor != cursor) {   // 有选区时先收起到对应一端
+		if (!extend && anchor >= 0 && anchor != cursor) {
 			cursor = direction < 0 ? selectionStart() : selectionEnd();
 			anchor = -1;
 			return;

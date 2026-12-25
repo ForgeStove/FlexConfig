@@ -1,5 +1,5 @@
 package io.github.forgestove.flexconfig.foundation.toml;
-/** 解析失败，带出错位置的 1 基行列。 */
+/** 解析失败，包含出错位置的行列号（从 1 开始）。 */
 public class TomlParseException extends RuntimeException {
 	private final int line;
 	private final int column;

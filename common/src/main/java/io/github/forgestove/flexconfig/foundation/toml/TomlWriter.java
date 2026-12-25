@@ -9,7 +9,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map.Entry;
 import java.util.regex.Pattern;
-/** 把有序的 {@link TomlTable} 写回 TOML 文本。 */
 public class TomlWriter {
 	private static final Pattern BARE_KEY = Pattern.compile("[A-Za-z0-9_-]+");
 	public void write(TomlTable table, Path target) throws IOException {

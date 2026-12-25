@@ -1,7 +1,6 @@
 package io.github.forgestove.flexconfig.foundation.network;
 import io.github.forgestove.flexconfig.platform.NetworkPayload;
 import net.minecraft.network.FriendlyByteBuf;
-/** 服务器把某个配置文件的锁定条目以 TOML 文本发给客户端。 */
 public record ConfigSyncPayload(String modId, String fileName, String tomlContent) implements NetworkPayload {
 	public static final String CHANNEL = "config_sync";
 	public static ConfigSyncPayload decode(FriendlyByteBuf buf) {

@@ -580,7 +580,7 @@ public class ConfigShell implements UiView, RowContext {
 		if (overlays.mouseUp(ui, mouseX, mouseY, button)) return true;
 		if (pointer.pressed() != null) return pointer.release(ui, mouseX, mouseY, button);
 		var handled = contentPane.mouseReleased(ui, mouseX, mouseY, button);
-		// 左键释放意味着本次手势结束，无论控件是否消费都要清掉拖拽主体，避免残留吞掉后续点击
+		// 左键释放标志本次手势结束，无论控件是否消费都要清除拖拽主体，避免残留影响后续点击
 		ui.setDragOwner(null);
 		return handled;
 	}

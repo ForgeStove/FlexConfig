@@ -211,7 +211,7 @@ public class TomlConfigSerializer<C> implements ConfigSerializer<C> {
 		if (type == String.class) return FieldValidators.correct(field, (String) value, path);
 		return value;
 	}
-	/** 颜色写成 {@code "#RRGGBB"} 或 {@code "#AARRGGBB"}；读取也接受 {@code [r, g, b]} 和 {@code [r, g, b, a]}。 */
+	/** 颜色写作 {@code "#RRGGBB"} 或 {@code "#AARRGGBB"}，读取时同时接受 {@code [r, g, b]} 和 {@code [r, g, b, a]}。 */
 	static @Nullable Integer parseColor(Object value, boolean hasAlpha) {
 		if (value instanceof Number number) {
 			var color = number.intValue();

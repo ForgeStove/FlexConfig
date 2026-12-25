@@ -15,7 +15,6 @@ public class FabricNetworkService implements NetworkService {
 	public void sendToAllPlayers(MinecraftServer server, NetworkPayload payload) {
 		for (var player : server.getPlayerList().getPlayers()) ServerPlayNetworking.send(player, payload);
 	}
-	/** 客户端专属 API，用全限定名写，JVM 执行到这里时才解析，专用服务器不会调用。 */
 	@Override
 	public void sendToServer(NetworkPayload payload) {
 		ClientPlayNetworking.send(payload);

@@ -16,7 +16,7 @@ public class UiActionBar {
 		for (var entry : entries) if (entry.control().visible()) list.add(entry.control());
 		return list;
 	}
-	/** 始终为隐藏的 reset/undo 预留宽度，避免悬停时标题和描述跳动。 */
+	/** 始终为隐藏的 reset/undo 预留宽度，避免悬停时标题和描述发生偏移。 */
 	public int usedWidth() {
 		var width = 0;
 		for (var entry : entries) width += entry.width();
