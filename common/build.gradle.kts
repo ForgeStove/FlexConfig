@@ -20,6 +20,10 @@ configurations {
 		isCanBeConsumed = true
 	}
 }
+dependencies {
+	testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
+	testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.11.4")
+}
 val mainSourceSet = extensions.getByType(SourceSetContainer::class.java)["main"]
 artifacts {
 	add("commonJava", mainSourceSet.java.sourceDirectories.singleFile)

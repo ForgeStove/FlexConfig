@@ -18,7 +18,10 @@ subprojects {
 			withSourcesJar()
 		}
 		tasks.named<Jar>("jar") { from(rootProject.file("LICENSE")) }
-		tasks.named<Test>("test") { failOnNoDiscoveredTests.set(false) }
+		tasks.named<Test>("test") {
+			failOnNoDiscoveredTests.set(false)
+			useJUnitPlatform()
+		}
 		dependencies {
 			add("compileOnly", "com.demonwav.mcdev:annotations:${p("mcdevAnnotationsVersion")}")
 			add("compileOnly", "org.jspecify:jspecify:${p("jspecifyVersion")}")
