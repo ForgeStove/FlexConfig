@@ -1,8 +1,8 @@
 package io.github.forgestove.flexconfig.foundation.ui.row;
 import io.github.forgestove.flexconfig.api.ConfigTranslationKeys;
-import io.github.forgestove.flexconfig.foundation.client.ClientLockManager;
+import io.github.forgestove.flexconfig.foundation.ConfigText;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
-import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
+import io.github.forgestove.flexconfig.foundation.schema.ConfigValue;
 import io.github.forgestove.flexconfig.foundation.ui.core.FlexGuiTextures;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiAnim;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
@@ -12,42 +12,53 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTexts;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTween;
-import io.github.forgestove.flexconfig.foundation.ui.factory.Keybinds;
+import io.github.forgestove.flexconfig.foundation.client.MinecraftKeybinds;
 import io.github.forgestove.flexconfig.foundation.ui.model.RowContext;
 import io.github.forgestove.flexconfig.foundation.ui.model.TriggerKeybindAware;
 import io.github.forgestove.flexconfig.foundation.ui.model.ValueRowState;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiActionBar;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiControl;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiIconButton;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.awt.Point;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 public abstract class ValueRow extends ConfigRow {
-	protected final ValueConfigNode node;
+	protected final ConfigValue node;
 	protected final ValueRowState state = new ValueRowState();
 	protected final UiActionBar actionBar = new UiActionBar();
 	protected final UiActionBar buttons = new UiActionBar();
 	protected final UiIconButton reset, lock;
-	private final UiText label;
-	private final @Nullable UiText tooltip;
+	private UiText label;
+	private @Nullable UiText tooltip;
 	private final UiAnim hoverAnim = new UiAnim(0, UiMotion.HOVER_IN);
 	private final UiTween marker = new UiTween(0);
 	private final UiTween wash = new UiTween(1);
 	private boolean hoverWas;
 	private String highlightQuery = "";
 	private boolean controlBelow;
-	public ValueRow(RowContext ctx, ValueConfigNode node) {
+	public ValueRow(RowContext ctx, ConfigValue node) {
 		super(ctx);
 		this.node = node;
-		label = node.getTitle();
-		tooltip = node.getTooltip();
+		label = UiText.from(node.getTitle());
+		tooltip = buildTooltip();
 		reset = new UiIconButton(FlexGuiTextures.ICON_RESET.id, this::resetToDefault);
 		reset.tooltip(Translation.RESET_TOOLTIP);
 		lock = new UiIconButton(FlexGuiTextures.ICON_UNLOCK.id, this::toggleLock);
 		buttons.add(lock, UiTheme.ACTION_SIZE).add(reset, UiTheme.ACTION_SIZE);
+	}
+	private @Nullable UiText buildTooltip() {
+		var nodeTooltip = UiText.fromNullable(node.getTooltip());
+		if (!node.isWarnCheat()) return nodeTooltip;
+		var warning = UiText.from(ConfigText.WARN_CHEAT_TOOLTIP).withStyle(UiStyle.RED);
+		return nodeTooltip == null ? warning : nodeTooltip.append("\n").append(warning);
+	}
+	@Override
+	public void rebind(ConfigRow fresh) {
+		label = UiText.from(node.getTitle());
+		tooltip = buildTooltip();
 	}
 	private static boolean hasCustomToString(Class<?> type) {
 		try {
@@ -57,7 +68,7 @@ public abstract class ValueRow extends ConfigRow {
 		}
 	}
 	protected Object value() {
-		return node.getEditingValue(ctx.config());
+		return node.getEditingValue();
 	}
 	protected void setValue(Object value) {
 		node.setEditingValue(value);
@@ -69,7 +80,7 @@ public abstract class ValueRow extends ConfigRow {
 	public void addAction(UiControl control, int width) {
 		actionBar.add(control, width);
 	}
-	public ValueConfigNode node() {
+	public ConfigValue node() {
 		return node;
 	}
 	public void wash() {
@@ -113,7 +124,6 @@ public abstract class ValueRow extends ConfigRow {
 		if (tooltip == null || !showDescription()) return 0;
 		return UiTexts.split(tooltip, descriptionWidth(width)).size();
 	}
-	/** 描述文本的可用宽度；高度计算和绘制共用，避免换行行数与实际渲染不一致。 */
 	private int descriptionWidth(int width) {
 		var inset = UiTheme.INDENT + depth * UiTheme.INDENT + titleRightInset() + UiTheme.PADDING * 2;
 		if (!controlBelow) inset += actionBar.usedWidth();
@@ -134,7 +144,6 @@ public abstract class ValueRow extends ConfigRow {
 		return UiTheme.TEXT;
 	}
 	protected @Nullable UiText tooltip() {
-		// 描述已经画在行内，悬浮提示不再重复
 		var out = label.copy();
 		var hasBody = false;
 		var defaultValue = defaultText();
@@ -153,9 +162,8 @@ public abstract class ValueRow extends ConfigRow {
 	protected String defaultText() {
 		return displayValue(node.getDefaultValue());
 	}
-	/** 值的显示文本：集合递归、枚举用翻译、按键用显示名、布尔用开关标记。 */
 	protected String displayValue(@Nullable Object value) {
-		var keybindName = value == null ? null : Keybinds.support().displayValue(value);
+		var keybindName = value == null ? null : MinecraftKeybinds.INSTANCE.displayValue(value);
 		if (keybindName != null) return keybindName.getString();
 		if (value == null) return "";
 		if (value instanceof List<?> list) {
@@ -163,10 +171,10 @@ public abstract class ValueRow extends ConfigRow {
 			for (var element : list) parts.add(displayValue(element));
 			return "[" + String.join(", ", parts) + "]";
 		}
-		if (value instanceof Enum<?> constant) return UiText.translatable(ConfigTranslationKeys.enumValue(ctx.modId(), constant)).getString();
+		if (value instanceof Enum<?> constant)
+			return UiText.translatable(ConfigTranslationKeys.enumValue(ctx.modId(), constant)).getString();
 		if (value instanceof Boolean bool) return (bool ? Translation.ON_LABEL : Translation.OFF_LABEL).getString();
 		if (value instanceof Point point) return point.x + ", " + point.y;
-		// 没有自定义 toString 的对象只显示类型名，避免默认值提示里出现 Class@hash
 		if (hasCustomToString(value.getClass())) try {
 			return value.toString();
 		} catch (RuntimeException ignored) {}
@@ -182,17 +190,16 @@ public abstract class ValueRow extends ConfigRow {
 		writeActive();
 		ctx.refresh();
 	}
-	/** 只改节点、不刷新；集合行要等重建出新行之后再刷新。 */
 	protected void writeDefault() {
-		if (!node.isElement()) ClientLockManager.clearPendingLock(ctx.fileKey(), node.getLockPath());
+		if (!node.isElement()) node.clearPendingLock();
 		node.resetToDefault();
 	}
 	protected void writeActive() {
-		if (!node.isElement()) ClientLockManager.clearPendingLock(ctx.fileKey(), node.getLockPath());
-		node.resetToActive(ctx.config());
+		if (!node.isElement()) node.clearPendingLock();
+		node.resetToActive();
 	}
 	private void toggleLock() {
-		ClientLockManager.setPendingLock(ctx.fileKey(), node.getLockPath(), !state.locked);
+		node.togglePendingLock();
 		ctx.refresh();
 	}
 	@Override
@@ -264,7 +271,8 @@ public abstract class ValueRow extends ConfigRow {
 		var markerAlpha = marker.value();
 		if (markerAlpha > 0.01F)
 			painter.rect(bounds().x(), bounds().y(), 2, bounds().height(), UiTheme.mulAlpha(ui.accent().bright(), markerAlpha));
-		painter.groove(bounds().x(), bounds().right(), bounds().y());
+		painter.rect(bounds().x(), bounds().y(), bounds().width(), 1, UiTheme.GROOVE_LIGHT);
+		painter.rect(bounds().x(), bounds().bottom() - 1, bounds().width(), 1, UiTheme.SEP);
 		var available = descriptionWidth(bounds().width());
 		var title = painter.trim(label.getString(), available);
 		var titleY = titleTop();

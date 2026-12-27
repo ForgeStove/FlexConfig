@@ -13,7 +13,6 @@ public interface PayloadRegistrarService {
 	<P extends NetworkPayload> void serverToClient(
 		String channel,
 		Class<P> type,
-		Function<FriendlyByteBuf, P> decoder,
-		PayloadHandler<P> handler
+		Function<FriendlyByteBuf, P> decoder
 	);
 }

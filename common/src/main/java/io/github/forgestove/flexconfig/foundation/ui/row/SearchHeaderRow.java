@@ -22,7 +22,5 @@ public class SearchHeaderRow extends ConfigRow {
 		var ty = bounds().bottom() - 13;
 		var textX = bounds().x() + UiTheme.INDENT + depth * UiTheme.INDENT;
 		ui.painter.textEmphasis(text, textX, ty, UiTheme.TEXT);
-		var ruleX = textX + ui.painter.textWidthEmphasis(text) + 4;
-		if (ruleX < bounds().right() - UiTheme.PADDING) ui.painter.groove(ruleX, bounds().right() - UiTheme.PADDING, ty + 4);
 	}
 }

@@ -6,7 +6,7 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiSound;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import net.minecraft.resources.ResourceLocation;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 public class UiIconButton extends UiControl {
 	private final UiAnim hover = new UiAnim(0);
 	private final Runnable action;
@@ -27,6 +27,7 @@ public class UiIconButton extends UiControl {
 		hover.target(focusable() && (hovered(ctx) || down) ? 1 : 0);
 		hover.update(ctx.delta);
 		var painter = ctx.painter;
+		pressedBounds(bounds(), down);
 		painter.bevel(
 			bounds(),
 			UiTheme.WINDOW_EDGE,
@@ -34,7 +35,7 @@ public class UiIconButton extends UiControl {
 			fade(UiTheme.SECONDARY_TOP),
 			fade(UiTheme.SECONDARY_SHINE),
 			fade(UiTheme.SECONDARY_LIP),
-			2,
+			UiTheme.CONTROL_DEPTH,
 			down
 		);
 		painter.icon(icon, bounds().offset(0, down ? 1 : -1), enabled ? UiTheme.ICON_INK : UiTheme.DISABLED);

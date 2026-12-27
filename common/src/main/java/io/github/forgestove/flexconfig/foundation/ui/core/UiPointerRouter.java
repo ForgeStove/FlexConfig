@@ -1,5 +1,5 @@
 package io.github.forgestove.flexconfig.foundation.ui.core;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 public class UiPointerRouter {
 	private @Nullable UiPointerTarget pressed;
 	public boolean press(UiContext ctx, @Nullable UiPointerTarget target, double mouseX, double mouseY, int button) {

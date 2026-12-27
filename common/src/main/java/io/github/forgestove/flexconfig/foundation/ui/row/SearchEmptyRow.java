@@ -33,7 +33,8 @@ public class SearchEmptyRow extends ConfigRow {
 	public void render(UiContext ui) {
 		var b = bounds();
 		var painter = ui.painter;
-		painter.groove(b.x(), b.right(), b.bottom() - 2);
+		painter.rect(b.x(), b.y(), b.width(), 1, UiTheme.GROOVE_LIGHT);
+		painter.rect(b.x(), b.bottom() - 1, b.width(), 1, UiTheme.SEP);
 		var textX = b.x() + UiTheme.INDENT;
 		var text = painter.trim(message.getString(), clear.bounds().x() - 8 - textX);
 		painter.text(text, textX, b.y() + (b.height() - painter.lineHeight()) / 2, UiTheme.TEXT);

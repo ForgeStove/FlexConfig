@@ -1,7 +1,6 @@
 package io.github.forgestove.flexconfig.foundation;
 import com.mojang.logging.LogUtils;
-import io.github.forgestove.flexconfig.api.annotation.Order;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.lang.invoke.MethodHandles;
@@ -14,9 +13,6 @@ import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.lang.reflect.WildcardType;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Comparator;
-import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -28,20 +24,11 @@ public class FieldAccess {
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private static final Set<Field> WARNED_FIELDS = ConcurrentHashMap.newKeySet();
 	public static Field[] collectOrderedFields(Class<?> clazz) {
-		var fields = Arrays.stream(clazz.getDeclaredFields())
-			.filter(field -> !Modifier.isStatic(field.getModifiers()))
-			.filter(field -> !Modifier.isTransient(field.getModifiers()))
-			.filter(field -> !field.isSynthetic())
-			.toArray(Field[]::new);
-		var indices = new HashMap<String, Integer>();
-		for (var i = 0; i < fields.length; i++) indices.put(fields[i].getName(), i);
-		Arrays.sort(
-			fields, Comparator.comparingInt((Field f) -> {
-				var order = f.getAnnotation(Order.class);
-				return order != null ? order.value() : 0;
-			}).thenComparingInt(f -> indices.get(f.getName()))
-		);
-		return fields;
+		List<Field> list = new ArrayList<>();
+		for (Field field : clazz.getDeclaredFields())
+			if (!Modifier.isStatic(field.getModifiers()))
+				if (!Modifier.isTransient(field.getModifiers())) if (!field.isSynthetic()) list.add(field);
+		return list.toArray(new Field[0]);
 	}
 	public static @Nullable ElementType elementShape(Field field) {
 		if (field.getType().isArray()) return shape(field.getType().getComponentType());
@@ -184,14 +171,7 @@ public class FieldAccess {
 	}
 	public static boolean deepEquals(@Nullable Object first, @Nullable Object second) {
 		if (first == second) return true;
-		if (first == null || second == null || !first.getClass().equals(second.getClass())) return false;
-		if (first.getClass().isArray()) {
-			var length = Array.getLength(first);
-			if (length != Array.getLength(second)) return false;
-			for (var i = 0; i < length; i++)
-				if (!deepEquals(Array.get(first, i), Array.get(second, i))) return false;
-			return true;
-		}
+		if (first == null || second == null) return false;
 		if (first instanceof List<?> firstList) {
 			if (!(second instanceof List<?> secondList) || firstList.size() != secondList.size()) return false;
 			for (var i = 0; i < firstList.size(); i++)
@@ -218,6 +198,14 @@ public class FieldAccess {
 			for (var entry : firstMap.entrySet())
 				if (!secondMap.containsKey(entry.getKey()) || !deepEquals(entry.getValue(), secondMap.get(entry.getKey())))
 					return false;
+			return true;
+		}
+		if (!first.getClass().equals(second.getClass())) return false;
+		if (first.getClass().isArray()) {
+			var length = Array.getLength(first);
+			if (length != Array.getLength(second)) return false;
+			for (var i = 0; i < length; i++)
+				if (!deepEquals(Array.get(first, i), Array.get(second, i))) return false;
 			return true;
 		}
 		if (isImmutable(first.getClass()) || isDeeplyImmutable(first.getClass()) || first.equals(second)) return first.equals(second);

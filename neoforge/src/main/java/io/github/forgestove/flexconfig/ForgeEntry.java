@@ -6,6 +6,7 @@ import net.minecraftforge.fml.common.Mod;
 @Mod(FlexConfig.ID)
 public class ForgeEntry {
 	public ForgeEntry() {
-		DistExecutor.safeRunWhenOn(Dist.CLIENT, () -> DemoRegistration::register);
+		DemoRegistration.registerServer();
+		DistExecutor.safeRunWhenOn(Dist.CLIENT, () -> DemoRegistration::registerClient);
 	}
 }

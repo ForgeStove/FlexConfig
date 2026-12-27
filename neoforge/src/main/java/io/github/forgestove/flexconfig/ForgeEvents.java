@@ -1,5 +1,8 @@
 package io.github.forgestove.flexconfig;
+import io.github.forgestove.flexconfig.client.ForgeClientPayloadReceiver;
+import io.github.forgestove.flexconfig.foundation.client.ClientConfigSyncHandler;
 import io.github.forgestove.flexconfig.foundation.client.ClientLifecycleHandler;
+import io.github.forgestove.flexconfig.foundation.client.FlexConfigScreenFactory;
 import io.github.forgestove.flexconfig.foundation.network.ConfigNetwork;
 import io.github.forgestove.flexconfig.foundation.server.ServerLifecycleHandler;
 import io.github.forgestove.flexconfig.platform.ForgePayloads;
@@ -17,6 +20,7 @@ import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 @EventBusSubscriber(modid = FlexConfig.ID)
 public class ForgeEvents {
@@ -39,11 +43,24 @@ public class ForgeEvents {
 			event.enqueueWork(() -> ConfigNetwork.register(new ForgePayloads()));
 		}
 	}
+	@EventBusSubscriber(modid = FlexConfig.ID, bus = Bus.MOD, value = Dist.CLIENT)
+	public static class ClientSetup {
+		@SubscribeEvent
+		public static void onClientSetup(FMLClientSetupEvent event) {
+			event.enqueueWork(() -> {
+				ClientConfigSyncHandler.register(new ForgeClientPayloadReceiver());
+				FlexConfigScreenFactory.registerRegisteredScreens();
+			});
+		}
+	}
 	@EventBusSubscriber(modid = FlexConfig.ID, value = Dist.CLIENT)
 	public static class Client {
 		@SubscribeEvent
 		public static void onClientTick(ClientTickEvent event) {
-			if (event.phase == Phase.END) ClientLifecycleHandler.tick();
+			if (event.phase == Phase.END) {
+				FlexConfigScreenFactory.registerRegisteredScreens();
+				ClientLifecycleHandler.tick();
+			}
 		}
 		@SubscribeEvent
 		public static void onLoggingOut(LoggingOut event) {

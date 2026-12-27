@@ -1,0 +1,36 @@
+package io.github.forgestove.flexconfig.foundation.client;
+import io.github.forgestove.flexconfig.api.ConfigType;
+import io.github.forgestove.flexconfig.foundation.ConfigHandler;
+import io.github.forgestove.flexconfig.foundation.ConfigRegistry;
+import io.github.forgestove.flexconfig.foundation.ConfigStore;
+import io.github.forgestove.flexconfig.foundation.client.screen.ConfigFileScreen;
+import io.github.forgestove.flexconfig.foundation.client.screen.ConfigScreen;
+import io.github.forgestove.flexconfig.platform.FlexConfigClientServices;
+import net.minecraft.client.gui.screens.Screen;
+import org.jspecify.annotations.NonNull;
+
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+public class FlexConfigScreenFactory {
+	private static final Set<String> REGISTERED_MODS = ConcurrentHashMap.newKeySet();
+	private static volatile long scannedVersion = -1L;
+	public static void registerRegisteredScreens() {
+		var version = ConfigStore.getRegistrationVersion();
+		if (version == scannedVersion) return;
+		ConfigStore.getRegisteredFileKeys().forEach(key -> ensureRegistered(key.modId()));
+		scannedVersion = version;
+	}
+	private static void ensureRegistered(String modId) {
+		if (!REGISTERED_MODS.add(modId)) return;
+		FlexConfigClientServices.CLIENT_UI.registerConfigScreen(modId, () -> createConfigScreen(modId));
+	}
+	public static @NonNull Screen createConfigScreen(String modId) {
+		ensureRegistered(modId);
+		var handlers = ConfigRegistry.getHandlers(modId);
+		if (handlers.size() == 1 && available(handlers.get(0))) return new ConfigScreen<>(handlers.get(0));
+		return new ConfigFileScreen(modId, handlers);
+	}
+	public static boolean available(@NonNull ConfigHandler<?> handler) {
+		return handler.getType() != ConfigType.SERVER || ClientUtil.mc.level != null;
+	}
+}

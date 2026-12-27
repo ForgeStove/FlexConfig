@@ -5,7 +5,7 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiFocus.Target;
 import io.github.forgestove.flexconfig.foundation.ui.row.ConfigRow;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiControl;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiScrollPane;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.function.Supplier;
@@ -57,11 +57,10 @@ public class RowListView extends UiScrollPane {
 			if (reveal < 1) ui.painter.popAlpha();
 		}
 	}
-	/** 收集可见行的可聚焦控件，顺序与绘制一致。 */
 	public void addFocusables(List<Target> out) {
 		for (var row : rows.get()) {
 			if (!row.bounds().intersects(content)) continue;
-			for (var control : row.controls()) if (control.focusable()) out.add(control);
+			for (var control : row.focusables()) if (control.focusable()) out.add(control);
 		}
 	}
 	public @Nullable ConfigRow rowAt(UiContext ui, double mouseY) {
@@ -80,7 +79,6 @@ public class RowListView extends UiScrollPane {
 		}
 		return null;
 	}
-	/** 键盘切换焦点时把目标控件滚进可视区。 */
 	public void ensureVisible(UiControl target) {
 		var y = content.y() - (int) Math.round(scroll());
 		for (var row : rows.get()) {

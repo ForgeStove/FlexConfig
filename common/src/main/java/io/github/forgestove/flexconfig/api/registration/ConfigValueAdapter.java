@@ -1,5 +1,5 @@
 package io.github.forgestove.flexconfig.api.registration;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 public interface ConfigValueAdapter<T> {
 	@Nullable Object encode(T value);
 	@Nullable T decode(Class<?> type, Object value);

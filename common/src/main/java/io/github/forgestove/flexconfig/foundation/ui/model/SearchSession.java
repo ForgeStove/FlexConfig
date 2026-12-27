@@ -2,24 +2,24 @@ package io.github.forgestove.flexconfig.foundation.ui.model;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
 import io.github.forgestove.flexconfig.foundation.ui.row.ConfigRow;
 import io.github.forgestove.flexconfig.foundation.ui.row.SearchEmptyRow;
+import io.github.forgestove.flexconfig.foundation.ui.row.SearchHeaderRow;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 public class SearchSession {
 	private final RowContext ctx;
 	private final Runnable clearAction;
-	private String query = "";
+	private final Map<String, SearchHeaderRow> headers = new HashMap<>();
+	public String query = "";
 	private boolean changedOnly;
 	private List<ConfigRow> results = List.of();
 	private boolean dirty;
 	private int count;
 	private int version = -1;
-	/** {@code clearAction} 供空结果提示行使用，由界面负责清空搜索框和开关。 */
 	public SearchSession(RowContext ctx, Runnable clearAction) {
 		this.ctx = ctx;
 		this.clearAction = clearAction;
-	}
-	public String query() {
-		return query;
 	}
 	public boolean changedOnly() {
 		return changedOnly;
@@ -44,7 +44,6 @@ public class SearchSession {
 		this.changedOnly = changedOnly;
 		dirty = true;
 	}
-	/** 只清查询词，保留「已修改」开关；界面重新初始化时沿用用户的筛选状态。 */
 	public void clearQuery() {
 		if (query.isEmpty()) return;
 		query = "";
@@ -55,12 +54,11 @@ public class SearchSession {
 		changedOnly = false;
 		dirty = true;
 	}
-	/** 编辑后调用；只有筛选生效时才需要重算。 */
 	public void markDirty() {
 		if (filtering()) dirty = true;
 	}
 	public boolean needsRebuild(int modelVersion) {
-		return dirty || version != modelVersion;
+		return filtering() && (dirty || version != modelVersion);
 	}
 	public void rebuild(ConfigUiModel model, int modelVersion) {
 		SearchIndex.clearHighlights(model);
@@ -71,7 +69,7 @@ public class SearchSession {
 			dirty = false;
 			return;
 		}
-		var found = SearchIndex.search(ctx, model, query, changedOnly);
+		var found = SearchIndex.search(ctx, model, query, changedOnly, headers);
 		count = found.size();
 		if (found.isEmpty()) {
 			var message = query.isEmpty() ? Translation.SEARCH_NO_CHANGES : Translation.searchNoMatch(query);

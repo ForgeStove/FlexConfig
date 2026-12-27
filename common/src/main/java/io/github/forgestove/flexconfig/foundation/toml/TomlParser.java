@@ -85,7 +85,8 @@ public class TomlParser {
 				current.set(key, table);
 				current = table;
 			} else if (existing instanceof TomlTable table) current = table;
-			else if (existing instanceof List<?> list && !list.isEmpty() && list.get(list.size() - 1) instanceof TomlTable last) current = last;
+			else if (existing instanceof List<?> list && !list.isEmpty() && list.get(list.size() - 1) instanceof TomlTable last)
+				current = last;
 			else throw error("'" + key + "' is not a table");
 		}
 		return current;

@@ -3,10 +3,9 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.logging.LogUtils;
 import io.github.forgestove.flexconfig.foundation.client.ClientUtil;
-import io.github.forgestove.flexconfig.foundation.client.MinecraftTextEngine;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.util.ArrayDeque;
@@ -14,11 +13,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-/** 所有界面都通过这里绘制。透明度和缩放在这里统一处理，具体图形操作交给 GuiGraphics。 */
 public class UiPainter {
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private static final Map<ResourceLocation, Optional<int[]>> IMAGE_SIZES = new HashMap<>();
-	/** 字体渲染会把 α 低于 4 的颜色补成不透明，淡入淡出时会在阈值附近闪一下，低于该值直接不画。 */
 	private static final int MIN_TEXT_ALPHA = 8;
 	private final GuiGraphics gui;
 	private final ArrayDeque<Float> alphaStack = new ArrayDeque<>();
@@ -81,6 +78,13 @@ public class UiPainter {
 		if (width <= 0 || height <= 0 || alpha <= 0.004F) return;
 		gui.fill(x, y, x + width, y + height, col(color));
 	}
+	public int @Nullable [] spriteSize(@Nullable ResourceLocation sprite) {
+		if (sprite == null) return null;
+		return imageSize(spriteTexture(sprite));
+	}
+	private static ResourceLocation spriteTexture(ResourceLocation sprite) {
+		return new ResourceLocation(sprite.getNamespace(), "textures/gui/sprites/" + sprite.getPath() + ".png");
+	}
 	public int @Nullable [] imageSize(@Nullable ResourceLocation texture) {
 		if (texture == null) return null;
 		return IMAGE_SIZES.computeIfAbsent(
@@ -100,7 +104,8 @@ public class UiPainter {
 		).orElse(null);
 	}
 	public void sprite(@Nullable ResourceLocation sprite, UiBounds bounds) {
-		image(sprite, bounds);
+		if (sprite == null || bounds.width() <= 0 || bounds.height() <= 0 || alpha <= 0.004F) return;
+		image(spriteTexture(sprite), bounds);
 	}
 	public void image(@Nullable ResourceLocation texture, UiBounds bounds) {
 		if (texture == null || bounds.width() <= 0 || bounds.height() <= 0 || alpha <= 0.004F) return;
@@ -143,7 +148,6 @@ public class UiPainter {
 		rect(x1, y, x2 - x1, 1, UiTheme.SEP);
 		rect(x1, y + 1, x2 - x1, 1, UiTheme.GROOVE_LIGHT);
 	}
-	/** 凹槽背景：1px 描边、深色底和顶部内阴影，输入框与按键槽共用；light 是悬停提亮比例。 */
 	public void well(UiBounds bounds, int borderColor, float light) {
 		rect(bounds, borderColor);
 		rect(
@@ -155,7 +159,6 @@ public class UiPainter {
 		);
 		rect(bounds.x() + 1, bounds.y() + 1, bounds.width() - 2, 1, 0xFF242425);
 	}
-	/** 7×4 的下拉箭头，像素画法。 */
 	public void chevron(int x, int y, int argb) {
 		for (var i = 0; i < 4; i++) {
 			rect(x + i, y + i, 1, 1, argb);
@@ -175,7 +178,7 @@ public class UiPainter {
 		if (text == null || text.isEmpty()) return;
 		var argb = col(color);
 		if (argb >>> 24 < MIN_TEXT_ALPHA) return;
-		gui.drawString(ClientUtil.mc.font, MinecraftTextEngine.toComponent(text), x, y, argb, shadow);
+		gui.drawString(ClientUtil.mc.font, UiTexts.toComponent(text), x, y, argb, shadow);
 	}
 	public void textEmphasis(String text, int x, int y, int color) {
 		text(UiText.literal(text).withStyle(UiStyle.BOLD), x, y, color);
@@ -206,7 +209,7 @@ public class UiPainter {
 	}
 	public void icon(@Nullable ResourceLocation sprite, UiBounds bounds, int argb) {
 		if (sprite == null || alpha <= 0.004F) return;
-		var size = imageSize(sprite);
+		var size = spriteSize(sprite);
 		if (size == null) return;
 		var color = col(argb);
 		RenderSystem.setShaderColor(

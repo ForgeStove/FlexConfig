@@ -1,26 +1,26 @@
 package io.github.forgestove.flexconfig.foundation.client;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiStyle;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiTexts;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 public class Translation {
 	public static final UiText ON_LABEL = UiText.literal("✔");
 	public static final UiText OFF_LABEL = UiText.literal("❌");
 	public static final UiText RESET_TOOLTIP = UiText.translatable("controls.reset");
 	public static final UiText UNDO_TOOLTIP = UiText.translatable("flexconfig.undo.tooltip");
-	public static final UiText KEYBINDS_LABEL = UiText.translatable("flexconfig.keybinds");
 	public static final UiText CANCEL_LABEL = UiText.translatable("gui.cancel");
 	public static final UiText BACK_LABEL = UiText.translatable("gui.back");
 	public static final UiText SAVE_UNAVAILABLE = UiText.translatable("flexconfig.save_unavailable");
 	public static final UiText SAVE_UNAVAILABLE_INVALID = UiText.translatable("flexconfig.save_unavailable.invalid");
 	public static final UiText SAVE_UNAVAILABLE_READ_ONLY = UiText.translatable("flexconfig.save_unavailable.read_only");
-	public static final UiText SERVER_CONFIG_UNAVAILABLE = UiText.translatable("flexconfig.server_config.unavailable");
-	public static final UiText SERVER_CONFIG_UNAVAILABLE_TOOLTIP = UiText.translatable("flexconfig.server_config.unavailable.tooltip");
-	public static final UiText QUIT_CONFIRM_LABEL = UiText.translatable("flexconfig.quit.confirm");
-	public static final UiText QUIT_CONFIRM_TITLE = UiText.translatable("flexconfig.quit.confirm.title");
-	public static final UiText QUIT_CONFIRM_WARNING = UiText.translatable("flexconfig.quit.confirm.warning");
+	public static final UiText SERVER_CONFIG_UNAVAILABLE = UiText.translatable("flexconfig.notloaded");
+	public static final UiText QUIT_TITLE = UiText.translatable("flexconfig.quit.title");
+	public static final UiText QUIT_WARNING = UiText.translatable("flexconfig.quit.warning");
+	public static final UiText QUIT_DISCARD_LABEL = UiText.translatable("flexconfig.quit.discard");
+	public static final UiText QUIT_SAVE_LABEL = UiText.translatable("flexconfig.quit.save");
 	public static final UiText RESTART_REQUIRED_LABEL = UiText.translatable("flexconfig.restart.game.text");
 	public static final UiText RESTART_REQUIRED_TITLE = UiText.translatable("flexconfig.restart.title");
 	public static final UiText RESTART_REQUIRED_WORLD = UiText.translatable("flexconfig.restart.server.text");
@@ -28,10 +28,7 @@ public class Translation {
 	public static final UiText QUIT_GAME = UiText.translatable("menu.quit");
 	public static final UiText IGNORE_RESTART_LABEL = UiText.translatable("flexconfig.restart.return");
 	public static final UiText COLOR_PICKER_TOOLTIP = UiText.translatable("flexconfig.color_picker.tooltip");
-	public static final UiText VALIDATOR_MIN = UiText.translatable("flexconfig.validator.min");
-	public static final UiText VALIDATOR_MAX = UiText.translatable("flexconfig.validator.max");
 	public static final UiText UNSUPPORTED_TYPE = UiText.translatable("flexconfig.unsupported_type");
-	public static final UiText MULTIPLE_ERRORS = UiText.translatable("flexconfig.validator.multiple_errors");
 	public static final UiText UNLOCK_TOOLTIP = UiText.translatable("flexconfig.unlock.tooltip");
 	public static final UiText LOCKED_TOOLTIP = UiText.translatable("flexconfig.locked.tooltip");
 	public static final UiText CLOSE_TOOLTIP = UiText.translatable("flexconfig.close");
@@ -44,7 +41,6 @@ public class Translation {
 	public static final UiText SEARCH_PLACEHOLDER = UiText.translatable("flexconfig.search.placeholder");
 	public static final UiText TOAST_UNDONE = UiText.translatable("flexconfig.toast.undone");
 	public static final UiText TOOLTIP_CHANGED = UiText.translatable("flexconfig.tooltip.changed");
-	public static final UiText WARN_CHEAT_TOOLTIP = UiText.translatable("flexconfig.warn.cheat.tooltip");
 	public static UiText pageResetToast(int count) {
 		return UiText.translatable("flexconfig.toast.page_reset", count);
 	}
@@ -70,9 +66,9 @@ public class Translation {
 		return I18n.exists(key) ? I18n.get(key) : null;
 	}
 	public static Component toComponent(UiText text) {
-		return MinecraftTextEngine.toComponent(text);
+		return UiTexts.toComponent(text);
 	}
-	public static @NotNull UiText tooltip(@NotNull UiText title, @NotNull UiText detail) {
+	public static @NonNull UiText tooltip(@NonNull UiText title, @NonNull UiText detail) {
 		return title.copy().withStyle(UiStyle.BOLD).append("\n").append(detail.copy().withStyle(UiStyle.GRAY));
 	}
 }

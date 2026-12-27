@@ -7,23 +7,34 @@ import io.github.forgestove.flexconfig.foundation.ui.model.RowContext;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton.Style;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiControl;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 public class GroupHeaderRow extends ConfigRow {
-	private final UiText label;
-	private final String path;
+	private UiText label;
+	private String path;
+	private boolean canDelete;
 	private final @Nullable UiButton delete;
 	public GroupHeaderRow(RowContext ctx, String path, UiText label, int depth, boolean canDelete, @Nullable Runnable onDelete) {
 		super(ctx);
 		this.path = path;
 		this.label = label;
 		this.depth = depth;
+		this.canDelete = canDelete;
 		delete = onDelete == null ? null : new UiButton(UiText.literal("-"), Style.DANGER, onDelete);
 		if (delete != null) {
 			delete.setEnabled(canDelete);
 			delete.setVisible(true);
 		}
+	}
+	@Override
+	public void rebind(ConfigRow fresh) {
+		if (!(fresh instanceof GroupHeaderRow group)) return;
+		label = group.label;
+		path = group.path;
+		depth = group.depth;
+		canDelete = group.canDelete;
+		if (delete != null) delete.setEnabled(canDelete);
 	}
 	@Override
 	public String configPath() {
@@ -62,9 +73,7 @@ public class GroupHeaderRow extends ConfigRow {
 		var painter = ui.painter;
 		var text = painter.trim(label.getString().toUpperCase(), bounds().width() - UiTheme.PADDING * 2 - 18);
 		var ty = bounds().bottom() - 13;
-		painter.text(text, bounds().x() + UiTheme.INDENT + depth * UiTheme.INDENT, ty, UiTheme.TEXT_2);
-		var ruleX = bounds().x() + UiTheme.INDENT + depth * UiTheme.INDENT + painter.textWidth(text) + 4;
-		if (ruleX < bounds().right() - UiTheme.PADDING - 18) painter.groove(ruleX, bounds().right() - UiTheme.PADDING - 18, ty + 4);
+		painter.textEmphasis(text, bounds().x() + UiTheme.INDENT + depth * UiTheme.INDENT, ty, UiTheme.TEXT);
 		if (delete != null) delete.render(ui);
 	}
 	@Override

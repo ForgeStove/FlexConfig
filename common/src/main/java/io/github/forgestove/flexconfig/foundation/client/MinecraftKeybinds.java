@@ -2,23 +2,38 @@ package io.github.forgestove.flexconfig.foundation.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.InputConstants.Key;
 import com.mojang.blaze3d.platform.InputConstants.Type;
-import io.github.forgestove.flexconfig.foundation.tree.CategoryConfigNode;
+import io.github.forgestove.flexconfig.api.CategoryIcon;
+import io.github.forgestove.flexconfig.foundation.ClientEnvironment;
+import io.github.forgestove.flexconfig.foundation.ConfigText;
+import io.github.forgestove.flexconfig.foundation.keybind.EntryKeybind;
+import io.github.forgestove.flexconfig.foundation.keybind.KeybindPress;
+import io.github.forgestove.flexconfig.foundation.schema.Group;
+import io.github.forgestove.flexconfig.foundation.schema.KeybindCategory;
+import io.github.forgestove.flexconfig.foundation.schema.Option;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
-import io.github.forgestove.flexconfig.foundation.ui.factory.EntryKeybind;
 import io.github.forgestove.flexconfig.foundation.ui.factory.KeybindState;
-import io.github.forgestove.flexconfig.foundation.ui.factory.KeybindSupport;
-import io.github.forgestove.flexconfig.foundation.ui.model.RowTypeRegistry;
+import io.github.forgestove.flexconfig.foundation.ui.model.RowRegistry;
 import io.github.forgestove.flexconfig.foundation.ui.row.KeybindRow;
 import net.minecraft.client.KeyMapping;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
-public final class MinecraftKeybinds implements KeybindSupport {
+public class MinecraftKeybinds implements KeybindPress {
 	public static final MinecraftKeybinds INSTANCE = new MinecraftKeybinds();
 	static {
-		RowTypeRegistry.register(Key.class, KeybindRow::new);
+		ClientEnvironment.install(INSTANCE::singleplayerServer);
+		RowRegistry.registerTypeProvider(
+			(ctx, node, depth) -> {
+				var row = new KeybindRow(ctx, node);
+				row.setDepth(depth);
+				row.stableKey(node);
+				return List.of(row);
+			},
+			Key.class
+		);
 	}
 	private static Key key(EntryKeybind keybind) {
 		var type = switch (keybind.type()) {
@@ -51,7 +66,6 @@ public final class MinecraftKeybinds implements KeybindSupport {
 	private static boolean isAnyModifierDown(long window) {
 		return shiftDown(window) || controlDown(window) || altDown(window);
 	}
-	@Override
 	public UiText displayName(EntryKeybind keybind) {
 		var text = UiText.nativeText(key(keybind).getDisplayName());
 		if (keybind.modifierFlags() != EntryKeybind.NONE) {
@@ -63,7 +77,6 @@ public final class MinecraftKeybinds implements KeybindSupport {
 		}
 		return text.withStyle(keybind.isUnbound() ? KeybindState.UNBOUND.color() : KeybindState.BOUND.color());
 	}
-	@Override
 	public @Nullable UiText displayValue(Object value) {
 		if (!(value instanceof Key key)) return null;
 		try {
@@ -72,7 +85,6 @@ public final class MinecraftKeybinds implements KeybindSupport {
 			return UiText.translatable(key.getName());
 		}
 	}
-	@Override
 	public EntryKeybind fromRaw(Object key) {
 		if (!(key instanceof Key raw)) return EntryKeybind.UNBOUND;
 		var type = switch (raw.getType()) {
@@ -82,23 +94,18 @@ public final class MinecraftKeybinds implements KeybindSupport {
 		};
 		return new EntryKeybind(type, raw.getValue(), EntryKeybind.NONE);
 	}
-	@Override
 	public Object rawKey(EntryKeybind keybind) {
 		return key(keybind);
 	}
-	@Override
 	public Object unboundRawKey() {
 		return InputConstants.UNKNOWN;
 	}
-	@Override
 	public EntryKeybind captureKey(int keyCode) {
 		return new EntryKeybind(EntryKeybind.Type.KEYSYM, keyCode, activeModifiers());
 	}
-	@Override
 	public EntryKeybind captureMouse(int button) {
 		return new EntryKeybind(EntryKeybind.Type.MOUSE, button, activeModifiers());
 	}
-	@Override
 	public boolean isModifier(int keyCode) {
 		return keyCode == InputConstants.KEY_LSHIFT
 			|| keyCode == InputConstants.KEY_RSHIFT
@@ -107,7 +114,6 @@ public final class MinecraftKeybinds implements KeybindSupport {
 			|| keyCode == InputConstants.KEY_LALT
 			|| keyCode == InputConstants.KEY_RALT;
 	}
-	/** 未绑定修饰键时要求当前没有修饰键按下，否则 Ctrl+S 也会触发绑定为 S 的动作。 */
 	@Override
 	public boolean isPressed(long window, EntryKeybind keybind) {
 		if (keybind.isUnbound()) return false;
@@ -122,7 +128,6 @@ public final class MinecraftKeybinds implements KeybindSupport {
 		if ((keybind.modifierFlags() & EntryKeybind.CONTROL) != 0 && !controlDown(window)) return false;
 		return (keybind.modifierFlags() & EntryKeybind.ALT) == 0 || altDown(window);
 	}
-	@Override
 	public List<UiText> registeredUsages(EntryKeybind keybind) {
 		var physical = keybind.physicalKey();
 		var usages = new ArrayList<UiText>();
@@ -134,28 +139,47 @@ public final class MinecraftKeybinds implements KeybindSupport {
 		}
 		return usages;
 	}
-	@Override
-	public @Nullable CategoryConfigNode buildCategory(String modId) {
+	public @Nullable KeybindCategory buildCategory(String modId) {
 		var modMappings = new ArrayList<KeyMapping>();
 		for (var mapping : ClientUtil.mc.options.keyMappings)
 			if (mapping.getCategory().equals("key.categories." + modId)) modMappings.add(mapping);
 		if (modMappings.isEmpty()) return null;
-		var builder = CategoryConfigNode.builder().title(Translation.KEYBINDS_LABEL);
-		modMappings.forEach(mapping -> builder.value(value -> value.valueType(Key.class)
-			.name(mapping.getName())
-			.path("keybinds." + mapping.getName())
-			.title(UiText.translatable(mapping.getName()))
-			.defaultValue(mapping.getDefaultKey())
-			.valueReader(config -> ClientUtil.boundKey(mapping))
-			.valueWriter((config, valueKey) -> mapping.setKey((Key) valueKey))
-			.restartType(null)));
-		return builder.build();
+		var group = new Group("keybinds", null, ConfigText.KEYBINDS_LABEL, null, CategoryIcon.NONE);
+		var options = new LinkedHashMap<String, Option>();
+		for (var i = 0; i < modMappings.size(); i++) {
+			var mapping = modMappings.get(i);
+			var path = "keybinds." + mapping.getName();
+			var option = new Option(
+				path,
+				path,
+				"keybinds",
+				i,
+				mapping.getName(),
+				ConfigText.translatable(mapping.getName()),
+				ConfigText.empty(),
+				false,
+				Key.class,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				mapping.getDefaultKey(),
+				true,
+				config -> ClientUtil.boundKey(mapping),
+				(config, valueKey) -> mapping.setKey((Key) valueKey),
+				null
+			);
+			options.put(path, option);
+			group.addChild(path);
+		}
+		return new KeybindCategory(group, options);
 	}
-	@Override
 	public void saveOptions() {
 		ClientUtil.mc.options.save();
 	}
-	@Override
 	public boolean singleplayerServer() {
 		return ClientUtil.mc.hasSingleplayerServer();
 	}

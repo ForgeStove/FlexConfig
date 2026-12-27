@@ -1,26 +1,23 @@
 package io.github.forgestove.flexconfig.foundation.client;
 import com.mojang.logging.LogUtils;
 import io.github.forgestove.flexconfig.api.FileKey;
+import io.github.forgestove.flexconfig.foundation.ConfigHandler;
+import io.github.forgestove.flexconfig.foundation.ConfigChangeDispatcher;
 import io.github.forgestove.flexconfig.foundation.ConfigStore;
+import io.github.forgestove.flexconfig.foundation.FieldAccess;
 import io.github.forgestove.flexconfig.foundation.LockValueCodec;
 import io.github.forgestove.flexconfig.foundation.network.ConfigLockPayload;
 import io.github.forgestove.flexconfig.foundation.toml.TomlParser;
 import io.github.forgestove.flexconfig.foundation.toml.TomlTable;
 import io.github.forgestove.flexconfig.platform.FlexConfigServices;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 public class ClientLockManager {
 	private static final Logger LOGGER = LogUtils.getLogger();
-	private static final Map<LockKey, Boolean> pendingLocks = new LinkedHashMap<>();
-	private static final Map<FileKey, Map<String, String>> lockedConfigs = new HashMap<>();
-	private static final Map<LockKey, Object> originalValues = new HashMap<>();
-	private static final Map<FileKey, TomlTable> syncedConfigs = new HashMap<>();
 	private static boolean receivedSync = false;
 	public static void setLocks(String modId, String fileName, String tomlContent) {
 		if (ClientUtil.mc.getConnection() == null && !ClientUtil.mc.isSingleplayer()) return;
@@ -34,126 +31,99 @@ public class ClientLockManager {
 			LOGGER.error(e.getMessage());
 			return;
 		}
-		var newLocks = new HashMap<String, String>();
+		var newLocks = new HashSet<String>();
 		collectPaths(tomlConfig, "", newLocks);
 		var handler = ConfigStore.getHandler(key).cast();
-		var root = handler.getConfigTree();
+		var schema = handler.getSchema();
 		var config = handler.getConfig();
-		var oldLocks = lockedConfigs.getOrDefault(key, Map.of());
-		for (var oldEntry : oldLocks.entrySet()) {
-			if (newLocks.containsKey(oldEntry.getKey())) continue;
-			var original = originalValues.remove(new LockKey(key, oldEntry.getKey()));
-			if (original == null) continue;
-			var node = root.getValueNode(oldEntry.getKey());
-			if (node == null) continue;
-			ConfigStore.applyLockedValue(key, node, original);
-			node.resetToActive(config);
-		}
-		for (var path : newLocks.keySet()) {
-			var node = root.getValueNode(path);
-			if (node == null) continue;
-			originalValues.putIfAbsent(new LockKey(key, path), node.getActiveValue(config));
-		}
-		lockedConfigs.put(key, newLocks);
-		syncedConfigs.put(key, tomlConfig);
-		reapply(key);
-	}
-	public static void reapply(FileKey key) {
-		var lockedPaths = lockedConfigs.get(key);
-		var tomlConfig = syncedConfigs.get(key);
-		if (lockedPaths == null || lockedPaths.isEmpty() || tomlConfig == null || !ConfigStore.isLockable(key)) return;
-		var handler = ConfigStore.getHandler(key).cast();
-		var root = handler.getConfigTree();
-		Object instance;
+		Object instance = null;
 		try {
-			instance = handler.getSerializer().deserializeFrom(tomlConfig);
+			instance = handler.getSerializer().deserializeFrom(tomlContent);
 		} catch (Exception e) {
 			LOGGER.error(e.getMessage());
-			return;
 		}
-		var config = handler.getConfig();
-		for (var path : lockedPaths.keySet()) {
-			var node = root.getValueNode(path);
-			if (node == null) continue;
-			var typedValue = node.getActiveValue(instance);
-			if (typedValue == null) continue;
-			ConfigStore.applyLockedValue(key, node, typedValue);
-			node.resetToActive(config);
-		}
-	}
-	private static void collectPaths(TomlTable config, String prefix, Map<String, String> result) {
-		config.entrySet().forEach(entry -> {
-			var key = entry.getKey();
-			var value = entry.getValue();
-			var path = prefix.isEmpty() ? key : prefix + "." + key;
-			if (value instanceof TomlTable sub) collectPaths(sub, path, result);
-			else result.put(path, String.valueOf(value));
-		});
-	}
-	@Nullable
-	public static Boolean getPendingLock(FileKey file, String configId) {
-		return pendingLocks.get(new LockKey(file, configId));
-	}
-	public static void setPendingLock(FileKey file, String configId, boolean shouldLock) {
-		var key = new LockKey(file, configId);
-		if (!pendingLocks.containsKey(key)) pendingLocks.put(key, shouldLock);
-		else pendingLocks.remove(key);
-	}
-	public static void clearPendingLock(FileKey file, String configId) {
-		pendingLocks.remove(new LockKey(file, configId));
-	}
-	public static boolean hasPendingLocks() {
-		return !pendingLocks.isEmpty();
-	}
-	public static void clearPendingLocks() {
-		pendingLocks.clear();
-	}
-	public static void flushPendingLocks() {
-		if (pendingLocks.isEmpty()) return;
-		if (ClientUtil.mc.player == null) {
-			pendingLocks.clear();
-			return;
-		}
-		for (var entry : new ArrayList<>(pendingLocks.entrySet())) {
-			var key = entry.getKey();
-			if (!ConfigStore.isLockable(key.file())) continue;
-			String value;
-			if (entry.getValue()) value = getCurrentValueAsString(key.file(), key.path());
-			else {
-				value = "";
-				updateOriginalValue(key.file(), key.path());
+		ConfigChangeDispatcher.begin();
+		try {
+			for (var option : schema.options()) {
+				var lock = handler.getState().lock(option.key());
+				if (!lock.isLocked() || newLocks.contains(option.path())) continue;
+				if (lock.hasOriginal()) handler.writeActive(option, lock.original());
+				lock.unlock();
 			}
-			FlexConfigServices.NETWORK.sendToServer(new ConfigLockPayload(key.file().modId(), key.file().fileName(), key.path(), value));
+			for (var path : newLocks) {
+				var option = schema.byPath(path);
+				if (option == null) continue;
+				var lock = handler.getState().lock(option.key());
+				if (lock.beginLock()) lock.captureOriginal(FieldAccess.deepCopy(option.read(config)));
+				if (instance == null) continue;
+				var value = option.read(instance);
+				if (value == null) continue;
+				lock.setValue(FieldAccess.deepCopy(value));
+				handler.writeActive(option, value);
+			}
+		} finally {
+			ConfigChangeDispatcher.end();
 		}
-		pendingLocks.clear();
 	}
-	private static @NotNull String getCurrentValueAsString(FileKey file, String configId) {
-		var node = ConfigStore.getRootConfigNode(file).getValueNode(configId);
-		var config = ConfigStore.getActiveConfig(file);
-		if (node == null || config == null) return "";
-		var value = node.getActiveValue(config);
-		return value == null ? "" : LockValueCodec.format(node, value);
+	@SuppressWarnings("unused")
+	public static void reapply(FileKey key) {
+		var handler = ConfigStore.getHandler(key).cast();
+		var values = lockedValues(handler);
+		ConfigChangeDispatcher.begin();
+		try {
+			for (var option : handler.getSchema().options()) {
+				if (!values.containsKey(option.key())) continue;
+				handler.writeActive(option, values.get(option.key()));
+			}
+		} finally {
+			ConfigChangeDispatcher.end();
+		}
 	}
-	private static void updateOriginalValue(FileKey file, String configId) {
-		var node = ConfigStore.getRootConfigNode(file).getValueNode(configId);
-		var config = ConfigStore.getActiveConfig(file);
-		if (node == null || config == null) return;
-		originalValues.put(new LockKey(file, configId), node.getActiveValue(config));
+	public static void reloadAndApply(FileKey key) {
+		var handler = ConfigStore.getHandler(key).cast();
+		handler.reloadAndApply(lockedValues(handler));
+	}
+	private static Map<String, Object> lockedValues(ConfigHandler<?> handler) {
+		Map<String, Object> values = new HashMap<>();
+		for (var option : handler.getSchema().options()) {
+			var lock = handler.getState().lock(option.key());
+			if (lock.isLocked() && lock.value() != null) values.put(option.key(), FieldAccess.deepCopy(lock.value()));
+		}
+		return values;
+	}
+	public static void flushPendingLocks(ConfigHandler<?> handler) {
+		var config = handler.getConfig();
+		var player = ClientUtil.mc.player;
+		var file = new FileKey(handler.getModId(), handler.getFileName());
+		var lockable = player != null && ConfigStore.isLockable(file);
+		for (var option : handler.getSchema().options()) {
+			var lock = handler.getState().lock(option.key());
+			if (!lock.hasPending()) continue;
+			if (lockable) {
+				var active = option.read(config);
+				var value = lock.pendingLocked() && active != null ? LockValueCodec.format(option, active) : "";
+				FlexConfigServices.NETWORK.sendToServer(new ConfigLockPayload(file.modId(), file.fileName(), option.path(), value));
+			}
+			lock.clearPending();
+		}
 	}
 	public static boolean hasReceivedSync() {
 		return receivedSync;
 	}
 	public static void clear() {
-		ConfigStore.getRegisteredFileKeys().forEach(ConfigStore::resetToSaved);
-		originalValues.clear();
-		lockedConfigs.clear();
-		syncedConfigs.clear();
-		pendingLocks.clear();
+		for (var key : ConfigStore.getRegisteredFileKeys()) {
+			ConfigStore.getHandler(key).cast().getState().clearLocks();
+			ConfigStore.resetToSaved(key);
+		}
 		receivedSync = false;
 	}
-	public static boolean isLocked(FileKey file, String configId) {
-		var fileLocks = lockedConfigs.get(file);
-		return fileLocks != null && fileLocks.containsKey(configId);
+	private static void collectPaths(TomlTable config, String prefix, Set<String> result) {
+		config.entrySet().forEach(entry -> {
+			var key = entry.getKey();
+			var value = entry.getValue();
+			var path = prefix.isEmpty() ? key : prefix + "." + key;
+			if (value instanceof TomlTable sub) collectPaths(sub, path, result);
+			else result.add(path);
+		});
 	}
-	private record LockKey(FileKey file, String path) {}
 }

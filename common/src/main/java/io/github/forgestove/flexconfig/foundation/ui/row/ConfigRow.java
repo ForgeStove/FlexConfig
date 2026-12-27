@@ -9,8 +9,10 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiTween;
 import io.github.forgestove.flexconfig.foundation.ui.model.ConfigStatus;
 import io.github.forgestove.flexconfig.foundation.ui.model.RowContext;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiControl;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 public abstract class ConfigRow implements UiPointerTarget, ConfigStatus {
 	protected final RowContext ctx;
@@ -18,6 +20,7 @@ public abstract class ConfigRow implements UiPointerTarget, ConfigStatus {
 	private final UiTween heightAnim = new UiTween(1);
 	protected int depth;
 	private UiBounds bounds = UiBounds.EMPTY;
+	private @Nullable Object stableKey;
 	private boolean exiting;
 	protected ConfigRow(RowContext ctx) {
 		this.ctx = ctx;
@@ -28,6 +31,13 @@ public abstract class ConfigRow implements UiPointerTarget, ConfigStatus {
 	public @Nullable Object identity() {
 		return configPath();
 	}
+	public @Nullable Object stableKey() {
+		return stableKey != null ? stableKey : identity();
+	}
+	public void stableKey(Object stableKey) {
+		this.stableKey = stableKey;
+	}
+	public void rebind(ConfigRow fresh) {}
 	public void reveal(float delayMs) {
 		reveal.start(0, 1, UiMotion.CONTENT_ROWS_IN.durationMs(), UiMotion.CONTENT_ROWS_IN.easing(), delayMs);
 	}
@@ -56,7 +66,6 @@ public abstract class ConfigRow implements UiPointerTarget, ConfigStatus {
 		exiting = true;
 		heightAnim.start(1, 0, UiMotion.CONTENT_ROWS_IN);
 	}
-	/** 行只是暂时离开筛选结果、仍属于配置树时，退出动画结束后恢复正常高度。 */
 	public void cancelExit() {
 		exiting = false;
 		heightAnim.snap(1);
@@ -96,6 +105,11 @@ public abstract class ConfigRow implements UiPointerTarget, ConfigStatus {
 	public abstract void render(UiContext ui);
 	public List<UiControl> controls() {
 		return List.of();
+	}
+	public List<UiControl> focusables() {
+		var controls = new ArrayList<>(controls());
+		controls.sort(Comparator.comparingInt((UiControl control) -> control.focusBounds().y()).thenComparingInt(control -> control.focusBounds().x()));
+		return controls;
 	}
 	@Override
 	public boolean mouseClicked(UiContext ui, double mouseX, double mouseY, int button) {

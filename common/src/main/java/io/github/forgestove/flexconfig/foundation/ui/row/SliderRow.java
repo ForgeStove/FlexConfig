@@ -1,5 +1,5 @@
 package io.github.forgestove.flexconfig.foundation.ui.row;
-import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
+import io.github.forgestove.flexconfig.foundation.schema.ConfigValue;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
@@ -15,7 +15,7 @@ import java.util.function.DoubleFunction;
 public class SliderRow extends ValueRow {
 	private final UiSlider slider;
 	private final DoubleFunction<Object> converter;
-	public SliderRow(RowContext ctx, ValueConfigNode node, DoubleFunction<Object> converter) {
+	public SliderRow(RowContext ctx, ConfigValue node, DoubleFunction<Object> converter) {
 		super(ctx, node);
 		this.converter = converter;
 		var range = Objects.requireNonNull(node.getSliderRange(), "slider row needs a slider range");

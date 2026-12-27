@@ -1,8 +1,10 @@
 package io.github.forgestove.flexconfig.foundation.ui.screen;
+import com.mojang.blaze3d.platform.InputConstants;
 import io.github.forgestove.flexconfig.foundation.ui.core.FlexGuiTextures;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiAnim;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiFocus.Target;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiMotion;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiPainter;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiSound;
@@ -19,6 +21,7 @@ public class SidebarView extends UiScrollPane {
 	private final ConfigUiModel model;
 	private final IntConsumer onSelect;
 	private final List<UiAnim> hovers = new ArrayList<>();
+	private final List<TabTarget> focusTargets = new ArrayList<>();
 	private final UiTween sweep = new UiTween(1);
 	private int pressedIndex = -1, sweepIndex = -1, lastActive;
 	private boolean activeKnown;
@@ -54,6 +57,45 @@ public class SidebarView extends UiScrollPane {
 		var width = bounds().width() - (shown() ? UiTheme.SCROLLBAR_WIDTH + 2 : 0);
 		return new UiBounds(bounds().x(), bounds().y() + index * UiTheme.TAB_PITCH - (int) Math.round(scroll()), width, UiTheme.TAB_PITCH);
 	}
+	public List<TabTarget> focusables() {
+		var size = model.tabs().size();
+		while (focusTargets.size() < size) focusTargets.add(new TabTarget(focusTargets.size()));
+		if (focusTargets.size() > size) focusTargets.subList(size, focusTargets.size()).clear();
+		return focusTargets;
+	}
+	public boolean handleKey(UiContext ui, int keyCode) {
+		var current = ui.focus.current();
+		if (!(current instanceof TabTarget target) || target.index >= focusTargets.size() || focusTargets.get(target.index) != target)
+			return false;
+		var index = target.index;
+		if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER || keyCode == InputConstants.KEY_SPACE) {
+			if (index != model.activeIndex()) {
+				onSelect.accept(index);
+				UiSound.click();
+			}
+			ui.focus.set(target);
+			return true;
+		}
+		int next;
+		switch (keyCode) {
+			case InputConstants.KEY_UP -> next = index - 1;
+			case InputConstants.KEY_DOWN -> next = index + 1;
+			case InputConstants.KEY_HOME -> next = 0;
+			case InputConstants.KEY_END -> next = focusTargets.size() - 1;
+			default -> {
+				return false;
+			}
+		}
+		focusTab(ui, next);
+		return true;
+	}
+	private void focusTab(UiContext ui, int index) {
+		var next = Math.floorMod(index, focusTargets.size());
+		ui.focus.set(focusTargets.get(next));
+		var tab = tabBounds(next);
+		if (tab.y() < bounds().y()) scrollBy(tab.y() - bounds().y());
+		else if (tab.bottom() > bounds().bottom()) scrollBy(tab.bottom() - bounds().bottom());
+	}
 	private void trackSelection(int tabCount) {
 		var active = model.activeIndex();
 		if (!activeKnown) {
@@ -82,7 +124,7 @@ public class SidebarView extends UiScrollPane {
 			hover.retune(hot ? UiMotion.HOVER_IN : UiMotion.HOVER_OUT);
 			hover.target(hot ? 1 : 0);
 			hover.update(ui.delta);
-			if (pressedIndex == i) paintTab(ui, item, UiTheme.ROW_PRESS);
+			if (pressedIndex == i) paintTab(ui, item, UiTheme.TAB_PRESS);
 			else if (active) paintTab(ui, item, UiTheme.PANEL);
 			else if (hover.get() > 0.01) {
 				var amount = (float) hover.get();
@@ -90,7 +132,7 @@ public class SidebarView extends UiScrollPane {
 				ui.painter.rect(item.x(), item.y() + 1, item.width(), item.height() - 2, UiTheme.mulAlpha(UiTheme.PANEL, amount));
 				ui.painter.rect(item.x(), item.bottom() - 1, item.width(), 1, UiTheme.mulAlpha(UiTheme.BORDER, amount));
 			}
-			var icon = FlexGuiTextures.of(tab.node.getIcon());
+			var icon = FlexGuiTextures.of(tab.group.icon());
 			if (icon != null) {
 				var iconBounds = new UiBounds(item.x() + LABEL_INSET, item.y() + (item.height() - ICON_SIZE) / 2, ICON_SIZE, ICON_SIZE);
 				ui.painter.sprite(icon.id, iconBounds);
@@ -139,5 +181,15 @@ public class SidebarView extends UiScrollPane {
 		onSelect.accept(index);
 		UiSound.click();
 		return true;
+	}
+	public final class TabTarget implements Target {
+		private final int index;
+		private TabTarget(int index) {
+			this.index = index;
+		}
+		@Override
+		public UiBounds focusBounds() {
+			return tabBounds(index);
+		}
 	}
 }

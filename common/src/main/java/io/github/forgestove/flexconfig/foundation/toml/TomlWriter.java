@@ -9,7 +9,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map.Entry;
 import java.util.regex.Pattern;
-/** 把有序的 {@link TomlTable} 写回 TOML 文本。 */
 public class TomlWriter {
 	private static final Pattern BARE_KEY = Pattern.compile("[A-Za-z0-9_-]+");
 	public void write(TomlTable table, Path target) throws IOException {
@@ -105,15 +104,17 @@ public class TomlWriter {
 	private String formatValue(Object value) {
 		if (value == null) throw new IllegalArgumentException("null value");
 		if (value instanceof Boolean bool) return bool.toString();
-		if (value instanceof Byte || value instanceof Short || value instanceof Integer || value instanceof Long) return value.toString();
+		if (value instanceof Byte || value instanceof Short || value instanceof Integer || value instanceof Long)
+			return value.toString();
 		if (value instanceof Double number) return formatDouble(number);
 		if (value instanceof Float number) return formatFloat(number);
 		if (value instanceof String text) return quote(text);
 		if (value instanceof Character character) return quote(character.toString());
 		if (value instanceof Enum<?> constant) return quote(constant.name());
-		if (value instanceof TomlHexInt hex) return hex.alpha()
-			? "0x%08X".formatted(hex.value())
-			: "0x%06X".formatted(hex.value() & 0xFFFFFF);
+		if (value instanceof TomlHexInt hex) {
+			var number = hex.value();
+			return hex.alpha() ? "0x%08X".formatted(number) : "0x%06X".formatted(number & 0xFFFFFF);
+		}
 		if (value instanceof TomlTemporal temporal) return temporal.text();
 		if (value instanceof TomlTable table) return formatInlineTable(table);
 		if (value instanceof List<?> list) return formatInlineArray(list);

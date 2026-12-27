@@ -1,5 +1,6 @@
 package io.github.forgestove.flexconfig.foundation.ui.model;
-import io.github.forgestove.flexconfig.foundation.tree.CategoryConfigNode;
+import io.github.forgestove.flexconfig.foundation.schema.Group;
+import io.github.forgestove.flexconfig.foundation.ui.row.ConfigRow;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -10,18 +11,25 @@ public class ConfigUiModel implements ConfigStatus {
 	public ConfigUiModel(RowContext ctx) {
 		this.ctx = ctx;
 	}
-	public void build(List<CategoryConfigNode> categories) {
-		var previous = active < tabs.size() ? tabs.get(active).node : null;
+	public void build(List<Group> categories) {
+		var previous = active < tabs.size() ? tabs.get(active).group.key() : null;
 		tabs.clear();
 		for (var category : categories) tabs.add(buildTab(category));
 		active = 0;
 		if (previous != null) for (var i = 0; i < tabs.size(); i++)
-			if (tabs.get(i).node == previous) {
+			if (tabs.get(i).group.key().equals(previous)) {
 				active = i;
 				break;
 			}
+		applyKeybindConflicts();
 	}
-	private ConfigTabModel buildTab(CategoryConfigNode category) {
+	private void applyKeybindConflicts() {
+		var rows = new ArrayList<ConfigRow>();
+		for (var tab : tabs) rows.addAll(tab.rows);
+		KeybindConflictIndex.apply(rows);
+		for (var tab : tabs) tab.refreshKeybinds();
+	}
+	private ConfigTabModel buildTab(Group category) {
 		var tab = new ConfigTabModel(category);
 		tab.build(ctx);
 		return tab;
@@ -40,10 +48,11 @@ public class ConfigUiModel implements ConfigStatus {
 	}
 	public void refreshAll() {
 		for (var tab : tabs) tab.refresh();
+		applyKeybindConflicts();
 	}
-	/** 结构变化可能发生在任意分类（筛选列表跨分类），所以总是全部重建。 */
 	public void rebuildAll() {
 		for (var tab : tabs) tab.build(ctx);
+		applyKeybindConflicts();
 	}
 	@Override
 	public boolean hasError() {

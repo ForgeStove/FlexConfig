@@ -32,7 +32,9 @@ fun Project.configure(loader: String) {
 			val publishJar = tasks.named(if(loader == "fabric") "remapJar" else "reobfJar", AbstractArchiveTask::class.java)
 			file.set(publishJar.flatMap { it.archiveFile })
 			additionalFiles.from(tasks.named<Jar>("sourcesJar").flatMap { it.archiveFile })
-			changelog.set(rootProject.file("CHANGELOG.md").readText())
+			val changelogText = rootProject.file("CHANGELOG.md").takeIf { it.isFile }?.readText()?.ifBlank { null }
+				?: "Version ${project.version}"
+			changelog.set(changelogText)
 			type.set(ReleaseType.BETA)
 			version.set(project.version.toString())
 			displayName.set(version)

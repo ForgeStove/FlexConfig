@@ -1,6 +1,9 @@
 package io.github.forgestove.flexconfig.foundation.client.screen;
+import io.github.forgestove.flexconfig.api.menu.Accent;
+import io.github.forgestove.flexconfig.foundation.ConfigHandler;
 import io.github.forgestove.flexconfig.foundation.client.ClientUtil;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
+import io.github.forgestove.flexconfig.foundation.ui.ConfigActions;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Char;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDown;
@@ -8,23 +11,30 @@ import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDrag;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseUp;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Scroll;
 import io.github.forgestove.flexconfig.foundation.ui.UiView;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiPainter;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiPrefs;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
-import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NonNull;
 
 import java.util.Objects;
-public class MinecraftScreen extends Screen {
+import java.util.function.IntConsumer;
+public class MinecraftScreen extends Screen implements ConfigActions {
+	protected final UiContext ui = new UiContext();
+	protected final Screen parent;
 	private final UiText uiTitle;
 	private UiView view;
-	protected MinecraftScreen(UiText title) {
+	private int zoom = 1;
+	protected MinecraftScreen(UiText title, Screen parent) {
 		super(Translation.toComponent(title));
+		this.parent = parent;
 		uiTitle = title;
 	}
 	private static float seconds() {
 		var delta = ClientUtil.mc.getDeltaFrameTime();
-		// 卡顿时单帧可能累计数秒，超过 7 tick 按半 tick 计，避免动画瞬间跳到终点
 		return (delta > 7F ? 0.5F : delta) / 20F;
 	}
 	protected final void setView(UiView view) {
@@ -33,13 +43,68 @@ public class MinecraftScreen extends Screen {
 	protected final UiText uiTitle() {
 		return uiTitle;
 	}
-	private UiView view() {
+	protected final UiView view() {
 		return Objects.requireNonNull(view, "view has not been set");
 	}
 	@Override
-	public void render(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+	public boolean shiftDown() {
+		return hasShiftDown();
+	}
+	@Override
+	public void close() {
+		ClientUtil.mc.setScreen(parent);
+	}
+	@Override
+	public Accent accent() {
+		return Accent.DEFAULT;
+	}
+	@Override
+	public void openConfig(ConfigHandler<?> handler) {
+		ClientUtil.mc.setScreen(new ConfigScreen<>(handler));
+	}
+	@Override
+	public void openColorPicker(int color, boolean alpha, IntConsumer onSelected) {
+		ClientUtil.mc.setScreen(new ColorPickerScreen(this, color, alpha, onSelected));
+	}
+	@Override
+	public void copyToClipboard(String text) {
+		ClientUtil.mc.keyboardHandler.setClipboard(text);
+	}
+	@Override
+	public boolean inWorld() {
+		return ClientUtil.mc.level != null;
+	}
+	@Override
+	public boolean localServer() {
+		return ClientUtil.mc.isLocalServer();
+	}
+	@Override
+	public void disconnectGame() {
+		if (ClientUtil.mc.level != null) ClientUtil.mc.level.disconnect();
+		ClientUtil.mc.clearLevel();
+	}
+	@Override
+	public void stopGame() {
+		ClientUtil.mc.stop();
+	}
+	private void updateViewport() {
+		zoom = UiPrefs.zoom(width, height);
+		ui.viewport(Math.max(1, width / zoom), Math.max(1, height / zoom));
+	}
+	private double logicalX(double mouseX) {
+		return mouseX / zoom;
+	}
+	private double logicalY(double mouseY) {
+		return mouseY / zoom;
+	}
+	@Override
+	public void render(@NonNull GuiGraphics graphics, int mouseX, int mouseY, float delta) {
 		renderBackground(graphics);
-		view().frame(graphics, mouseX, mouseY, seconds());
+		ui.beginFrame(new UiPainter(graphics), seconds(), logicalX(mouseX), logicalY(mouseY));
+		ui.painter.pushScale(zoom);
+		view().frame();
+		if (view().showTooltip()) ui.renderTooltip();
+		ui.painter.popScale();
 	}
 	@Override
 	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
@@ -51,6 +116,7 @@ public class MinecraftScreen extends Screen {
 	}
 	@Override
 	protected void init() {
+		updateViewport();
 		view().init();
 	}
 	@Override
@@ -58,25 +124,26 @@ public class MinecraftScreen extends Screen {
 		view().onRemoved();
 	}
 	@Override
-	public void resize(@NotNull Minecraft minecraft, int width, int height) {
+	public void resize(@NonNull Minecraft minecraft, int width, int height) {
 		super.resize(minecraft, width, height);
+		updateViewport();
 		view().resize();
 	}
 	@Override
 	public boolean mouseClicked(double mouseX, double mouseY, int button) {
-		return view().input(new MouseDown(mouseX, mouseY, button));
+		return view().input(new MouseDown(logicalX(mouseX), logicalY(mouseY), button));
 	}
 	@Override
 	public boolean mouseReleased(double mouseX, double mouseY, int button) {
-		return view().input(new MouseUp(mouseX, mouseY, button));
+		return view().input(new MouseUp(logicalX(mouseX), logicalY(mouseY), button));
 	}
 	@Override
 	public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
-		return view().input(new MouseDrag(mouseX, mouseY, button, dragX, dragY));
+		return view().input(new MouseDrag(logicalX(mouseX), logicalY(mouseY), button, logicalX(dragX), logicalY(dragY)));
 	}
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
-		return view().input(new Scroll(mouseX, mouseY, 0, scrollY));
+		return view().input(new Scroll(logicalX(mouseX), logicalY(mouseY), 0, scrollY));
 	}
 	@Override
 	public boolean charTyped(char codePoint, int modifiers) {

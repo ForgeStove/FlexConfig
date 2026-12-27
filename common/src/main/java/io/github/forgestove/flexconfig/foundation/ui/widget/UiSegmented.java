@@ -21,12 +21,14 @@ public class UiSegmented extends UiControl {
 	private final UiAnim center = new UiAnim(0, UiMotion.SELECT);
 	private final List<UiTween> selectedness = new ArrayList<>();
 	private int selected;
+	private int cursor;
 	private int pressedIndex = -1;
 	public UiSegmented(List<UiText> labels, IntSupplier selected, IntConsumer onSelect) {
 		this.labels = labels;
 		this.onSelect = onSelect;
 		int value = selected.getAsInt();
 		this.selected = Mth.clamp(value, 0, Math.max(0, labels.size() - 1));
+		cursor = this.selected;
 		for (var i = 0; i < labels.size(); i++) selectedness.add(new UiTween(i == this.selected ? 1 : 0));
 	}
 	private static int lerpInk(int to, double amount) {
@@ -43,6 +45,7 @@ public class UiSegmented extends UiControl {
 	private void moveTo(int index, boolean animate) {
 		selectedness.get(selected).start(selectedness.get(selected).value(), 0, UiMotion.TOOLTIP_FADE);
 		selected = index;
+		cursor = index;
 		selectedness.get(selected).start(selectedness.get(selected).value(), 1, UiMotion.TOOLTIP_FADE);
 		if (animate) center.target(segmentCenter(selected));
 		else {
@@ -61,6 +64,7 @@ public class UiSegmented extends UiControl {
 		var painter = ctx.painter;
 		var accent = ctx.accent();
 		var n = labels.size();
+		var target = down && pressedIndex >= 0 ? pressedIndex : cursor;
 		center.update(ctx.delta);
 		for (var tween : selectedness) tween.update(ctx.delta);
 		var hover = hovered(ctx) ? indexAt(ctx.mouseX) : -1;
@@ -78,28 +82,34 @@ public class UiSegmented extends UiControl {
 			if (x0 < pl || segRight > pr + 1) {
 				var pressed = i == pressedIndex && down && i != selected;
 				var face = pressed ? UiTheme.SECONDARY_PRESSED : i == hover ? UiTheme.SECONDARY_HOVER : UiTheme.SECONDARY_FACE;
+				var segment = new UiBounds(x0, bounds().y(), segRight - x0, bounds().height());
 				painter.bevel(
-					new UiBounds(x0, bounds().y(), segRight - x0, bounds().height()),
+					segment,
 					UiTheme.WINDOW_EDGE,
 					face,
 					UiTheme.SECONDARY_TOP,
 					UiTheme.SECONDARY_SHINE,
 					UiTheme.SECONDARY_LIP,
-					2,
+					UiTheme.CONTROL_DEPTH,
 					pressed
 				);
+				if (i == target) pressedBounds(segment, pressed);
 			}
 		}
-		if (pr > pl) painter.bevel(
-			new UiBounds(pl, bounds().y(), pr - pl, bounds().height()),
-			UiTheme.WINDOW_EDGE,
-			accent.strong(),
-			accent.light(),
-			0xFFF7F7F9,
-			accent.darkest(),
-			2,
-			true
-		);
+		if (pr > pl) {
+			var segment = new UiBounds(pl, bounds().y(), pr - pl, bounds().height());
+			painter.bevel(
+				segment,
+				UiTheme.WINDOW_EDGE,
+				accent.strong(),
+				accent.light(),
+				0xFFF7F7F9,
+				accent.darkest(),
+				UiTheme.CONTROL_DEPTH,
+				true
+			);
+			if (selected == target) pressedBounds(segment, true);
+		}
 		for (var i = 0; i < n; i++) {
 			var x0 = segmentLeft(i, n);
 			var x1 = segmentLeft(i + 1, n);
@@ -119,22 +129,43 @@ public class UiSegmented extends UiControl {
 	public boolean mouseClicked(UiContext ctx, double mouseX, double mouseY, int button) {
 		if (button != 0 || !focusable() || !hovered(ctx)) return false;
 		ctx.focus.set(this);
-		pressedIndex = indexAt(mouseX);
+		cursor = indexAt(mouseX);
+		pressedIndex = cursor;
 		down = true;
+		return true;
+	}
+	@Override
+	public boolean navigationKey(UiContext ctx, Key key) {
+		if (!focusable() || !ctx.focus.is(this) || labels.isEmpty()) return false;
+		var keyCode = key.keyCode();
+		if (keyCode == InputConstants.KEY_LEFT || keyCode == InputConstants.KEY_UP) return moveCursor(-1);
+		if (keyCode == InputConstants.KEY_RIGHT || keyCode == InputConstants.KEY_DOWN) return moveCursor(1);
+		if (keyCode == InputConstants.KEY_HOME) {
+			cursor = 0;
+			return true;
+		}
+		if (keyCode == InputConstants.KEY_END) {
+			cursor = labels.size() - 1;
+			return true;
+		}
+		return false;
+	}
+	private boolean moveCursor(int delta) {
+		var next = cursor + delta;
+		if (next < 0 || next >= labels.size()) return false;
+		cursor = next;
 		return true;
 	}
 	@Override
 	public boolean keyPressed(UiContext ctx, Key key) {
 		if (!focusable() || !ctx.focus.is(this) || labels.isEmpty()) return false;
 		var keyCode = key.keyCode();
-		Integer next = null;
-		if (keyCode == InputConstants.KEY_LEFT) next = Math.max(0, selected - 1);
-		if (keyCode == InputConstants.KEY_RIGHT) next = Math.min(labels.size() - 1, selected + 1);
-		if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_SPACE) next = selected;
-		if (next == null) return false;
-		if (next != selected) onSelect.accept(next);
-		UiSound.click();
-		return true;
+		if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER || keyCode == InputConstants.KEY_SPACE) {
+			onSelect.accept(cursor);
+			UiSound.click();
+			return true;
+		}
+		return false;
 	}
 	private int segmentLeft(int index, int count) {
 		return bounds().x() + bounds().width() * index / count;
@@ -154,6 +185,7 @@ public class UiSegmented extends UiControl {
 		if (button != 0 || !enabled || !releasedWithin(mouseX, mouseY)) return true;
 		if (index >= 0 && index != selected) {
 			UiSound.click();
+			cursor = index;
 			onSelect.accept(index);
 		}
 		return true;

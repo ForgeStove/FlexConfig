@@ -1,31 +1,30 @@
 package io.github.forgestove.flexconfig.foundation.ui;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.forgestove.flexconfig.api.FileKey;
-import io.github.forgestove.flexconfig.api.RestartType;
-import io.github.forgestove.flexconfig.api.registration.ConfigHandler;
+import io.github.forgestove.flexconfig.foundation.ConfigHandler;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
-import io.github.forgestove.flexconfig.foundation.tree.CategoryConfigNode;
+import io.github.forgestove.flexconfig.foundation.schema.ConfigSchema;
+import io.github.forgestove.flexconfig.foundation.schema.ConfigValue;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Char;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDown;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseDrag;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.MouseUp;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Scroll;
+import io.github.forgestove.flexconfig.foundation.ui.core.OverlayHost;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiFocus.Target;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiFocusRing;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiMotion;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiOverlay.Space;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiPointerRouter;
-import io.github.forgestove.flexconfig.foundation.ui.core.UiPrefs;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiStyle;
-import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTween;
 import io.github.forgestove.flexconfig.foundation.ui.model.CaptureTarget;
 import io.github.forgestove.flexconfig.foundation.ui.model.ConfigUiModel;
 import io.github.forgestove.flexconfig.foundation.ui.model.EditingSession;
-import io.github.forgestove.flexconfig.foundation.ui.model.RemovalQueue;
 import io.github.forgestove.flexconfig.foundation.ui.model.RowContext;
 import io.github.forgestove.flexconfig.foundation.ui.model.SearchSession;
 import io.github.forgestove.flexconfig.foundation.ui.row.ConfigRow;
@@ -49,36 +48,36 @@ import io.github.forgestove.flexconfig.foundation.ui.widget.UiPopupHost;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiPopupMenu;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiPopupMenu.Item;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiTextField;
-import net.minecraft.client.gui.GuiGraphics;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.IntConsumer;
 public class ConfigShell implements UiView, RowContext {
-	public static CategoryConfigNode lastSelectedCategory;
+	private static final int LAST_SELECTED_LIMIT = 64;
+	private static final Map<FileKey, String> LAST_SELECTED = new LinkedHashMap<>();
 	private final ConfigActions host;
-	private final EditingSession<?, ?> session;
+	private final EditingSession<?> session;
 	private final boolean backdropImmediate;
-	private final UiContext ui = new UiContext();
+	private final UiContext ui;
+	private final OverlayHost overlays = new OverlayHost();
+	private final CloseFlow closeFlow;
 	private final UiTween backdropAnim = new UiTween(0);
 	private final UiTween windowAnim = new UiTween(0);
 	private final UiTween riseAnim = new UiTween(UiMotion.RISE);
-	private final UiTween closeAnim = new UiTween(1);
 	private final UiFocusRing focusRing = new UiFocusRing();
 	private final ToastLayer toast = new ToastLayer();
 	private final UiTween pageOut = new UiTween(1);
 	private final UiTween pageIn = new UiTween(1);
 	private final UiPointerRouter pointer = new UiPointerRouter();
-	private final DialogView dialog = new DialogView();
 	private final UiPopupHost popups = new UiPopupHost();
 	private final SearchSession search;
-	private final RemovalQueue removals = new RemovalQueue();
 	private final List<LeavingRow> leaving = new ArrayList<>();
 	private byte pageDirection = 1;
 	private ScreenLayout layout;
@@ -89,22 +88,21 @@ public class ConfigShell implements UiView, RowContext {
 	private RowListView contentPane;
 	private UiButton doneButton;
 	private HeaderBar header;
-	private int zoom = 1, logicalWidth, logicalHeight;
 	private boolean opened;
-	private boolean closing;
-	private @Nullable Runnable closeAction;
 	private List<ConfigRow> outgoingRows = List.of();
 	private double outgoingScroll;
 	private int modelVersion;
-	private int lastWidth, lastHeight;
 	private @Nullable CaptureTarget capture;
-	private boolean suppressRebuildFx;
 	private boolean ready;
-	public ConfigShell(ConfigActions host, ConfigHandler<?, ?> handler, boolean backdropImmediate) {
+	public ConfigShell(ConfigActions host, ConfigHandler<?> handler, boolean backdropImmediate, UiContext ui) {
 		this.host = host;
 		this.backdropImmediate = backdropImmediate;
+		this.ui = ui;
+		var dialog = new DialogView();
+		overlays.add(popups).add(dialog).add(toast);
 		session = new EditingSession<>(handler);
 		search = new SearchSession(this, this::clearSearch);
+		closeFlow = new CloseFlow(host, ui, session, dialog, () -> model, this::dismissTransients);
 	}
 	private void revealRows(List<ConfigRow> rows) {
 		for (var i = 0; i < rows.size(); i++) {
@@ -112,17 +110,28 @@ public class ConfigShell implements UiView, RowContext {
 			rows.get(i).reveal(UiMotion.CONTENT_ROWS_DELAY + stagger);
 		}
 	}
+	private static void rememberSelectedTab(FileKey key, String tabKey) {
+		if (!LAST_SELECTED.containsKey(key) && LAST_SELECTED.size() >= LAST_SELECTED_LIMIT) {
+			var oldest = LAST_SELECTED.keySet().iterator();
+			oldest.next();
+			oldest.remove();
+		}
+		LAST_SELECTED.put(key, tabKey);
+	}
 	private void selectRememberedTab() {
-		if (lastSelectedCategory == null) return;
+		var remembered = LAST_SELECTED.get(fileKey());
+		if (remembered == null) return;
 		var tabs = model.tabs();
 		for (var i = 0; i < tabs.size(); i++)
-			if (tabs.get(i).node == lastSelectedCategory) {
+			if (tabs.get(i).group.key().equals(remembered)) {
 				model.setActive(i);
 				return;
 			}
 	}
+	private FileKey fileKey() {
+		return new FileKey(session.modId(), session.fileName());
+	}
 	private void updateSearch(String query) {
-		if (!removals.isEmpty()) rebuildActiveTab();
 		dropLeavingRows();
 		search.setQuery(query);
 		search.rebuild(model, modelVersion);
@@ -138,44 +147,30 @@ public class ConfigShell implements UiView, RowContext {
 			dropLeavingRows();
 			return;
 		}
-		startLeavingRows(before, search.rows());
+		leaveRows(before, search.rows());
 	}
-	/** 结果里消失的值行先收起；合并视图会在动画结束前继续渲染它们。 */
-	private void startLeavingRows(List<ConfigRow> before, List<ConfigRow> after) {
-		var afterById = new HashMap<Object, ConfigRow>();
+	private void leaveRows(List<ConfigRow> before, List<ConfigRow> after) {
 		var afterSet = Collections.newSetFromMap(new IdentityHashMap<ConfigRow, Boolean>());
-		for (var row : after) {
-			afterSet.add(row);
-			var id = row.identity();
-			if (id != null) afterById.put(id, row);
-		}
-		// 撤销等操作可能让正在退出的行重新回到结果里
+		afterSet.addAll(after);
 		leaving.removeIf(item -> {
 			var row = item.row();
-			var id = row.identity();
-			if (!afterSet.contains(row) && (id == null || !afterById.containsKey(id))) return false;
+			if (!afterSet.contains(row)) return false;
 			row.cancelExit();
 			return true;
 		});
 		for (var i = 0; i < before.size(); i++) {
 			var row = before.get(i);
-			if (!(row instanceof ValueRow) || row.exiting()) continue;
-			var id = row.identity();
-			if (id != null && afterById.containsKey(id) || afterSet.contains(row)) continue;
+			if (row.exiting() || afterSet.contains(row)) continue;
 			ConfigRow anchor = null;
 			for (var j = i + 1; j < before.size() && anchor == null; j++) {
 				var next = before.get(j);
-				var nextId = next.identity();
-				if (nextId != null) anchor = afterById.get(nextId);
-				if (anchor == null && afterSet.contains(next)) anchor = next;
+				if (afterSet.contains(next)) anchor = next;
 			}
-			// 结果清空时提示行是新实例，把离开的行放在它上方
 			if (anchor == null && after.size() == 1 && after.get(0) instanceof SearchEmptyRow) anchor = after.get(0);
 			row.onExit();
 			leaving.add(new LeavingRow(row, anchor));
 		}
 	}
-	/** 待离开的行只是暂时不显示，清空时要把行本身恢复到正常状态。 */
 	private void dropLeavingRows() {
 		for (var item : leaving) item.row().cancelExit();
 		leaving.clear();
@@ -203,10 +198,10 @@ public class ConfigShell implements UiView, RowContext {
 		var tab = model.activeTab();
 		if (tab == null) return;
 		var restores = new ArrayList<Runnable>();
-		for (var row : tab.rows)
+		for (var row : List.copyOf(tab.rows))
 			if (row instanceof ValueRow valueRow && valueRow.canReset()) {
 				var node = valueRow.node();
-				var previous = node.copyForEditing(node.getEditingValue(session.config()));
+				var previous = node.copyForEditing(node.getEditingValue());
 				valueRow.resetToDefault();
 				restores.add(() -> node.setEditingValue(previous));
 			}
@@ -214,12 +209,12 @@ public class ConfigShell implements UiView, RowContext {
 		refresh();
 		toast.info(
 			Translation.pageResetToast(restores.size()), Translation.UNDO_TOOLTIP, () -> {
-				removals.flush();   // 先执行挂起的集合重置，否则恢复出的列表会被随后执行的重置覆盖
 				for (var restore : restores) restore.run();
 				rebuildActiveTab();
 				toast.info(Translation.TOAST_UNDONE);
 			}
 		);
+		toast.focusAction(ui.focus);
 	}
 	private void openRowMenu(ValueRow row, double mouseX, double mouseY) {
 		var items = new ArrayList<Item>();
@@ -230,7 +225,6 @@ public class ConfigShell implements UiView, RowContext {
 		openPopup(menu);
 	}
 	private void selectTab(int index) {
-		if (!removals.isEmpty()) rebuildActiveTab();
 		closeDropdown();
 		var wasFiltering = search.filtering();
 		if (index == model.activeIndex()) {
@@ -260,8 +254,7 @@ public class ConfigShell implements UiView, RowContext {
 			ui.focus.clear();
 			return;
 		}
-		lastSelectedCategory = next.node;
-		// 筛选结果跨分类，只改当前分类，保留筛选条件和列表位置
+		rememberSelectedTab(fileKey(), next.group.key());
 		if (!wasFiltering) {
 			next.clampScroll(layout.content.height(), layout.content.width());
 			contentPane.setScroll(next.scroll);
@@ -269,23 +262,16 @@ public class ConfigShell implements UiView, RowContext {
 		}
 		ui.focus.clear();
 	}
-	private void recomputeZoom() {
-		zoom = UiPrefs.zoom(host.guiWidth(), host.guiHeight());
-		logicalWidth = Math.max(1, host.guiWidth() / zoom);
-		logicalHeight = Math.max(1, host.guiHeight() / zoom);
-	}
 	private boolean key(Key key) {
-		if (closing) return true;
+		if (closeFlow.closing()) return true;
 		var keyCode = key.keyCode();
-		if (dialog.open()) return dialog.keyPressed(key);
+		if (overlays.keyPressed(ui, key)) return true;
 		if (capture != null && capture.captureKey(keyCode)) return true;
-		var popup = activePopup();
-		if (popup != null && popup.popupKeyPressed(ui, key)) return true;
 		if (keyCode == InputConstants.KEY_ESCAPE) {
 			var focused = ui.focus.current();
 			if (focused instanceof UiTextField field) {
 				if (field != header.searchField()) {
-					field.keyPressed(ui, key);   // 编辑中先退出编辑
+					field.keyPressed(ui, key);
 					return true;
 				}
 				if (!field.value().isEmpty() || search.changedOnly()) {
@@ -303,7 +289,10 @@ public class ConfigShell implements UiView, RowContext {
 			ui.focus.move(host.shiftDown() ? -1 : 1);
 			return true;
 		}
+		if (sidebar.handleKey(ui, keyCode)) return true;
 		if (header.keyPressed(ui, key)) return true;
+		var focused = ui.focus.current();
+		if (focused instanceof UiControl control && control.navigationKey(ui, key)) return true;
 		switch (keyCode) {
 			case InputConstants.KEY_UP, InputConstants.KEY_DOWN, InputConstants.KEY_HOME, InputConstants.KEY_END -> {
 				if (navigateRow(keyCode)) return true;
@@ -318,6 +307,11 @@ public class ConfigShell implements UiView, RowContext {
 		if (header.closeKeyPressed(ui, key)) return true;
 		for (var row : activeRows()) if (row.keyPressed(ui, key)) return true;
 		for (var control : footer.controls()) if (control.keyPressed(ui, key)) return true;
+		if (keyCode == InputConstants.KEY_LEFT || keyCode == InputConstants.KEY_RIGHT) {
+			ui.setFocusVisible(true);
+			ui.focus.move(keyCode == InputConstants.KEY_LEFT ? -1 : 1);
+			return true;
+		}
 		if (keyCode == InputConstants.KEY_BACKSPACE) {
 			onClose();
 			return true;
@@ -328,10 +322,9 @@ public class ConfigShell implements UiView, RowContext {
 	public void init() {
 		capture = null;
 		pointer.clear();
+		overlays.clearInput();
 		popups.clear();
-		removals.flush();
 		dropLeavingRows();
-		suppressRebuildFx = false;
 		outgoingRows = List.of();
 		ui.setDragOwner(null);
 		ui.focus.clear();
@@ -344,23 +337,18 @@ public class ConfigShell implements UiView, RowContext {
 			windowAnim.start(0, 1, UiMotion.ENTER);
 			riseAnim.start(UiMotion.RISE, 0, UiMotion.ENTER);
 		} else {
-			closing = false;
-			closeAction = null;
+			closeFlow.resetForReopen();
 			backdropAnim.snap(1);
-			closeAnim.snap(1);
 			windowAnim.snap(1);
 			riseAnim.snap(0);
 		}
-		recomputeZoom();
-		layout = new ScreenLayout(logicalWidth, logicalHeight, session.handler().getMenuOptions().icon() != null);
-		lastWidth = host.guiWidth();
-		lastHeight = host.guiHeight();
+		layout = new ScreenLayout(ui.viewportWidth(), ui.viewportHeight(), session.handler().getMenuOptions().icon() != null);
 		session.buildKeybindCategory();
 		model = new ConfigUiModel(this);
 		model.build(session.categories());
 		modelVersion++;
 		selectRememberedTab();
-		doneButton = new UiButton(Translation.DONE_LABEL.copy().withStyle(UiStyle.BOLD), Style.PRIMARY, this::done);
+		doneButton = new UiButton(Translation.DONE_LABEL.copy().withStyle(UiStyle.BOLD), Style.PRIMARY, closeFlow::done);
 		header = new HeaderBar(this::onClose, this::undoAll, this::openPageMenu, this::updateSearch, this::toggleChanged);
 		sidebar = new SidebarView(model, this::selectTab);
 		showcase = new ShowcaseView(session.handler().getMenuOptions().icon());
@@ -381,10 +369,7 @@ public class ConfigShell implements UiView, RowContext {
 	@Override
 	public void resize() {
 		if (model == null) return;
-		recomputeZoom();
-		layout = new ScreenLayout(logicalWidth, logicalHeight, session.handler().getMenuOptions().icon() != null);
-		lastWidth = host.guiWidth();
-		lastHeight = host.guiHeight();
+		layout = new ScreenLayout(ui.viewportWidth(), ui.viewportHeight(), session.handler().getMenuOptions().icon() != null);
 		sidebar.setBounds(layout.tabs);
 		footer.setBounds(layout.footer);
 		contentPane.setBounds(contentPaneBounds());
@@ -396,38 +381,18 @@ public class ConfigShell implements UiView, RowContext {
 		}
 	}
 	@Override
-	public void frame(@NotNull GuiGraphics gui, int mouseX, int mouseY, float seconds) {
+	public void frame() {
 		if (!ready) return;
 		ui.onRefresh(this::refresh);
-		var virtualX = mouseX / (double) zoom;
-		var virtualY = mouseY / (double) zoom;
-		ui.beginFrame(gui, seconds, virtualX, virtualY);
-		ui.viewport(logicalWidth, logicalHeight);
-		backdropAnim.update(seconds);
-		windowAnim.update(seconds);
-		riseAnim.update(seconds);
-		closeAnim.update(seconds);
-		if (!removals.isEmpty() && removals.finished()) {
-			suppressRebuildFx = true;
-			try {
-				rebuildActiveTab();
-			} finally {
-				suppressRebuildFx = false;
-			}
-		}
+		backdropAnim.update(ui.delta);
+		windowAnim.update(ui.delta);
+		riseAnim.update(ui.delta);
 		var painter = ui.painter;
-		painter.rect(0, 0, host.guiWidth(), host.guiHeight(), UiTheme.mulAlpha(UiTheme.BACKDROP_TOP, backdropAnim.value()));
-		if (closing && closeAnim.done()) {
-			var action = closeAction;
-			closing = false;
-			closeAction = null;
-			if (action != null) action.run();
-			return;
-		}
-		if (layout == null || lastWidth != host.guiWidth() || lastHeight != host.guiHeight()) resize();
-		var closeFactor = closeAnim.value();
-		painter.pushScale(zoom);
-		var rise = riseAnim.value() + (closing ? (1F - closeFactor) * UiMotion.CLOSE_DROP : 0);
+		painter.rect(0, 0, ui.viewportWidth(), ui.viewportHeight(), UiTheme.mulAlpha(UiTheme.BACKDROP_TOP, backdropAnim.value()));
+		if (closeFlow.tick(ui.delta)) return;
+		if (layout == null) resize();
+		var closeFactor = closeFlow.closeFactor();
+		var rise = riseAnim.value() + (closeFlow.closing() ? (1F - closeFactor) * UiMotion.CLOSE_DROP : 0);
 		painter.pushAlpha(windowAnim.value() * closeFactor);
 		painter.pushTranslate(0, rise);
 		painter.rect(layout.panel.x() + 4, layout.panel.y() + 4, layout.panel.width(), layout.panel.height(), UiTheme.SHADOW);
@@ -457,8 +422,8 @@ public class ConfigShell implements UiView, RowContext {
 		if (search.needsRebuild(modelVersion) && ui.dragOwner() == null) rebuildSearchResults();
 		var tab = model.activeTab();
 		contentPane.updateContentHeight();
-		pageOut.update(seconds);
-		pageIn.update(seconds);
+		pageOut.update(ui.delta);
+		pageIn.update(ui.delta);
 		if (!pageOut.done() && !outgoingRows.isEmpty()) renderOutgoing(ui, outgoingRows, outgoingScroll);
 		ui.painter.pushAlpha(pageIn.value());
 		ui.painter.pushTranslate((1F - pageIn.value()) * UiMotion.PAGE_SLIDE_IN * pageDirection, 0);
@@ -471,24 +436,20 @@ public class ConfigShell implements UiView, RowContext {
 		}
 		ui.painter.popTranslate();
 		ui.painter.popAlpha();
-		var focusables = new ArrayList<Target>();
+		var focusables = new ArrayList<Target>(sidebar.focusables());
 		contentPane.addFocusables(focusables);
 		focusables.addAll(header.focusables());
 		for (var control : footer.controls()) if (control.focusable()) focusables.add(control);
-		var openDropdown = popups.openDropdown();
-		if (openDropdown != null) focusables.add(openDropdown.filterField());
+		overlays.collectFocusables(focusables);
 		ui.focus.setOrder(focusables);
 		if (!search.filtering() && tab != null) tab.scroll = contentPane.scroll();
 		footer.render(ui);
 		focusRing.render(ui);
-		popups.render(ui);
+		overlays.tick(ui);
+		overlays.render(ui, Space.WINDOW);
 		painter.popTranslate();
 		painter.popAlpha();
-		if (dialog.open()) dialog.render(ui, logicalWidth, logicalHeight);
-		toast.update(ui, seconds);
-		toast.render(ui, logicalWidth, logicalHeight);
-		if (!closing) ui.renderTooltip();
-		painter.popScale();
+		overlays.render(ui, Space.SCREEN);
 	}
 	@Override
 	public boolean input(UiInputEvent event) {
@@ -506,21 +467,12 @@ public class ConfigShell implements UiView, RowContext {
 	}
 	@Override
 	public void onClose() {
-		if (closing) return;
-		closeDropdown();
-		capture = null;
-		if (isActiveValue()) {
-			beginClose(host::close);
-			return;
-		}
-		showDialog(() -> {
-			session.restoreTriggerKeybinds();
-			beginClose(host::close);
-		});
+		closeFlow.requestClose();
 	}
 	@Override
 	public void onRemoved() {
 		pointer.clear();
+		overlays.clearInput();
 		ui.setDragOwner(null);
 		ui.clearTooltip();
 	}
@@ -530,12 +482,32 @@ public class ConfigShell implements UiView, RowContext {
 		model.refreshAll();
 		if (doneButton == null) return;
 		search.markDirty();
-		var blockedReason = doneBlockedReason();
+		var blockedReason = closeFlow.blockedReason();
 		doneButton.tooltip(blockedReason);
-		doneButton.setEnabled(blockedReason == null || !session.editable() || isActiveValue());
+		doneButton.setEnabled(blockedReason == null || !session.editable() || session.isActiveValue());
 		var changed = model.changedCount();
 		header.setUndo(changed, session.editable());
 		header.setChanged(model.defaultChangedCount(), search.changedOnly());
+	}
+	@Override
+	public boolean showTooltip() {
+		return !closeFlow.closing();
+	}
+	public void reload() {
+		if (model == null) return;
+		closeDropdown();
+		dropLeavingRows();
+		outgoingRows = List.of();
+		session.reload();
+		model.build(session.categories());
+		modelVersion++;
+		search.markDirty();
+		refresh();
+		var tab = model.activeTab();
+		if (tab != null) {
+			tab.clampScroll(layout.content.height(), layout.content.width());
+			contentPane.setScroll(tab.scroll);
+		}
 	}
 	private UiBounds contentPaneBounds() {
 		var content = layout.content;
@@ -544,8 +516,8 @@ public class ConfigShell implements UiView, RowContext {
 	private Info headerInfo() {
 		var tab = model.activeTab();
 		return new Info(
-			session.root().modId(),
-			session.root().fileName(),
+			session.modId(),
+			session.fileName(),
 			session.restartType() != null,
 			search.filtering(),
 			search.count(),
@@ -570,16 +542,10 @@ public class ConfigShell implements UiView, RowContext {
 		ui.painter.popAlpha();
 	}
 	private boolean mouseDown(double mouseX, double mouseY, int button) {
-		if (closing) return true;
-		mouseX /= zoom;
-		mouseY /= zoom;
+		if (closeFlow.closing()) return true;
 		ui.setFocusVisible(false);
 		ui.pointer(mouseX, mouseY);
-		if (toast.mouseClicked(mouseX, mouseY, button)) return true;
-		if (dialog.open()) {
-			dialog.mouseDown(ui, pointer, mouseX, mouseY, button);
-			return true;
-		}
+		if (overlays.mouseDown(ui, mouseX, mouseY, button)) return true;
 		if (capture != null) {
 			capture.captureMouse(button);
 			return true;
@@ -596,14 +562,6 @@ public class ConfigShell implements UiView, RowContext {
 			return false;
 		}
 		if (button != 0) return false;
-		var popup = activePopup();
-		if (popup != null) {
-			if (popup.isOverPopup(mouseX, mouseY)) return popup.popupMouseClicked(ui, mouseX, mouseY, button);
-			var openDropdown = popups.openDropdown();
-			var onCell = openDropdown != null && openDropdown.bounds().contains(mouseX, mouseY);
-			closeDropdown();
-			if (onCell) return true;
-		}
 		if (header.press(pointer, ui, mouseX, mouseY, button)) return true;
 		if (pointer.press(ui, sidebar, mouseX, mouseY, button)) return true;
 		for (var control : footer.controls()) if (pointer.press(ui, control, mouseX, mouseY, button)) return true;
@@ -617,33 +575,23 @@ public class ConfigShell implements UiView, RowContext {
 	}
 	private boolean mouseUp(double mouseX, double mouseY, int button) {
 		if (button != 0) return false;
-		mouseX /= zoom;
-		mouseY /= zoom;
 		ui.pointer(mouseX, mouseY);
-		if (toast.mouseReleased(mouseX, mouseY, button)) return true;
+		if (overlays.mouseUp(ui, mouseX, mouseY, button)) return true;
 		if (pointer.pressed() != null) return pointer.release(ui, mouseX, mouseY, button);
-		var handled = false;
-		var popup = activePopup();
-		if (popup != null) handled = popup.popupMouseReleased(ui, mouseX, mouseY, button);
-		if (!handled) handled = contentPane.mouseReleased(ui, mouseX, mouseY, button);
-		// 左键释放意味着本次手势结束，无论控件是否消费都要清掉拖拽主体，避免残留吞掉后续点击
+		var handled = contentPane.mouseReleased(ui, mouseX, mouseY, button);
+		// 左键释放标志本次手势结束，无论控件是否消费都要清除拖拽主体，避免残留影响后续点击
 		ui.setDragOwner(null);
 		return handled;
 	}
 	private boolean mouseDrag(double mouseX, double mouseY, int button, double dragX, double dragY) {
-		mouseX /= zoom;
-		mouseY /= zoom;
 		ui.pointer(mouseX, mouseY);
+		if (overlays.capturesPointer()) return true;
 		if (ui.dragOwner() instanceof UiControl control) return control.mouseDragged(ui, mouseX, mouseY, button, dragX, dragY);
 		if (sidebar.mouseDragged(ui, mouseX, mouseY, button, dragX, dragY)) return true;
 		return contentPane.mouseDragged(ui, mouseX, mouseY, button, dragX, dragY);
 	}
 	private boolean scroll(double mouseX, double mouseY, double scrollY) {
-		if (dialog.open()) return true;
-		mouseX /= zoom;
-		mouseY /= zoom;
-		var popup = activePopup();
-		if (popup != null && popup.isOverPopup(mouseX, mouseY)) return popup.popupMouseScrolled(scrollY);
+		if (overlays.scroll(ui, mouseX, mouseY, scrollY)) return true;
 		if (layout.tabs.contains(mouseX, mouseY)) {
 			sidebar.wheel(scrollY);
 			return true;
@@ -651,10 +599,9 @@ public class ConfigShell implements UiView, RowContext {
 		return contentPane.mouseScrolled(ui, mouseX, mouseY, scrollY);
 	}
 	private boolean charType(char codePoint) {
-		if (closing || dialog.open()) return true;
+		if (closeFlow.closing()) return true;
+		if (overlays.charTyped(ui, codePoint)) return true;
 		if (capture != null) return true;
-		var popup = activePopup();
-		if (popup != null && popup.popupCharTyped(ui, codePoint)) return true;
 		if (header.searchField().charTyped(ui, codePoint)) return true;
 		for (var row : activeRows()) if (row.charTyped(ui, codePoint)) return true;
 		return false;
@@ -662,7 +609,10 @@ public class ConfigShell implements UiView, RowContext {
 	private boolean navigateRow(int keyCode) {
 		var rows = activeRows();
 		var controls = new ArrayList<UiControl>();
-		for (var row : rows) for (var control : row.controls()) if (control.focusable()) controls.add(control);
+		for (var row : rows) {
+			if (!row.bounds().intersects(layout.content)) continue;
+			for (var control : row.focusables()) if (control.focusable()) controls.add(control);
+		}
 		if (controls.isEmpty()) return false;
 		var current = ui.focus.current();
 		var index = current instanceof UiControl control ? controls.indexOf(control) : -1;
@@ -698,48 +648,9 @@ public class ConfigShell implements UiView, RowContext {
 		}
 		return merged;
 	}
-	private void showDialog(Runnable action) {
+	private void dismissTransients() {
 		closeDropdown();
 		capture = null;
-		dialog.open(Translation.QUIT_CONFIRM_TITLE, Translation.QUIT_CONFIRM_WARNING, action);
-		ui.focus.clear();
-	}
-	private void beginClose(Runnable action) {
-		closing = true;
-		closeAction = action;
-		closeAnim.start(1, 0, UiMotion.EXIT);
-	}
-	private void saveAndQuit() {
-		if (!session.editable()) return;
-		var restartType = session.restartType();
-		if (!session.save()) return;
-		if (restartType == RestartType.WORLD && !host.inWorld()) restartType = null;
-		if (restartType == null) {
-			beginClose(host::close);
-			return;
-		}
-		if (restartType == RestartType.WORLD) {
-			showRestartDialog(
-				Translation.RESTART_REQUIRED_WORLD,
-				host.localServer() ? Translation.RETURN_TO_MENU : UiText.translatable("menu.disconnect"),
-				() -> beginClose(host::disconnectGame)
-			);
-			return;
-		}
-		showRestartDialog(Translation.RESTART_REQUIRED_LABEL, Translation.QUIT_GAME, () -> beginClose(host::stopGame));
-	}
-	private void showRestartDialog(UiText body, UiText confirmLabel, Runnable confirmAction) {
-		closeDropdown();
-		capture = null;
-		ui.focus.clear();
-		dialog.open(
-			Translation.RESTART_REQUIRED_TITLE,
-			body,
-			confirmLabel,
-			Translation.IGNORE_RESTART_LABEL,
-			confirmAction,
-			() -> beginClose(host::close)
-		);
 	}
 	private void undoAll() {
 		session.resetAll();
@@ -747,109 +658,61 @@ public class ConfigShell implements UiView, RowContext {
 		for (var tab : model.tabs()) for (var row : tab.rows) if (row instanceof ValueRow valueRow) valueRow.wash();
 		toast.info(Translation.TOAST_UNDONE);
 	}
-	private void animateCollection(String collectionPath) {
-		if (model == null) return;
-		var tab = model.activeTab();
-		if (tab == null) return;
-		var prefix = collectionPath + "[";
-		for (var row : tab.rows) {
-			var id = row.identity();
-			if (id == null) continue;
-			var path = id.toString();
-			if (path.startsWith(prefix)) row.expandFrom(0);
-			else if (path.equals(collectionPath) && row instanceof ValueRow valueRow) valueRow.wash();
-		}
-	}
 	public void rebuildActiveTab() {
 		if (model == null) return;
 		closeDropdown();
 		dropLeavingRows();
-		var hadPending = !removals.isEmpty();
-		var expansions = removals.flush();
-		// 刚处理过删除/重置时，旧行的收缩比例属于已被移除的项，不能套到同路径的新行上
-		var quiet = suppressRebuildFx || hadPending;
 		var tab = model.activeTab();
-		// 筛选列表横跨所有分类，元素的进入/恢复动画和分页判断都要覆盖全部行
+		var before = tab == null ? List.<ConfigRow>of() : List.copyOf(tab.rows);
 		var oldIds = new HashSet<>();
-		var activeOldIds = new HashSet<>();
 		var expanding = new HashMap<Object, Float>();
 		for (var each : model.tabs())
 			for (var row : each.rows) {
-				var id = row.identity();
+				var id = row.stableKey();
 				if (id == null) continue;
 				oldIds.add(id);
-				if (each == tab) activeOldIds.add(id);
 				if (row.heightScale() < 1) expanding.put(id, row.heightScale());
 			}
 		model.rebuildAll();
 		modelVersion++;
-		var activeNewIds = new HashSet<>();
-		for (var each : model.tabs()) {
-			var newIds = new HashSet<>();
+		var after = tab == null ? List.<ConfigRow>of() : List.copyOf(tab.rows);
+		if (search.filtering()) dropLeavingRows();
+		else leaveRows(before, after);
+		for (var each : model.tabs())
 			for (var row : each.rows) {
-				var id = row.identity();
-				if (id != null) newIds.add(id);
-			}
-			for (var row : each.rows) {
-				var id = row.identity();
+				var id = row.stableKey();
 				if (id == null) continue;
-				if (!oldIds.contains(id)) {
-					if (!quiet) row.onEnter();
-				} else if (!quiet) {
+				if (!oldIds.contains(id)) row.onEnter();
+				else {
 					var scale = expanding.get(id);
 					if (scale != null) row.expandFrom(scale);
 				}
 			}
-			if (each == tab) activeNewIds = newIds;
-		}
-		if (!quiet && tab != null) for (var id : activeOldIds)
-			if (!activeNewIds.contains(id)) {
-				pageIn.start(0.5F, 1, UiMotion.TAB_ROWS_IN);
-				break;
-			}
-		// 筛选时列表滚动属于筛选结果，不能换成当前分类的存档位置
 		if (tab != null && !search.filtering()) {
 			tab.clampScroll(layout.content.height(), layout.content.width());
 			contentPane.setScroll(tab.scroll);
 		}
-		for (var path : expansions) animateCollection(path);
 		refresh();
 	}
-	private void done() {
-		if (!session.editable() || isActiveValue()) {
-			onClose();
-			return;
-		}
-		if (validate() != null || model.hasError()) return;   // 无效值不保存也不关闭
-		saveAndQuit();
-	}
-	private @Nullable UiText doneBlockedReason() {
-		if (!session.editable()) return Translation.tooltip(Translation.SAVE_UNAVAILABLE, Translation.SAVE_UNAVAILABLE_READ_ONLY);
-		if (validate() != null || model.hasError())
-			return Translation.tooltip(Translation.SAVE_UNAVAILABLE, Translation.SAVE_UNAVAILABLE_INVALID);
-		return null;
-	}
-	private @Nullable UiText validate() {
-		return session.validate();
-	}
-	private boolean isActiveValue() {
-		return session.isActiveValue();
+	@Override
+	public ConfigHandler<?> handler() {
+		return session.handler();
 	}
 	@Override
-	public ConfigHandler<?, ?> handler() {
-		return session.handler();
+	public ConfigSchema schema() {
+		return session.schema();
+	}
+	@Override
+	public ConfigValue value(String key) {
+		return session.value(key);
 	}
 	@Override
 	public Object config() {
 		return session.config();
 	}
 	@Override
-	public FileKey fileKey() {
-		return new FileKey(session.root().modId(), session.root().fileName());
-	}
-	@Override
 	public String modId() {
-		return session.root().modId();
+		return session.modId();
 	}
 	@Override
 	public boolean editable() {
@@ -858,6 +721,10 @@ public class ConfigShell implements UiView, RowContext {
 	@Override
 	public boolean lockable() {
 		return session.lockable();
+	}
+	@Override
+	public boolean supportsTriggerKeybinds() {
+		return session.supportsTriggerKeybinds();
 	}
 	@Override
 	public void rebuildTab() {
@@ -878,15 +745,6 @@ public class ConfigShell implements UiView, RowContext {
 		host.openColorPicker(color, alpha, onSelected);
 	}
 	@Override
-	public void exitRow(Object identity, Runnable action) {
-		if (removals.exitRow(identity, activeRows(), action)) rebuildActiveTab();
-	}
-	/** 收起一个集合的全部元素行，重建后让新的元素行重新展开；用于集合重置。 */
-	@Override
-	public void exitElements(String collectionPath, Runnable action) {
-		removals.exitElements(collectionPath, activeRows(), action);
-	}
-	@Override
 	public void openDropdown(UiDropdown dropdown) {
 		if (popups.openDropdown() == dropdown) {
 			closeDropdown();
@@ -899,12 +757,8 @@ public class ConfigShell implements UiView, RowContext {
 	public void closeDropdown() {
 		popups.close();
 	}
-	private @Nullable UiPopup activePopup() {
-		return popups.active();
-	}
 	private void openPopup(UiPopup popup) {
 		popups.open(popup);
 	}
-	/** {@code anchor} 是旧列表里排在它后面且仍然存在的行，用来在合并视图里保持原位。 */
 	private record LeavingRow(ConfigRow row, ConfigRow anchor) {}
 }

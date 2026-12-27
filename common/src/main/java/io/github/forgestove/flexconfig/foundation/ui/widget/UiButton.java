@@ -1,4 +1,5 @@
 package io.github.forgestove.flexconfig.foundation.ui.widget;
+import com.mojang.blaze3d.platform.InputConstants;
 import io.github.forgestove.flexconfig.api.menu.Accent;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiAnim;
@@ -8,7 +9,7 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiPainter;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiSound;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
-import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NonNull;
 
 import java.util.Locale;
 public class UiButton extends UiControl {
@@ -18,7 +19,7 @@ public class UiButton extends UiControl {
 	private final Runnable action;
 	private UiText label;
 	private boolean active;
-	public UiButton(@NotNull UiText label, @NotNull Style style, @NotNull Runnable action) {
+	public UiButton(@NonNull UiText label, @NonNull Style style, @NonNull Runnable action) {
 		this.label = label;
 		this.style = style;
 		this.action = action;
@@ -36,11 +37,13 @@ public class UiButton extends UiControl {
 		hover.update(ctx.delta);
 		var painter = ctx.painter;
 		if (style == Style.KEYBIND) {
+			setVisualBounds(bounds());
 			drawKeybind(ctx);
 			showTooltip(ctx);
 			return;
 		}
 		if (style == Style.GHOST || style == Style.TITLE) {
+			setVisualBounds(bounds());
 			if (hover.get() > 0.01 || down) painter.rect(bounds(), style == Style.TITLE ? 0x33000000 : UiTheme.ROW_HOVER);
 			var color = !enabled ? UiTheme.DISABLED : style == Style.TITLE ? UiTheme.TITLE_INK : UiTheme.TEXT_2;
 			var text = displayLabel(painter);
@@ -51,10 +54,20 @@ public class UiButton extends UiControl {
 			return;
 		}
 		UiBounds face;
+		pressedBounds(bounds(), down);
 		if (style == Style.PRIMARY) {
 			var palette = enabled ? palette(ctx.accent()) : PRIMARY_DISABLED;
 			var faceColor = !enabled ? palette.face : down ? palette.pressed : hover.get() > 0.5 ? palette.hover : palette.face;
-			face = painter.bevel(bounds(), UiTheme.WINDOW_EDGE, faceColor, palette.highlight, palette.shine, palette.depth, 2, down);
+			face = painter.bevel(
+				bounds(),
+				UiTheme.WINDOW_EDGE,
+				faceColor,
+				palette.highlight,
+				palette.shine,
+				palette.depth,
+				UiTheme.CONTROL_DEPTH,
+				down
+			);
 			drawLabel(ctx, enabled ? ctx.accent().ink() : 0xFF3A3830, face);
 		} else {
 			var palette = palette(ctx.accent());
@@ -65,7 +78,7 @@ public class UiButton extends UiControl {
 				fade(palette.highlight),
 				fade(palette.shine),
 				fade(palette.depth),
-				2,
+				UiTheme.CONTROL_DEPTH,
 				down
 			);
 			drawLabel(ctx, fade(style == Style.DANGER ? 0xFFFFFFFF : UiTheme.TITLE_INK), face);
@@ -83,16 +96,23 @@ public class UiButton extends UiControl {
 	public boolean keyPressed(UiContext ctx, Key key) {
 		if (!focusable() || !ctx.focus.is(this)) return false;
 		var keyCode = key.keyCode();
-		if (keyCode != 257 && keyCode != 32) return false;   // Enter / Space
+		if (keyCode != InputConstants.KEY_RETURN && keyCode != InputConstants.KEY_NUMPADENTER && keyCode != InputConstants.KEY_SPACE)
+			return false;
 		UiSound.click();
 		action.run();
 		return true;
 	}
+	public int labelWidth(UiPainter painter) {
+		return painter.textWidth(displayText());
+	}
 	private UiText displayLabel(UiPainter painter) {
-		var text = style == Style.PRIMARY ? label.replaceText(label.getString().toUpperCase(Locale.ROOT)) : label;
+		var text = displayText();
 		var max = bounds().width() - 8;
 		if (painter.textWidth(text) <= max) return text;
 		return text.replaceText(painter.trim(text.getString(), max));
+	}
+	private UiText displayText() {
+		return style == Style.PRIMARY ? label.replaceText(label.getString().toUpperCase(Locale.ROOT)) : label;
 	}
 	private void drawKeybind(UiContext ctx) {
 		var painter = ctx.painter;

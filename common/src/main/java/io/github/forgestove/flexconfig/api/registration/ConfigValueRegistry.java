@@ -1,12 +1,11 @@
 package io.github.forgestove.flexconfig.api.registration;
 import io.github.forgestove.flexconfig.foundation.FieldAccess;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.awt.Point;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
-/** 配置值类型的编解码注册表；后注册的具体类型优先于先注册的父类型。 */
-public final class ConfigValueRegistry {
+public class ConfigValueRegistry {
 	private static final List<Entry> ADAPTERS = new CopyOnWriteArrayList<>();
 	static {
 		register(Boolean.class, new BooleanAdapter());
@@ -56,6 +55,12 @@ public final class ConfigValueRegistry {
 		}
 	}
 	private static final class NumberAdapter implements ConfigValueAdapter<Object> {
+		private static boolean isIntegral(Class<?> type) {
+			return type == int.class || type == Integer.class
+				|| type == long.class || type == Long.class
+				|| type == byte.class || type == Byte.class
+				|| type == short.class || type == Short.class;
+		}
 		@Override
 		public Object encode(Object value) {
 			return value;
@@ -63,6 +68,7 @@ public final class ConfigValueRegistry {
 		@Override
 		public Object decode(Class<?> type, Object value) {
 			if (!(value instanceof Number num)) return null;
+			if (isIntegral(type) && !Double.isFinite(num.doubleValue())) return null;
 			if (type == int.class || type == Integer.class) return num.intValue();
 			if (type == long.class || type == Long.class) return num.longValue();
 			if (type == double.class || type == Double.class) return num.doubleValue();
@@ -114,7 +120,8 @@ public final class ConfigValueRegistry {
 		@Override
 		public Object decode(Class<?> type, Object value) {
 			if (value instanceof String string) return string;
-			return value instanceof Number number ? number.toString() : null;
+			if (!(value instanceof Number number)) return null;
+			return Double.isFinite(number.doubleValue()) ? number.toString() : null;
 		}
 		@Override
 		public String format(Class<?> type, Object value) {
@@ -163,7 +170,19 @@ public final class ConfigValueRegistry {
 				|| list.size() != 2
 				|| !(list.get(0) instanceof Number x)
 				|| !(list.get(1) instanceof Number y)) return null;
-			return new Point(x.intValue(), y.intValue());
+			var px = coord(x);
+			var py = coord(y);
+			return px == null || py == null ? null : new Point(px, py);
+		}
+		private static @Nullable Integer coord(Number number) {
+			if (number instanceof Double || number instanceof Float) {
+				var value = number.doubleValue();
+				if (!Double.isFinite(value) || value < Integer.MIN_VALUE || value > Integer.MAX_VALUE) return null;
+				return (int) value;
+			}
+			var value = number.longValue();
+			if (value < Integer.MIN_VALUE || value > Integer.MAX_VALUE) return null;
+			return (int) value;
 		}
 		@Override
 		public String format(Class<?> type, Object value) {

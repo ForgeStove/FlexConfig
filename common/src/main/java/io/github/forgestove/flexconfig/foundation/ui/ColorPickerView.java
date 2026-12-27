@@ -1,4 +1,5 @@
 package io.github.forgestove.flexconfig.foundation.ui;
+import com.mojang.blaze3d.platform.InputConstants;
 import io.github.forgestove.flexconfig.foundation.client.Translation;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Char;
 import io.github.forgestove.flexconfig.foundation.ui.UiInputEvent.Key;
@@ -18,7 +19,6 @@ import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton.Style;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiColorSlider;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiControl;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiTextField;
-import com.mojang.blaze3d.platform.InputConstants;
 
 import java.awt.Color;
 import java.util.ArrayList;
@@ -38,8 +38,8 @@ public class ColorPickerView extends UiScreenView {
 	private float hue, saturation = 1F, brightness = 1F;
 	private int alpha = 255;
 	private UiBounds panel = UiBounds.EMPTY, preview = UiBounds.EMPTY;
-	public ColorPickerView(ConfigHost host, int initialColor, boolean hasAlpha, IntConsumer onColorSelected) {
-		super(host, Translation.COLOR_PICKER_TOOLTIP);
+	public ColorPickerView(ConfigHost host, UiContext ui, int initialColor, boolean hasAlpha, IntConsumer onColorSelected) {
+		super(host, ui, Translation.COLOR_PICKER_TOOLTIP);
 		this.hasAlpha = hasAlpha;
 		updateHSBFromColor(initialColor);
 		hex = new UiTextField(hexOf(colorFromHSB()));
@@ -143,11 +143,11 @@ public class ColorPickerView extends UiScreenView {
 		hex.setValue(hexOf(colorFromHSB()));
 	}
 	@Override
-	protected void renderUi(UiContext ui, int mouseX, int mouseY, float seconds) {
+	protected void renderUi(UiContext ui) {
 		ui.onRefresh(() -> {});
 		layout();
 		var painter = painter();
-		painter.rect(0, 0, logicalWidth, logicalHeight, UiTheme.BACKDROP_TOP);
+		painter.rect(0, 0, ui.viewportWidth(), ui.viewportHeight(), UiTheme.BACKDROP_TOP);
 		painter.rect(panel.x() + 4, panel.y() + 4, panel.width(), panel.height(), UiTheme.SHADOW);
 		painter.rect(panel.x() + 2, panel.y() + 2, panel.width(), panel.height(), UiTheme.SHADOW);
 		painter.border(panel.x() - 1, panel.y() - 1, panel.width() + 2, panel.height() + 2, UiTheme.WINDOW_EDGE);
@@ -192,7 +192,7 @@ public class ColorPickerView extends UiScreenView {
 			+ UiTheme.GAP
 			+ ACTION_HEIGHT
 			+ PAD;
-		panel = new UiBounds((logicalWidth - width) / 2, (logicalHeight - height) / 2, width, height);
+		panel = new UiBounds((ui.viewportWidth() - width) / 2, (ui.viewportHeight() - height) / 2, width, height);
 		var top = panel.y() + UiTheme.HEADER_HEIGHT + PAD;
 		preview = new UiBounds(panel.x() + (panel.width() - PREVIEW_SIZE) / 2, top, PREVIEW_SIZE, PREVIEW_SIZE);
 		var rowX = panel.x() + (panel.width() - COLUMN_WIDTH) / 2;
@@ -216,8 +216,7 @@ public class ColorPickerView extends UiScreenView {
 		for (var i = 0; i < bounds.width(); i++) {
 			var t = bounds.width() == 1 ? 0F : (float) i / (bounds.width() - 1);
 			var segment = Math.min(HUE_STOPS.length - 2, (int) (t * 6));
-			painter.rect(bounds.x() + i, bounds.y(), 1, bounds.height(), lerp(t * 6 - segment, HUE_STOPS[segment],
-				HUE_STOPS[segment + 1]));
+			painter.rect(bounds.x() + i, bounds.y(), 1, bounds.height(), lerp(t * 6 - segment, HUE_STOPS[segment], HUE_STOPS[segment + 1]));
 		}
 	}
 	private void saturationTrack(UiPainter painter, UiBounds bounds) {

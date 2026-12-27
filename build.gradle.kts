@@ -14,6 +14,7 @@ subprojects {
 		maven("https://repo.spongepowered.org/repository/maven-public")
 		mavenLocal()
 		mavenCentral()
+		maven("https://api.modrinth.com/maven") { content { includeGroup("maven.modrinth") } }
 	}
 	plugins.withId("java") {
 		extensions.configure<JavaPluginExtension> {
@@ -21,9 +22,13 @@ subprojects {
 			withSourcesJar()
 		}
 		tasks.named<Jar>("jar") { from(rootProject.file("LICENSE")) }
-		tasks.named<Test>("test") { failOnNoDiscoveredTests.set(false) }
+		tasks.named<Test>("test") {
+			failOnNoDiscoveredTests.set(false)
+			useJUnitPlatform()
+		}
 		dependencies {
 			add("compileOnly", "com.demonwav.mcdev:annotations:${p("mcdevAnnotationsVersion")}")
+			add("compileOnly", "org.jspecify:jspecify:${p("jspecifyVersion")}")
 		}
 		if(path == ":common") return@withId
 		val commonJava = configurations.create("commonJava") { isCanBeResolved = true }

@@ -64,6 +64,7 @@ public class UiToggle extends UiControl {
 			painter.rect(ox + 5, ty + 5, 1, 4, mark);
 		}
 		var knobFace = !enabled ? 0xFFD0D1D4 : down ? 0xFFB1B2B5 : hover.get() > 0.5 ? 0xFFF4F6F9 : 0xFFD0D1D4;
+		pressedBounds(new UiBounds(knobX, ty + TRACK_HEIGHT - KNOB, knobWidth, KNOB), down);
 		painter.bevel(
 			new UiBounds(knobX, ty + TRACK_HEIGHT - KNOB, knobWidth, KNOB),
 			outline,
@@ -71,7 +72,7 @@ public class UiToggle extends UiControl {
 			0xFFECECED,
 			0xFFE2E3E5,
 			enabled ? 0xFF58585A : 0xFFB1B2B5,
-			2,
+			UiTheme.CONTROL_DEPTH,
 			down
 		);
 	}

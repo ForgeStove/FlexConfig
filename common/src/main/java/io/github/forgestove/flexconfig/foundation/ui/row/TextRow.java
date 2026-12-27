@@ -1,5 +1,5 @@
 package io.github.forgestove.flexconfig.foundation.ui.row;
-import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
+import io.github.forgestove.flexconfig.foundation.schema.ConfigValue;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import io.github.forgestove.flexconfig.foundation.ui.model.RowContext;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiTextField;
@@ -13,7 +13,7 @@ public class TextRow extends ValueRow {
 	private final Function<Object, String> formatter;
 	public TextRow(
 		RowContext ctx,
-		ValueConfigNode node,
+		ConfigValue node,
 		Function<String, Object> parser,
 		Predicate<String> validator,
 		Function<Object, String> formatter
@@ -22,7 +22,7 @@ public class TextRow extends ValueRow {
 	}
 	public TextRow(
 		RowContext ctx,
-		ValueConfigNode node,
+		ConfigValue node,
 		Function<String, Object> parser,
 		Predicate<String> validator,
 		Function<Object, String> formatter,

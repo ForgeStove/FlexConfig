@@ -1,5 +1,5 @@
 package io.github.forgestove.flexconfig.foundation;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 public record ElementType(Class<?> raw, @Nullable ElementType element) {

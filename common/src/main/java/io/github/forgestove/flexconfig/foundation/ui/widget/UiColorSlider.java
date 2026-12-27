@@ -35,14 +35,16 @@ public class UiColorSlider extends UiControl {
 		track.render(painter, trackBounds.inset(1, 1));
 		var knobX = Math.round(knobCenter()) - KNOB_W / 2;
 		var face = dragging ? 0xFFB1B2B5 : hover.get() > 0.5 ? 0xFFF4F6F9 : 0xFFD0D1D4;
+		var knob = new UiBounds(knobX, bounds().y() + (bounds().height() - KNOB_H) / 2 - 1, KNOB_W, KNOB_H);
+		pressedBounds(knob, dragging);
 		painter.bevel(
-			new UiBounds(knobX, bounds().y() + (bounds().height() - KNOB_H) / 2 - 1, KNOB_W, KNOB_H),
+			knob,
 			UiTheme.WINDOW_EDGE,
 			face,
 			0xFFECECED,
 			0xFFE2E3E5,
 			0xFF58585A,
-			2,
+			UiTheme.CONTROL_DEPTH,
 			dragging
 		);
 	}

@@ -5,11 +5,13 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiFocus.Target;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiPointerTarget;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
-import org.jetbrains.annotations.Nullable;
+import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
+import org.jspecify.annotations.Nullable;
 public abstract class UiControl implements Target, UiPointerTarget {
 	protected boolean enabled = true, visible = true;
 	protected boolean down;
 	private UiBounds bounds = UiBounds.EMPTY;
+	private UiBounds visualBounds = UiBounds.EMPTY;
 	private UiBounds pressBounds = UiBounds.EMPTY;
 	private UiText tooltip;
 	public UiBounds bounds() {
@@ -17,10 +19,22 @@ public abstract class UiControl implements Target, UiPointerTarget {
 	}
 	public void setBounds(UiBounds bounds) {
 		this.bounds = bounds;
+		visualBounds = bounds;
+	}
+	protected void setVisualBounds(UiBounds bounds) {
+		visualBounds = bounds;
+	}
+	protected void pressedBounds(UiBounds bounds, boolean pressed) {
+		if (!pressed) {
+			visualBounds = bounds;
+			return;
+		}
+		var top = bounds.y() + UiTheme.CONTROL_DEPTH;
+		visualBounds = new UiBounds(bounds.x(), top, bounds.width(), bounds.height() - UiTheme.CONTROL_DEPTH);
 	}
 	@Override
 	public UiBounds focusBounds() {
-		return bounds;
+		return visualBounds;
 	}
 	public boolean visible() {
 		return visible;
@@ -39,6 +53,9 @@ public abstract class UiControl implements Target, UiPointerTarget {
 	}
 	public boolean down() {
 		return down;
+	}
+	public void clearPressed() {
+		down = false;
 	}
 	public boolean releasedWithin(double mouseX, double mouseY) {
 		return bounds.contains(mouseX, mouseY) || pressBounds.contains(mouseX, mouseY);
@@ -60,6 +77,9 @@ public abstract class UiControl implements Target, UiPointerTarget {
 	@Override
 	public void markPressed() {
 		pressBounds = bounds;
+	}
+	public boolean navigationKey(UiContext ctx, Key key) {
+		return false;
 	}
 	public boolean keyPressed(UiContext ctx, Key key) {
 		return false;

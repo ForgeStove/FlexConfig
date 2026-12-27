@@ -1,8 +1,7 @@
 package io.github.forgestove.flexconfig.foundation.ui.core;
 import io.github.forgestove.flexconfig.api.menu.Accent;
 import net.minecraft.Util;
-import net.minecraft.client.gui.GuiGraphics;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.function.Supplier;
 public class UiContext {
@@ -30,8 +29,8 @@ public class UiContext {
 	public void setAccent(Accent accent) {
 		this.accent = accent;
 	}
-	public void beginFrame(GuiGraphics gui, float delta, double mouseX, double mouseY) {
-		painter = new UiPainter(gui);
+	public void beginFrame(UiPainter painter, float delta, double mouseX, double mouseY) {
+		this.painter = painter;
 		this.delta = delta;
 		pointer(mouseX, mouseY);
 		hoveredOwner = null;
@@ -40,6 +39,12 @@ public class UiContext {
 	public void viewport(int width, int height) {
 		viewportWidth = width;
 		viewportHeight = height;
+	}
+	public int viewportWidth() {
+		return viewportWidth;
+	}
+	public int viewportHeight() {
+		return viewportHeight;
 	}
 	public void pointer(double mouseX, double mouseY) {
 		this.mouseX = mouseX;
@@ -122,7 +127,7 @@ public class UiContext {
 		}
 		tooltipFade.update(delta);
 		var text = shownContent == null ? null : shownContent.get();
-		if (text == null) {
+		if (text == null || text.isEmpty()) {
 			if (shownFor != null && tooltipFade.target() > 0) tooltipFade.start(tooltipFade.value(), 0, UiMotion.TOOLTIP_FADE);
 			shownFor = null;
 			return;

@@ -8,7 +8,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.function.Function;
 public class FabricClientPayloadReceiver implements ClientPayloadReceiver {
@@ -24,11 +24,10 @@ public class FabricClientPayloadReceiver implements ClientPayloadReceiver {
 			(client, networkHandler, buf, sender) -> {
 				var payload = decoder.apply(buf);
 				var context = new FabricClientContext(client);
-				context.enqueue(() -> handler.handle(payload, context));
+				handler.handle(payload, context);
 			}
 		);
 	}
-	/** 客户端侧实现；客户端没有服务端玩家，所以 {@link #player()} 恒为 {@code null}。 */
 	private record FabricClientContext(Minecraft client) implements PayloadContext {
 		@Override
 		public @Nullable ServerPlayer player() {

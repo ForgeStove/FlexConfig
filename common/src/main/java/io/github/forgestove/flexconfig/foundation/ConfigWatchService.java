@@ -1,7 +1,7 @@
 package io.github.forgestove.flexconfig.foundation;
 import io.github.forgestove.flexconfig.api.ConfigType;
 import io.github.forgestove.flexconfig.api.FileKey;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -16,7 +16,9 @@ public class ConfigWatchService {
 	public static final int INTERVAL_TICKS = 20;
 	private static final Map<FileKey, Long> STAMPS = new HashMap<>();
 	public static void markCurrent(FileKey key) {
-		var path = handlerPath(key);
+		markCurrent(key, handlerPath(key));
+	}
+	public static void markCurrent(FileKey key, @Nullable Path path) {
 		if (path == null || !Files.exists(path)) {
 			STAMPS.remove(key);
 			return;
@@ -45,8 +47,8 @@ public class ConfigWatchService {
 			} catch (IOException e) {
 				continue;
 			}
-			var previous = STAMPS.put(key, stamp);
-			if (previous != null && previous != stamp) changed.add(key);
+			var previous = STAMPS.get(key);
+			if (previous == null || previous != stamp) changed.add(key);
 		}
 		return changed;
 	}

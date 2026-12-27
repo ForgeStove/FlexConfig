@@ -1,4 +1,5 @@
 package io.github.forgestove.flexconfig;
+import io.github.forgestove.flexconfig.foundation.demo.DemoRegistration;
 import io.github.forgestove.flexconfig.foundation.network.ConfigNetwork;
 import io.github.forgestove.flexconfig.foundation.server.ServerLifecycleHandler;
 import io.github.forgestove.flexconfig.platform.FabricPayloads;
@@ -9,6 +10,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 public class FabricEvents implements ModInitializer {
 	@Override
 	public void onInitialize() {
+		DemoRegistration.registerServer();
 		ConfigNetwork.register(new FabricPayloads());
 		ServerLifecycleEvents.SERVER_STARTING.register(server -> {
 			ServerLifecycleHandler.onServerAboutToStart(server);

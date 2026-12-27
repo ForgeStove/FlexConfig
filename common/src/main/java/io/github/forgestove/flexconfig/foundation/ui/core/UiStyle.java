@@ -1,5 +1,5 @@
 package io.github.forgestove.flexconfig.foundation.ui.core;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 public record UiStyle(
 	@Nullable Integer color,
 	@Nullable Boolean bold,

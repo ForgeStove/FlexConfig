@@ -1,14 +1,13 @@
 package io.github.forgestove.flexconfig.foundation.ui.model;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
-import io.github.forgestove.flexconfig.foundation.ui.factory.EntryKeybind;
+import io.github.forgestove.flexconfig.foundation.keybind.EntryKeybind;
 import io.github.forgestove.flexconfig.foundation.ui.factory.KeybindState;
-import io.github.forgestove.flexconfig.foundation.ui.factory.Keybinds;
+import io.github.forgestove.flexconfig.foundation.client.MinecraftKeybinds;
 import io.github.forgestove.flexconfig.foundation.ui.row.ConfigRow;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-/** 同页行间与原版按键的冲突检查。 */
 public class KeybindConflictIndex {
 	public static void apply(List<ConfigRow> rows) {
 		var aware = new ArrayList<KeybindConflictAware>();
@@ -30,15 +29,25 @@ public class KeybindConflictIndex {
 				continue;
 			}
 			var physical = keybind.physicalKey();
-			var registered = Keybinds.support().registeredUsages(physical);
-			var conflict = localCount.getOrDefault(physical, 0) > 1 || registered.size() > 1;
+			var registered = MinecraftKeybinds.INSTANCE.registeredUsages(physical);
+			var self = target.displayTitle().getString();
+			var registeredOthers = new ArrayList<UiText>(registered.size());
+			var skippedSelf = false;
+			for (var usage : registered) {
+				if (!skippedSelf && usage.getString().equals(self)) {
+					skippedSelf = true;
+					continue;
+				}
+				registeredOthers.add(usage);
+			}
+			var conflict = localCount.getOrDefault(physical, 0) > 1 || !registeredOthers.isEmpty();
 			if (!conflict) {
 				target.applyConflict(KeybindState.BOUND, List.of());
 				continue;
 			}
 			var usages = new ArrayList<UiText>();
 			for (var other : localUsages.getOrDefault(physical, List.of())) if (other != target) usages.add(other.displayTitle());
-			usages.addAll(registered);
+			usages.addAll(registeredOthers);
 			target.applyConflict(KeybindState.CONFLICT, usages);
 		}
 	}

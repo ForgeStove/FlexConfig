@@ -27,6 +27,7 @@ public class UiTheme {
 	public static final int LOCKED = 0xFF7E7F80;
 	public static final int ROW_HOVER = 0xFF505152;
 	public static final int ROW_PRESS = 0xFF3C3D3E;
+	public static final int TAB_PRESS = 0xFF242425;
 	public static final int TRACK_LIGHT = 0xFF3A3B3C;
 	public static final int SECONDARY_FACE = 0xFFD0D1D4;
 	public static final int SECONDARY_TOP = 0xFFE3E4E6;
@@ -39,6 +40,7 @@ public class UiTheme {
 	public static final int SECTION_HEIGHT = 22;
 	public static final int GROUP_HEIGHT = 22;
 	public static final int CONTROL_HEIGHT = 16;
+	public static final int CONTROL_DEPTH = 2;
 	public static final int CONTROL_WIDTH = 110;
 	public static final int ACTION_SIZE = 16;
 	public static final int GAP = 4;

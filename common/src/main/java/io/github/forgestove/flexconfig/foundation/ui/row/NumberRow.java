@@ -1,5 +1,5 @@
 package io.github.forgestove.flexconfig.foundation.ui.row;
-import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
+import io.github.forgestove.flexconfig.foundation.schema.ConfigValue;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import io.github.forgestove.flexconfig.foundation.ui.model.RowContext;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiTextField;
@@ -14,7 +14,7 @@ public class NumberRow extends ValueRow {
 	private boolean parseError;
 	public NumberRow(
 		RowContext ctx,
-		ValueConfigNode node,
+		ConfigValue node,
 		Function<String, Object> parser,
 		Predicate<String> validator,
 		Function<Object, String> formatter
@@ -47,11 +47,11 @@ public class NumberRow extends ValueRow {
 	public void refresh() {
 		super.refresh();
 		field.setError(parseError || state.validationError != null);
-		if (parseError) return;   // 正在输入的半成品（"1." / "-"）不能被格式化回填
+		if (parseError) return;   // 输入过程中的不完整文本（"1." / "-"）不能被格式化回填
 		var expected = formatter.apply(value());
 		if (field.value().equals(expected)) return;
 		try {
-			if (parser.apply(field.value()).equals(value())) return;   // 用户输入等价文本（如 01），不打断
+			if (parser.apply(field.value()).equals(value())) return;   // 用户输入与当前值等价的文本（如 01）时不打断
 		} catch (RuntimeException ignored) {}
 		field.setValue(expected);
 	}

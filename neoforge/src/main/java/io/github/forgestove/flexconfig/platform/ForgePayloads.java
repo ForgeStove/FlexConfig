@@ -10,14 +10,16 @@ import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkEvent;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 public class ForgePayloads implements PayloadRegistrarService {
 	private static final Map<String, SimpleChannel> CHANNELS = new HashMap<>();
+	private static final Map<String, PayloadHandler<?>> CLIENT_HANDLERS = new ConcurrentHashMap<>();
 	static SimpleChannel channel(String name) {
 		var version = NetworkRegistry.acceptMissingOr(FlexConfig.NETWORK_VERSION::equals);
 		return CHANNELS.computeIfAbsent(
@@ -32,20 +34,8 @@ public class ForgePayloads implements PayloadRegistrarService {
 	static @Nullable SimpleChannel find(String name) {
 		return CHANNELS.get(name);
 	}
-	private static <P extends NetworkPayload> void register(
-		String name,
-		Class<P> type,
-		Function<FriendlyByteBuf, P> decoder,
-		PayloadHandler<P> handler,
-		NetworkDirection direction
-	) {
-		channel(name).registerMessage(
-			0, type, NetworkPayload::encode, decoder, (payload, supplier) -> {
-				var context = supplier.get();
-				context.enqueueWork(() -> handler.handle(payload, new ForgeContext(context)));
-				context.setPacketHandled(true);
-			}, Optional.of(direction)
-		);
+	public static void registerClientHandler(String channel, PayloadHandler<?> handler) {
+		CLIENT_HANDLERS.put(channel, handler);
 	}
 	@Override
 	public <P extends NetworkPayload> void clientToServer(
@@ -54,16 +44,33 @@ public class ForgePayloads implements PayloadRegistrarService {
 		Function<FriendlyByteBuf, P> decoder,
 		PayloadHandler<P> handler
 	) {
-		register(channel, type, decoder, handler, NetworkDirection.PLAY_TO_SERVER);
+		channel(channel).registerMessage(
+			0, type, NetworkPayload::encode, decoder, (payload, supplier) -> {
+				var context = supplier.get();
+				handler.handle(payload, new ForgeContext(context));
+				context.setPacketHandled(true);
+			}, Optional.of(NetworkDirection.PLAY_TO_SERVER)
+		);
 	}
 	@Override
 	public <P extends NetworkPayload> void serverToClient(
 		String channel,
 		Class<P> type,
-		Function<FriendlyByteBuf, P> decoder,
-		PayloadHandler<P> handler
+		Function<FriendlyByteBuf, P> decoder
 	) {
-		register(channel, type, decoder, handler, NetworkDirection.PLAY_TO_CLIENT);
+		channel(channel).registerMessage(
+			0, type, NetworkPayload::encode, decoder, (payload, supplier) -> {
+				var context = supplier.get();
+				handleClient(channel, payload, context);
+				context.setPacketHandled(true);
+			}, Optional.of(NetworkDirection.PLAY_TO_CLIENT)
+		);
+	}
+	@SuppressWarnings("unchecked")
+	private static <P extends NetworkPayload> void handleClient(String channel, P payload, NetworkEvent.Context context) {
+		var handler = (PayloadHandler<P>) CLIENT_HANDLERS.get(channel);
+		if (handler == null) return;
+		handler.handle(payload, new ForgeContext(context));
 	}
 	private record ForgeContext(NetworkEvent.Context context) implements PayloadContext {
 		@Override

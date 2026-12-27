@@ -11,7 +11,7 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTween;
 import net.minecraft.util.Mth;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -87,6 +87,7 @@ public class UiDropdown extends UiControl implements UiPopup {
 		var face = !enabled
 			? 0xFF6E6A5C
 			: pressed ? UiTheme.SECONDARY_PRESSED : hovered(ctx) ? UiTheme.SECONDARY_HOVER : UiTheme.SECONDARY_FACE;
+		pressedBounds(bounds(), pressed);
 		var inner = ctx.painter.bevel(
 			bounds(),
 			open ? UiTheme.OUTLINE : UiTheme.WINDOW_EDGE,
@@ -94,7 +95,7 @@ public class UiDropdown extends UiControl implements UiPopup {
 			UiTheme.SECONDARY_TOP,
 			UiTheme.SECONDARY_SHINE,
 			UiTheme.SECONDARY_LIP,
-			2,
+			UiTheme.CONTROL_DEPTH,
 			pressed
 		);
 		var current = currentOption();
@@ -122,7 +123,7 @@ public class UiDropdown extends UiControl implements UiPopup {
 	}
 	private void layoutPopup() {
 		var rows = Mth.clamp(filtered().size(), 1, MAX_ROWS);
-		var width = Math.max(bounds().width(), 140);
+		var width = bounds().width();
 		var height = FILTER_HEIGHT + PAD * 2 + rows * ROW_HEIGHT + PAD;
 		above = viewport.bottom() - bounds().bottom() < height;
 		var y = above ? Math.max(viewport.y(), bounds().y() - height - 1) : bounds().bottom() + 1;
@@ -160,7 +161,6 @@ public class UiDropdown extends UiControl implements UiPopup {
 		if (t <= 0.01F) return;
 		var drawnHeight = Math.round(popup.height() * (0.92F + 0.08F * t));
 		var drawnTop = above ? popup.bottom() - drawnHeight : popup.y();
-		ctx.painter.pushZ(200);
 		ctx.painter.pushAlpha(t);
 		ctx.painter.border(new UiBounds(popup.x(), drawnTop, popup.width(), drawnHeight), UiTheme.WINDOW_EDGE);
 		ctx.painter.rect(popup.x() + 1, drawnTop + 1, popup.width() - 2, 1, UiTheme.GROOVE_LIGHT);
@@ -185,7 +185,6 @@ public class UiDropdown extends UiControl implements UiPopup {
 		}
 		ctx.painter.scissorOff();
 		ctx.painter.popAlpha();
-		ctx.painter.popZ();
 	}
 	@Override
 	public boolean isOverPopup(double mouseX, double mouseY) {

@@ -1,16 +1,16 @@
 package io.github.forgestove.flexconfig.foundation.ui.row;
-import io.github.forgestove.flexconfig.foundation.tree.ValueConfigNode;
+import com.mojang.blaze3d.platform.InputConstants;
+import io.github.forgestove.flexconfig.foundation.keybind.EntryKeybind;
+import io.github.forgestove.flexconfig.foundation.schema.ConfigValue;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
-import io.github.forgestove.flexconfig.foundation.ui.factory.EntryKeybind;
 import io.github.forgestove.flexconfig.foundation.ui.factory.KeybindState;
-import io.github.forgestove.flexconfig.foundation.ui.factory.Keybinds;
+import io.github.forgestove.flexconfig.foundation.client.MinecraftKeybinds;
 import io.github.forgestove.flexconfig.foundation.ui.model.CaptureTarget;
 import io.github.forgestove.flexconfig.foundation.ui.model.KeybindConflictAware;
 import io.github.forgestove.flexconfig.foundation.ui.model.RowContext;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton.Style;
-import com.mojang.blaze3d.platform.InputConstants;
 
 import java.util.List;
 public class KeybindRow extends ValueRow implements CaptureTarget, KeybindConflictAware {
@@ -18,7 +18,7 @@ public class KeybindRow extends ValueRow implements CaptureTarget, KeybindConfli
 	private boolean capturing;
 	private KeybindState keyState = KeybindState.BOUND;
 	private List<UiText> conflicts = List.of();
-	public KeybindRow(RowContext ctx, ValueConfigNode node) {
+	public KeybindRow(RowContext ctx, ConfigValue node) {
 		super(ctx, node);
 		button = new UiButton(UiText.empty(), Style.KEYBIND, this::beginCapture);
 		actionBar.add(button, UiTheme.CONTROL_WIDTH);
@@ -34,15 +34,15 @@ public class KeybindRow extends ValueRow implements CaptureTarget, KeybindConfli
 	@Override
 	public boolean captureKey(int keyCode) {
 		if (!capturing) return false;
-		if (keyCode == InputConstants.KEY_ESCAPE) writeValue(Keybinds.support().unboundRawKey());
-		else writeValue(Keybinds.support().rawKey(Keybinds.support().captureKey(keyCode)));
+		if (keyCode == InputConstants.KEY_ESCAPE) writeValue(MinecraftKeybinds.INSTANCE.unboundRawKey());
+		else writeValue(MinecraftKeybinds.INSTANCE.rawKey(MinecraftKeybinds.INSTANCE.captureKey(keyCode)));
 		finish();
 		return true;
 	}
 	@Override
 	public void captureMouse(int button) {
 		if (!capturing) return;
-		writeValue(Keybinds.support().rawKey(Keybinds.support().captureMouse(button)));
+		writeValue(MinecraftKeybinds.INSTANCE.rawKey(MinecraftKeybinds.INSTANCE.captureMouse(button)));
 		finish();
 	}
 	private void finish() {
@@ -69,18 +69,17 @@ public class KeybindRow extends ValueRow implements CaptureTarget, KeybindConfli
 			button.tooltip(UiText.translatable("controls.keybinds.duplicateKeybinds", used));
 		} else button.tooltip(null);
 	}
-	/** 按键名的翻译由实现提供，损坏时退回原始键名，避免一行拖垮整个界面构建。 */
 	private UiText displayName() {
-		var name = Keybinds.support().displayValue(key());
+		var name = MinecraftKeybinds.INSTANCE.displayValue(key());
 		return name != null ? name : UiText.literal(String.valueOf(key()));
 	}
 	@Override
 	public EntryKeybind keybind() {
-		return Keybinds.support().fromRaw(key());
+		return MinecraftKeybinds.INSTANCE.fromRaw(key());
 	}
 	@Override
 	public UiText displayTitle() {
-		return node.getTitle();
+		return UiText.from(node.getTitle());
 	}
 	@Override
 	public void applyConflict(KeybindState state, List<UiText> usages) {
