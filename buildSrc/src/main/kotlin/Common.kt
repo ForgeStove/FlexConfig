@@ -28,7 +28,7 @@ fun Project.configure(loader: String) {
 		resources.srcDir(generateMetadata)
 	}
 	extensions.getByType(ModPublishExtension::class.java).apply {
-		val publishJar = tasks.named(if(loader == "fabric") "remapJar" else "jar", AbstractArchiveTask::class.java)
+		val publishJar = tasks.named(if(loader == "fabric" && tasks.names.contains("remapJar")) "remapJar" else "jar", AbstractArchiveTask::class.java)
 		file.set(publishJar.flatMap { it.archiveFile })
 		additionalFiles.from(tasks.named<Jar>("sourcesJar").flatMap { it.archiveFile })
 		val changelogText = rootProject.file("CHANGELOG.md").takeIf { it.isFile }?.readText()?.ifBlank { null }

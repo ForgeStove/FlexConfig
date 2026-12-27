@@ -1,7 +1,7 @@
 plugins {
 	idea
 	id("me.modmuss50.mod-publish-plugin")
-	id("fabric-loom") version "1.17.21" // https://maven.fabricmc.net/fabric-loom/fabric-loom.gradle.plugin/maven-metadata.xml
+	id("net.fabricmc.fabric-loom") version "1.20.2" // https://maven.fabricmc.net/net/fabricmc/fabric-loom/net.fabricmc.fabric-loom.gradle.plugin/maven-metadata.xml
 }
 configure("fabric")
 loom {
@@ -30,16 +30,11 @@ loom {
 }
 dependencies {
 	minecraft("com.mojang:minecraft:${p("mcVersion")}")
-	@Suppress("UnstableApiUsage") mappings(loom.layered {
-		officialMojangMappings()
-		parchment("org.parchmentmc.data:parchment-${p("mcVersion")}:${p("parchmentVersion")}@zip")
-	})
-	modImplementation("net.fabricmc:fabric-loader:${p("fabricLoaderVersion")}")
-	modImplementation("net.fabricmc.fabric-api:fabric-api:${p("fabricApiVersion")}+${p("mcVersion")}")
-	modImplementation("com.terraformersmc:modmenu:${p("modmenuVersion")}")
+	implementation("net.fabricmc:fabric-loader:${p("fabricLoaderVersion")}")
+	implementation("net.fabricmc.fabric-api:fabric-api:${p("fabricApiVersion")}+${p("mcVersion")}")
+	implementation("com.terraformersmc:modmenu:${p("modmenuVersion")}")
 }
 repositories {
 	maven("https://maven.fabricmc.net")
 	maven("https://maven.terraformersmc.com/releases")
-	maven("https://maven.parchmentmc.org")
 }

@@ -5,10 +5,6 @@ version = "${p("mcVersion")}-${p("modVersion")}"
 extensions.getByType(BasePluginExtension::class.java).archivesName.set("${p("modId")}-common")
 neoForge {
 	neoFormVersion = "${p("mcVersion")}-${p("neoFormVersion")}"
-	parchment {
-		mappingsVersion.set(p("parchmentVersion"))
-		minecraftVersion.set(p("mcVersion"))
-	}
 }
 configurations {
 	create("commonJava") {

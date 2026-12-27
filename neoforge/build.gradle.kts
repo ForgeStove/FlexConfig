@@ -6,10 +6,6 @@ plugins {
 configure("neoforge")
 neoForge {
 	version = p("neoforgeVersion")
-	parchment {
-		mappingsVersion.set(p("parchmentVersion"))
-		minecraftVersion.set(p("mcVersion"))
-	}
 	runs {
 		create("client") {
 			client()

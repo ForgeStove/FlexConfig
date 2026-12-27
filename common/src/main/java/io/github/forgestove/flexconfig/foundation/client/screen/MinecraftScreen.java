@@ -15,7 +15,7 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiPainter;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiPrefs;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
@@ -98,7 +98,7 @@ public class MinecraftScreen extends Screen implements ConfigActions {
 		return mouseY / zoom;
 	}
 	@Override
-	public void render(@NonNull GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+	public void extractRenderState(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
 		ui.beginFrame(new UiPainter(graphics), seconds(), logicalX(mouseX), logicalY(mouseY));
 		ui.painter.pushScale(zoom);
 		view().frame();
@@ -146,6 +146,6 @@ public class MinecraftScreen extends Screen implements ConfigActions {
 	}
 	@Override
 	public boolean charTyped(CharacterEvent event) {
-		return view().input(new Char((char) event.codepoint(), event.modifiers()));
+		return view().input(new Char((char) event.codepoint(), 0));
 	}
 }

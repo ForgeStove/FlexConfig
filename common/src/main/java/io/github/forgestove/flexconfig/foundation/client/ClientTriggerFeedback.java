@@ -16,6 +16,6 @@ public class ClientTriggerFeedback implements TriggerFeedback {
 		else if (value instanceof Enum<?> constant)
 			label = UiText.translatable(ConfigTranslationKeys.enumValue(modId, constant)).withStyle(UiStyle.BOLD);
 		else return;
-		player.displayClientMessage(Translation.toComponent(title.append(": ").append(label)), true);
+		player.sendOverlayMessage(Translation.toComponent(title.append(": ").append(label)));
 	}
 }

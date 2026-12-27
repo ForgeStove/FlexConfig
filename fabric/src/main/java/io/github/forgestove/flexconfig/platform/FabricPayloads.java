@@ -24,7 +24,7 @@ public class FabricPayloads implements PayloadRegistrarService {
 		PayloadHandler<P> handler
 	) {
 		var registered = new Type<P>(CommonUtil.getFlexRes(channel));
-		PayloadTypeRegistry.playC2S().register(registered, codec(decoder));
+		PayloadTypeRegistry.serverboundPlay().register(registered, codec(decoder));
 		ServerPlayNetworking.registerGlobalReceiver(
 			registered,
 			(payload, context) -> handler.handle(payload, new FabricServerContext(context))
@@ -37,7 +37,7 @@ public class FabricPayloads implements PayloadRegistrarService {
 		Function<FriendlyByteBuf, P> decoder
 	) {
 		var registered = new Type<P>(CommonUtil.getFlexRes(channel));
-		PayloadTypeRegistry.playS2C().register(registered, codec(decoder));
+		PayloadTypeRegistry.clientboundPlay().register(registered, codec(decoder));
 	}
 	private record FabricServerContext(Context context) implements PayloadContext {
 		@Override

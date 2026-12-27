@@ -2,7 +2,7 @@ package io.github.forgestove.flexconfig.foundation.ui.core;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.logging.LogUtils;
 import io.github.forgestove.flexconfig.foundation.client.ClientUtil;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.data.AtlasIds;
 import net.minecraft.resources.Identifier;
@@ -18,11 +18,11 @@ public class UiPainter {
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private static final Map<Identifier, Optional<int[]>> IMAGE_SIZES = new HashMap<>();
 	private static final int MIN_TEXT_ALPHA = 8;
-	private final GuiGraphics gui;
+	private final GuiGraphicsExtractor gui;
 	private final ArrayDeque<Float> alphaStack = new ArrayDeque<>();
 	private float alpha = 1F;
 	private int scaleDepth;
-	public UiPainter(GuiGraphics gui) {
+	public UiPainter(GuiGraphicsExtractor gui) {
 		this.gui = gui;
 	}
 	public void pushAlpha(float factor) {
@@ -178,7 +178,7 @@ public class UiPainter {
 		if (text == null || text.isEmpty()) return;
 		var argb = col(color);
 		if (argb >>> 24 < MIN_TEXT_ALPHA) return;
-		gui.drawString(ClientUtil.mc.font, UiTexts.toComponent(text), x, y, argb, shadow);
+		gui.text(ClientUtil.mc.font, UiTexts.toComponent(text), x, y, argb, shadow);
 	}
 	public void textEmphasis(String text, int x, int y, int color) {
 		text(UiText.literal(text).withStyle(UiStyle.BOLD), x, y, color);
