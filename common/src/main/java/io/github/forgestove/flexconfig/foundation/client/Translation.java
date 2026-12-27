@@ -3,6 +3,7 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiStyle;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTexts;
 import net.minecraft.client.resources.language.I18n;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -63,7 +64,7 @@ public class Translation {
 		return UiText.translatable("flexconfig.tooltip.default", value);
 	}
 	public static @Nullable String getString(String key) {
-		return I18n.exists(key) ? I18n.get(key) : null;
+		return Language.getInstance().has(key) ? I18n.get(key) : null;
 	}
 	public static Component toComponent(UiText text) {
 		return UiTexts.toComponent(text);

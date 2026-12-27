@@ -22,7 +22,7 @@ public class ValueRowState {
 	private boolean shouldShowLockButton(ConfigValue node, RowContext ctx) {
 		if (!ctx.lockable() || !node.isLockOwner()) return false;
 		if (ClientUtil.mc.player == null) return false;
-		if (ClientUtil.mc.isSingleplayer()) return false;
+		if (ClientUtil.isSingleplayer()) return false;
 		return ClientLockManager.hasReceivedSync();
 	}
 }

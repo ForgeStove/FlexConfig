@@ -6,7 +6,7 @@ import io.github.forgestove.flexconfig.foundation.ConfigWatchService;
 import io.github.forgestove.flexconfig.foundation.client.screen.ConfigScreen;
 import io.github.forgestove.flexconfig.foundation.keybind.TriggerFeedback;
 import io.github.forgestove.flexconfig.platform.FlexConfigServices;
-import net.minecraft.client.resources.language.I18n;
+import net.minecraft.locale.Language;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -19,7 +19,7 @@ public class ClientLifecycleHandler {
 	public static void tick() {
 		checkTranslations();
 		watchConfigFiles();
-		if (ClientUtil.mc.screen != null) return;
+		if (ClientUtil.mc.gui.screen() != null) return;
 		var window = ClientUtil.mc.getWindow();
 		for (var key : ConfigStore.getRegisteredFileKeys()) {
 			var handler = ConfigStore.getHandler(key);
@@ -29,7 +29,7 @@ public class ClientLifecycleHandler {
 	}
 	private static void checkTranslations() {
 		if (!FlexConfigServices.PLATFORM.isDevelopmentEnvironment()) return;
-		if (!I18n.exists("menu.singleplayer")) return;
+		if (!Language.getInstance().has("menu.singleplayer")) return;
 		var language = ClientUtil.mc.getLanguageManager().getSelected();
 		if (!language.equals(scannedLanguage)) {
 			scannedLanguage = language;
@@ -40,7 +40,7 @@ public class ClientLifecycleHandler {
 	}
 	private static void watchConfigFiles() {
 		if (++watchTicks % ConfigWatchService.INTERVAL_TICKS != 0) return;
-		var editing = ClientUtil.mc.screen instanceof ConfigScreen<?> screen ? screen.editedFiles() : Set.<FileKey>of();
+		var editing = ClientUtil.mc.gui.screen() instanceof ConfigScreen<?> screen ? screen.editedFiles() : Set.<FileKey>of();
 		for (var key : ConfigWatchService.poll(editing, ConfigType.CLIENT, ConfigType.COMMON)) ClientLockManager.reloadAndApply(key);
 	}
 	public static void onLoggingOut() {

@@ -2,7 +2,7 @@ package io.github.forgestove.flexconfig.foundation.client;
 import com.mojang.logging.LogUtils;
 import io.github.forgestove.flexconfig.foundation.TranslationKeyRegistry;
 import io.github.forgestove.flexconfig.platform.FlexConfigServices;
-import net.minecraft.client.resources.language.I18n;
+import net.minecraft.locale.Language;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
@@ -59,7 +59,7 @@ public class TranslationChecker {
 		var missing = new ArrayList<String>();
 		for (var key : keys) {
 			if (key == null || key.isBlank() || !CHECKED.add(key)) continue;
-			if (!I18n.exists(key)) missing.add(key);
+			if (!Language.getInstance().has(key)) missing.add(key);
 		}
 		return missing;
 	}

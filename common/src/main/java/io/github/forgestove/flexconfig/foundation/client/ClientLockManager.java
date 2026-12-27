@@ -20,7 +20,7 @@ public class ClientLockManager {
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private static boolean receivedSync = false;
 	public static void setLocks(String modId, String fileName, String tomlContent) {
-		if (ClientUtil.mc.getConnection() == null && !ClientUtil.mc.isSingleplayer()) return;
+		if (ClientUtil.mc.getConnection() == null && !ClientUtil.isSingleplayer()) return;
 		var key = new FileKey(modId, fileName);
 		if (!ConfigStore.isLockable(key)) return;
 		receivedSync = true;

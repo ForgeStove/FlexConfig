@@ -13,14 +13,14 @@ public class ClientConfigSyncHandler {
 	private static void handleConfigSync(ConfigSyncPayload payload, PayloadContext context) {
 		context.enqueue(() -> {
 			ClientLockManager.setLocks(payload.modId(), payload.fileName(), payload.tomlContent());
-			if (ClientUtil.mc.screen instanceof ConfigScreen<?> configScreen) configScreen.reload();
+			if (ClientUtil.mc.gui.screen() instanceof ConfigScreen<?> configScreen) configScreen.reload();
 		});
 	}
 	private static void handleServerConfig(ServerConfigPayload payload, PayloadContext context) {
 		context.enqueue(() -> {
 			ClientServerConfigCache.accept(payload.modId(), payload.fileName(), payload.tomlContent());
 			var key = new FileKey(payload.modId(), payload.fileName());
-			if (ClientUtil.mc.screen instanceof ConfigScreen<?> configScreen && configScreen.editedFiles().contains(key))
+			if (ClientUtil.mc.gui.screen() instanceof ConfigScreen<?> configScreen && configScreen.editedFiles().contains(key))
 				configScreen.reload();
 		});
 	}

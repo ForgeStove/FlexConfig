@@ -9,7 +9,7 @@ import java.util.List;
 public class ConfigFileScreen extends MinecraftScreen {
 	private final List<ConfigHandler<?>> handlers;
 	public ConfigFileScreen(String modId, List<ConfigHandler<?>> handlers) {
-		super(UiText.from(ClientUtil.modName(modId)), ClientUtil.mc.screen);
+		super(UiText.from(ClientUtil.modName(modId)), ClientUtil.mc.gui.screen());
 		this.handlers = handlers;
 		setView(new ConfigFileView(this, ui, uiTitle(), handlers, parent instanceof MinecraftScreen));
 	}

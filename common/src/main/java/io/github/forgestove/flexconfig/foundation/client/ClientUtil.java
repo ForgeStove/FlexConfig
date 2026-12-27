@@ -14,4 +14,8 @@ public class ClientUtil {
 	public static Key boundKey(KeyMapping mapping) {
 		return FlexConfigClientServices.KEYBINDS.boundKey(mapping);
 	}
+	public static boolean isSingleplayer() {
+		var server = mc.getSingleplayerServer();
+		return server != null && !server.isPublished();
+	}
 }

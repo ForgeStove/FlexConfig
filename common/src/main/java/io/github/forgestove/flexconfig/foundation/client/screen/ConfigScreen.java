@@ -10,7 +10,7 @@ import java.util.Set;
 public class ConfigScreen<C> extends MinecraftScreen {
 	private final ConfigHandler<C> handler;
 	public ConfigScreen(ConfigHandler<C> handler) {
-		super(UiText.empty(), ClientUtil.mc.screen);
+		super(UiText.empty(), ClientUtil.mc.gui.screen());
 		this.handler = handler;
 		setView(new ConfigShell(this, handler, parent instanceof MinecraftScreen, ui));
 	}

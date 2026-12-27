@@ -53,7 +53,7 @@ public class MinecraftScreen extends Screen implements ConfigActions {
 	}
 	@Override
 	public void close() {
-		ClientUtil.mc.setScreen(parent);
+		ClientUtil.mc.gui.setScreen(parent);
 	}
 	@Override
 	public Accent accent() {
@@ -61,11 +61,11 @@ public class MinecraftScreen extends Screen implements ConfigActions {
 	}
 	@Override
 	public void openConfig(ConfigHandler<?> handler) {
-		ClientUtil.mc.setScreen(new ConfigScreen<>(handler));
+		ClientUtil.mc.gui.setScreen(new ConfigScreen<>(handler));
 	}
 	@Override
 	public void openColorPicker(int color, boolean alpha, IntConsumer onSelected) {
-		ClientUtil.mc.setScreen(new ColorPickerScreen(this, color, alpha, onSelected));
+		ClientUtil.mc.gui.setScreen(new ColorPickerScreen(this, color, alpha, onSelected));
 	}
 	@Override
 	public void copyToClipboard(String text) {
