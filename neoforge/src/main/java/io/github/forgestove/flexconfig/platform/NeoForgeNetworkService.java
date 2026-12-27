@@ -4,6 +4,7 @@ import io.github.forgestove.flexconfig.platform.services.NetworkService;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.network.PacketDistributor;
 public class NeoForgeNetworkService implements NetworkService {
 	@Override
@@ -16,7 +17,7 @@ public class NeoForgeNetworkService implements NetworkService {
 	}
 	@Override
 	public void sendToServer(NetworkPayload payload) {
-		PacketDistributor.sendToServer(payload);
+		ClientPacketDistributor.sendToServer(payload);
 	}
 	@Override
 	public boolean canSendToPlayer(ServerPlayer player, String channel) {

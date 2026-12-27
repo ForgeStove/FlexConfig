@@ -12,7 +12,7 @@ import io.github.forgestove.flexconfig.foundation.schema.ConfigState;
 import io.github.forgestove.flexconfig.foundation.schema.Option;
 import io.github.forgestove.flexconfig.foundation.schema.SchemaBuilder;
 import io.github.forgestove.flexconfig.platform.FlexConfigServices;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -374,7 +374,7 @@ public class ConfigHandler<C> {
 		private String fileName;
 		private boolean lockable;
 		private Accent accent = Accent.DEFAULT;
-		private @Nullable ResourceLocation menuLogo;
+		private @Nullable Identifier menuLogo;
 		private Builder(Class<C> configClass) {
 			this.configClass = configClass;
 			type = ConfigStore.requireAnnotation(configClass).type();
@@ -395,7 +395,7 @@ public class ConfigHandler<C> {
 			this.accent = Accent.of(accent);
 			return this;
 		}
-		public Builder<C> menuLogo(@Nullable ResourceLocation logo) {
+		public Builder<C> menuLogo(@Nullable Identifier logo) {
 			menuLogo = logo;
 			return this;
 		}

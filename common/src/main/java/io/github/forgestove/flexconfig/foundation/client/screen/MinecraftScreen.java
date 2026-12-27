@@ -15,9 +15,11 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiPainter;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiPrefs;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import org.jspecify.annotations.NonNull;
 
 import java.util.Objects;
@@ -34,7 +36,7 @@ public class MinecraftScreen extends Screen implements ConfigActions {
 		uiTitle = title;
 	}
 	private static float seconds() {
-		return ClientUtil.mc.getTimer().getRealtimeDeltaTicks() / 20F;
+		return ClientUtil.mc.getDeltaTracker().getRealtimeDeltaTicks() / 20F;
 	}
 	protected final void setView(UiView view) {
 		this.view = view;
@@ -47,7 +49,7 @@ public class MinecraftScreen extends Screen implements ConfigActions {
 	}
 	@Override
 	public boolean shiftDown() {
-		return hasShiftDown();
+		return ClientUtil.mc.hasShiftDown();
 	}
 	@Override
 	public void close() {
@@ -79,7 +81,7 @@ public class MinecraftScreen extends Screen implements ConfigActions {
 	}
 	@Override
 	public void disconnectGame() {
-		ClientUtil.mc.disconnect();
+		ClientUtil.mc.disconnectWithProgressScreen();
 	}
 	@Override
 	public void stopGame() {
@@ -97,7 +99,6 @@ public class MinecraftScreen extends Screen implements ConfigActions {
 	}
 	@Override
 	public void render(@NonNull GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-		renderBackground(graphics, mouseX, mouseY, delta);
 		ui.beginFrame(new UiPainter(graphics), seconds(), logicalX(mouseX), logicalY(mouseY));
 		ui.painter.pushScale(zoom);
 		view().frame();
@@ -105,8 +106,8 @@ public class MinecraftScreen extends Screen implements ConfigActions {
 		ui.painter.popScale();
 	}
 	@Override
-	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-		return view().input(new Key(keyCode, scanCode, modifiers));
+	public boolean keyPressed(KeyEvent event) {
+		return view().input(new Key(event.key(), event.scancode(), event.modifiers()));
 	}
 	@Override
 	public void onClose() {
@@ -122,29 +123,29 @@ public class MinecraftScreen extends Screen implements ConfigActions {
 		view().onRemoved();
 	}
 	@Override
-	public void resize(@NonNull Minecraft minecraft, int width, int height) {
-		super.resize(minecraft, width, height);
+	public void resize(int width, int height) {
+		super.resize(width, height);
 		updateViewport();
 		view().resize();
 	}
 	@Override
-	public boolean mouseClicked(double mouseX, double mouseY, int button) {
-		return view().input(new MouseDown(logicalX(mouseX), logicalY(mouseY), button));
+	public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
+		return view().input(new MouseDown(logicalX(event.x()), logicalY(event.y()), event.button()));
 	}
 	@Override
-	public boolean mouseReleased(double mouseX, double mouseY, int button) {
-		return view().input(new MouseUp(logicalX(mouseX), logicalY(mouseY), button));
+	public boolean mouseReleased(MouseButtonEvent event) {
+		return view().input(new MouseUp(logicalX(event.x()), logicalY(event.y()), event.button()));
 	}
 	@Override
-	public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
-		return view().input(new MouseDrag(logicalX(mouseX), logicalY(mouseY), button, logicalX(dragX), logicalY(dragY)));
+	public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+		return view().input(new MouseDrag(logicalX(event.x()), logicalY(event.y()), event.button(), logicalX(dragX), logicalY(dragY)));
 	}
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
 		return view().input(new Scroll(logicalX(mouseX), logicalY(mouseY), scrollX, scrollY));
 	}
 	@Override
-	public boolean charTyped(char codePoint, int modifiers) {
-		return view().input(new Char(codePoint, modifiers));
+	public boolean charTyped(CharacterEvent event) {
+		return view().input(new Char((char) event.codepoint(), event.modifiers()));
 	}
 }

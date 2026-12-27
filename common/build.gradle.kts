@@ -1,5 +1,5 @@
 plugins {
-	id("net.neoforged.moddev") version "2.0.148" // https://plugins.gradle.org/m2/net/neoforged/moddev/net.neoforged.moddev.gradle.plugin/maven-metadata.xml
+	id("net.neoforged.moddev") version "2.0.152" // https://plugins.gradle.org/m2/net/neoforged/moddev/net.neoforged.moddev.gradle.plugin/maven-metadata.xml
 }
 version = "${p("mcVersion")}-${p("modVersion")}"
 extensions.getByType(BasePluginExtension::class.java).archivesName.set("${p("modId")}-common")

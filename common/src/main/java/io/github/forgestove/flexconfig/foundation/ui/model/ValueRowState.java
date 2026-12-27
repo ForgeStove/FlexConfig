@@ -3,6 +3,7 @@ import io.github.forgestove.flexconfig.foundation.client.ClientLockManager;
 import io.github.forgestove.flexconfig.foundation.client.ClientUtil;
 import io.github.forgestove.flexconfig.foundation.schema.ConfigValue;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
+import net.minecraft.server.permissions.Permissions;
 import org.jspecify.annotations.Nullable;
 public class ValueRowState {
 	public @Nullable UiText validationError;
@@ -15,7 +16,7 @@ public class ValueRowState {
 		validationError = error == null ? null : UiText.from(error);
 		changed = hasPendingLock || !readOnly && !node.isActiveValue();
 		defaultValue = node.isDefaultValue();
-		canLock = ClientUtil.mc.player != null && ClientUtil.mc.player.hasPermissions(2);
+		canLock = ClientUtil.mc.player != null && ClientUtil.mc.player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER);
 		showLock = shouldShowLockButton(node, ctx);
 	}
 	private boolean shouldShowLockButton(ConfigValue node, RowContext ctx) {

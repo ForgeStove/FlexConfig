@@ -1,7 +1,7 @@
 package io.github.forgestove.flexconfig.foundation.ui.core;
 import io.github.forgestove.flexconfig.api.CategoryIcon;
 import io.github.forgestove.flexconfig.foundation.common.CommonUtil;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
 public enum FlexGuiTextures {
 	ICON_ON("icon/on"),
@@ -45,7 +45,7 @@ public enum FlexGuiTextures {
 	ICON_CATEGORY_UI_MENU_WORLDS_TAB_ALT01("icon/category/ui-menu-worldstab-alt01"),
 	ICON_CATEGORY_UI_MENU_WORLDS_TAB_ALT02("icon/category/ui-menu-worldstab-alt02"),
 	ICON_CATEGORY_WORK_BENCH("icon/category/work-bench");
-	public final ResourceLocation id;
+	public final Identifier id;
 	FlexGuiTextures(String path) {
 		id = CommonUtil.getFlexRes(path);
 	}

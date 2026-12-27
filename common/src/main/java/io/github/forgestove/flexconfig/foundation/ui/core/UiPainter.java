@@ -1,10 +1,11 @@
 package io.github.forgestove.flexconfig.foundation.ui.core;
 import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.logging.LogUtils;
 import io.github.forgestove.flexconfig.foundation.client.ClientUtil;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.data.AtlasIds;
+import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -15,12 +16,11 @@ import java.util.Map;
 import java.util.Optional;
 public class UiPainter {
 	private static final Logger LOGGER = LogUtils.getLogger();
-	private static final Map<ResourceLocation, Optional<int[]>> IMAGE_SIZES = new HashMap<>();
+	private static final Map<Identifier, Optional<int[]>> IMAGE_SIZES = new HashMap<>();
 	private static final int MIN_TEXT_ALPHA = 8;
 	private final GuiGraphics gui;
 	private final ArrayDeque<Float> alphaStack = new ArrayDeque<>();
 	private float alpha = 1F;
-	private float scale = 1F;
 	private int scaleDepth;
 	public UiPainter(GuiGraphics gui) {
 		this.gui = gui;
@@ -38,38 +38,25 @@ public class UiPainter {
 		return a << 24 | mapped & 0xFFFFFF;
 	}
 	public void pushScale(float factor) {
-		flush();
-		gui.pose().pushPose();
-		if (factor != 1F) {
-			gui.pose().scale(factor, factor, 1F);
-			scale *= factor;
-		}
+		gui.pose().pushMatrix();
+		if (factor != 1F) gui.pose().scale(factor);
 		scaleDepth++;
 	}
 	public void popScale() {
 		if (scaleDepth == 0) return;
-		flush();
-		gui.pose().popPose();
+		gui.pose().popMatrix();
 		scaleDepth--;
-		if (scaleDepth == 0) scale = 1F;
 	}
 	public void pushTranslate(float x, float y) {
-		flush();
-		gui.pose().pushPose();
-		gui.pose().translate(x, y, 0);
+		gui.pose().pushMatrix();
+		gui.pose().translate(x, y);
 	}
 	public void popTranslate() {
-		flush();
-		gui.pose().popPose();
+		gui.pose().popMatrix();
 	}
 	public void pushZ(float z) {
-		flush();
-		gui.pose().pushPose();
-		gui.pose().translate(0, 0, z);
 	}
 	public void popZ() {
-		flush();
-		gui.pose().popPose();
 	}
 	public void rect(UiBounds bounds, int color) {
 		rect(bounds.x(), bounds.y(), bounds.width(), bounds.height(), color);
@@ -79,12 +66,12 @@ public class UiPainter {
 		gui.fill(x, y, x + width, y + height, col(color));
 	}
 	@SuppressWarnings("resource")
-	public int @Nullable [] spriteSize(@Nullable ResourceLocation sprite) {
+	public int @Nullable [] spriteSize(@Nullable Identifier sprite) {
 		if (sprite == null) return null;
-		var contents = ClientUtil.mc.getGuiSprites().getSprite(sprite).contents();
+		var contents = ClientUtil.mc.getAtlasManager().getAtlasOrThrow(AtlasIds.GUI).getSprite(sprite).contents();
 		return new int[]{contents.width(), contents.height()};
 	}
-	public int @Nullable [] imageSize(@Nullable ResourceLocation texture) {
+	public int @Nullable [] imageSize(@Nullable Identifier texture) {
 		if (texture == null) return null;
 		return IMAGE_SIZES.computeIfAbsent(
 			texture, key -> {
@@ -102,15 +89,29 @@ public class UiPainter {
 			}
 		).orElse(null);
 	}
-	public void sprite(@Nullable ResourceLocation sprite, UiBounds bounds) {
+	public void sprite(@Nullable Identifier sprite, UiBounds bounds) {
 		if (sprite == null || bounds.width() <= 0 || bounds.height() <= 0 || alpha <= 0.004F) return;
-		gui.blitSprite(sprite, bounds.x(), bounds.y(), bounds.width(), bounds.height());
+		gui.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, bounds.x(), bounds.y(), bounds.width(), bounds.height());
 	}
-	public void image(@Nullable ResourceLocation texture, UiBounds bounds) {
+	public void image(@Nullable Identifier texture, UiBounds bounds) {
 		if (texture == null || bounds.width() <= 0 || bounds.height() <= 0 || alpha <= 0.004F) return;
 		var size = imageSize(texture);
 		if (size == null) return;
-		gui.blit(texture, bounds.x(), bounds.y(), bounds.width(), bounds.height(), 0F, 0F, size[0], size[1], size[0], size[1]);
+		gui.blit(
+			RenderPipelines.GUI_TEXTURED,
+			texture,
+			bounds.x(),
+			bounds.y(),
+			0F,
+			0F,
+			bounds.width(),
+			bounds.height(),
+			size[0],
+			size[1],
+			size[0],
+			size[1],
+			-1
+		);
 	}
 	public void gradient(UiBounds bounds, int top, int bottom) {
 		if (bounds.width() <= 0 || bounds.height() <= 0 || alpha <= 0.004F) return;
@@ -206,37 +207,18 @@ public class UiPainter {
 	public List<UiText> split(UiText text, int maxWidth) {
 		return UiTexts.split(text, maxWidth);
 	}
-	public void icon(@Nullable ResourceLocation sprite, UiBounds bounds, int argb) {
+	public void icon(@Nullable Identifier sprite, UiBounds bounds, int argb) {
 		if (sprite == null || alpha <= 0.004F) return;
 		var size = spriteSize(sprite);
 		if (size == null) return;
-		var color = col(argb);
-		RenderSystem.setShaderColor(
-			(color >> 16 & 0xFF) / 255F,
-			(color >> 8 & 0xFF) / 255F,
-			(color & 0xFF) / 255F,
-			(color >>> 24 & 0xFF) / 255F
-		);
-		sprite(
-			sprite,
-			new UiBounds(bounds.x() + (bounds.width() - size[0]) / 2, bounds.y() + (bounds.height() - size[1]) / 2, size[0], size[1])
-		);
-		RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+		var x = bounds.x() + (bounds.width() - size[0]) / 2;
+		var y = bounds.y() + (bounds.height() - size[1]) / 2;
+		gui.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, size[0], size[1], col(argb));
 	}
 	public void scissorOn(UiBounds bounds) {
-		flush();
-		gui.enableScissor(
-			Math.round(bounds.x() * scale),
-			Math.round(bounds.y() * scale),
-			Math.round(bounds.right() * scale),
-			Math.round(bounds.bottom() * scale)
-		);
+		gui.enableScissor(bounds.x(), bounds.y(), bounds.right(), bounds.bottom());
 	}
 	public void scissorOff() {
-		flush();
 		gui.disableScissor();
-	}
-	public void flush() {
-		gui.flush();
 	}
 }

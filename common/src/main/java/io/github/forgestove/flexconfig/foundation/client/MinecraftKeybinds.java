@@ -2,6 +2,7 @@ package io.github.forgestove.flexconfig.foundation.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.InputConstants.Key;
 import com.mojang.blaze3d.platform.InputConstants.Type;
+import com.mojang.blaze3d.platform.Window;
 import io.github.forgestove.flexconfig.api.CategoryIcon;
 import io.github.forgestove.flexconfig.foundation.ClientEnvironment;
 import io.github.forgestove.flexconfig.foundation.ConfigText;
@@ -44,26 +45,26 @@ public class MinecraftKeybinds implements KeybindPress {
 		return type.getOrCreate(keybind.code());
 	}
 	private static int activeModifiers() {
-		var window = ClientUtil.mc.getWindow().getWindow();
+		var window = ClientUtil.mc.getWindow();
 		var flags = EntryKeybind.NONE;
 		if (shiftDown(window)) flags |= EntryKeybind.SHIFT;
 		if (controlDown(window)) flags |= EntryKeybind.CONTROL;
 		if (altDown(window)) flags |= EntryKeybind.ALT;
 		return flags;
 	}
-	private static boolean shiftDown(long window) {
+	private static boolean shiftDown(Window window) {
 		return InputConstants.isKeyDown(window, InputConstants.KEY_LSHIFT) || InputConstants.isKeyDown(window, InputConstants.KEY_RSHIFT);
 	}
-	private static boolean controlDown(long window) {
+	private static boolean controlDown(Window window) {
 		return InputConstants.isKeyDown(window, InputConstants.KEY_LCONTROL) || InputConstants.isKeyDown(
 			window,
 			InputConstants.KEY_RCONTROL
 		);
 	}
-	private static boolean altDown(long window) {
+	private static boolean altDown(Window window) {
 		return InputConstants.isKeyDown(window, InputConstants.KEY_LALT) || InputConstants.isKeyDown(window, InputConstants.KEY_RALT);
 	}
-	private static boolean isAnyModifierDown(long window) {
+	private static boolean isAnyModifierDown(Window window) {
 		return shiftDown(window) || controlDown(window) || altDown(window);
 	}
 	public UiText displayName(EntryKeybind keybind) {
@@ -115,12 +116,12 @@ public class MinecraftKeybinds implements KeybindPress {
 			|| keyCode == InputConstants.KEY_RALT;
 	}
 	@Override
-	public boolean isPressed(long window, EntryKeybind keybind) {
+	public boolean isPressed(Window window, EntryKeybind keybind) {
 		if (keybind.isUnbound()) return false;
 		var raw = key(keybind);
 		var keyDown = switch (keybind.type()) {
 			case KEYSYM, SCANCODE -> InputConstants.isKeyDown(window, raw.getValue());
-			case MOUSE -> GLFW.glfwGetMouseButton(window, raw.getValue()) == GLFW.GLFW_PRESS;
+			case MOUSE -> GLFW.glfwGetMouseButton(window.handle(), raw.getValue()) == GLFW.GLFW_PRESS;
 		};
 		if (!keyDown) return false;
 		if (keybind.modifierFlags() == EntryKeybind.NONE) return !isAnyModifierDown(window);
@@ -142,7 +143,7 @@ public class MinecraftKeybinds implements KeybindPress {
 	public @Nullable KeybindCategory buildCategory(String modId) {
 		var modMappings = new ArrayList<KeyMapping>();
 		for (var mapping : ClientUtil.mc.options.keyMappings)
-			if (mapping.getCategory().equals("key.categories." + modId)) modMappings.add(mapping);
+			if (mapping.getCategory().id().getNamespace().equals(modId)) modMappings.add(mapping);
 		if (modMappings.isEmpty()) return null;
 		var group = new Group("keybinds", null, ConfigText.KEYBINDS_LABEL, null, CategoryIcon.NONE);
 		var options = new LinkedHashMap<String, Option>();

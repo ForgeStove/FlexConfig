@@ -2,11 +2,11 @@ package io.github.forgestove.flexconfig.foundation.ui.screen;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
 public class ShowcaseView {
-	private final @Nullable ResourceLocation icon;
-	public ShowcaseView(@Nullable ResourceLocation icon) {
+	private final @Nullable Identifier icon;
+	public ShowcaseView(@Nullable Identifier icon) {
 		this.icon = icon;
 	}
 	public void render(UiContext ui, UiBounds bounds) {

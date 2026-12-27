@@ -4,7 +4,6 @@ import net.neoforged.fml.ModList;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.fml.loading.FMLLoader;
 import net.neoforged.fml.loading.FMLPaths;
-import net.neoforged.fml.loading.LoadingModList;
 import org.jspecify.annotations.Nullable;
 
 import java.nio.file.Path;
@@ -15,15 +14,15 @@ public class NeoForgePlatformService implements PlatformService {
 	}
 	@Override
 	public boolean isModLoaded(String modId) {
-		return LoadingModList.get().getModFileById(modId) != null;
+		return FMLLoader.getCurrent().getLoadingModList().getModFileById(modId) != null;
 	}
 	@Override
 	public boolean isClient() {
-		return FMLEnvironment.dist.isClient();
+		return FMLEnvironment.getDist().isClient();
 	}
 	@Override
 	public boolean isDevelopmentEnvironment() {
-		return !FMLLoader.isProduction();
+		return !FMLEnvironment.isProduction();
 	}
 	@Override
 	public @Nullable String modDisplayName(String modId) {

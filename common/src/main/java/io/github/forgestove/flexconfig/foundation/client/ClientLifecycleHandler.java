@@ -20,7 +20,7 @@ public class ClientLifecycleHandler {
 		checkTranslations();
 		watchConfigFiles();
 		if (ClientUtil.mc.screen != null) return;
-		var window = ClientUtil.mc.getWindow().getWindow();
+		var window = ClientUtil.mc.getWindow();
 		for (var key : ConfigStore.getRegisteredFileKeys()) {
 			var handler = ConfigStore.getHandler(key);
 			var previousStates = PREVIOUS_STATES.computeIfAbsent(key, ignored -> new HashMap<>());

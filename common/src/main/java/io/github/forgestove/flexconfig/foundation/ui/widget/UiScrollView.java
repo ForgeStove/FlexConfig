@@ -3,7 +3,7 @@ import io.github.forgestove.flexconfig.foundation.ui.core.ScrollMotion;
 import io.github.forgestove.flexconfig.foundation.ui.core.SpringScrollMotion;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiMotion;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.util.Mth;
 public class UiScrollView extends UiControl {
 	protected static final double[] WHEEL_ACCEL = {1, 1.2, 1.6, 2.2, 3};

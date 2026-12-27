@@ -12,6 +12,7 @@ import io.github.forgestove.flexconfig.platform.services.PayloadContext;
 import io.github.forgestove.flexconfig.platform.services.PayloadRegistrarService;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.Permissions;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -42,7 +43,7 @@ public class ConfigNetwork {
 		context.enqueue(() -> {
 			var player = context.player();
 			if (player == null) return;
-			if (!player.hasPermissions(2)) return;
+			if (!player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)) return;
 			var key = new FileKey(payload.modId(), payload.fileName());
 			var lockStore = lockStores.get(key);
 			if (lockStore == null) return;
@@ -54,7 +55,7 @@ public class ConfigNetwork {
 				lockStore.lockEntry(payload.configId(), typed);
 			}
 			ServerLockApplier.applyAll(key, lockStore);
-			broadcastLocks(player.server, key, lockStore);
+			broadcastLocks(player.level().getServer(), key, lockStore);
 		});
 	}
 	private static void broadcastLocks(MinecraftServer server, FileKey key, ServerConfigLockStore store) {

@@ -31,7 +31,6 @@ public class UiTooltipRenderer {
 			var above = mouseY - 8 - height;
 			y = below + height <= screenHeight - 2 ? below : Math.max(2, above);
 		}
-		painter.flush();
 		painter.rect(x, y, width, height, UiTheme.WELL);
 		painter.border(x, y, width, height, UiTheme.OUTLINE);
 		var textY = y + PADDING;

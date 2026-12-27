@@ -9,7 +9,7 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiInputs;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTexts;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.util.Mth;
 import org.jspecify.annotations.Nullable;
 

@@ -5,17 +5,17 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiSound;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
 public class UiIconButton extends UiControl {
 	private final UiAnim hover = new UiAnim(0);
 	private final Runnable action;
-	private ResourceLocation icon;
-	public UiIconButton(ResourceLocation icon, Runnable action) {
+	private Identifier icon;
+	public UiIconButton(Identifier icon, Runnable action) {
 		this.icon = icon;
 		this.action = action;
 	}
-	public void setIcon(ResourceLocation icon) {
+	public void setIcon(Identifier icon) {
 		this.icon = icon;
 	}
 	public void setTooltip(@Nullable UiText tooltip) {
