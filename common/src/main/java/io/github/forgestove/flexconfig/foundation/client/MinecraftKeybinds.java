@@ -2,7 +2,6 @@ package io.github.forgestove.flexconfig.foundation.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.InputConstants.Key;
 import com.mojang.blaze3d.platform.InputConstants.Type;
-import com.mojang.blaze3d.platform.Window;
 import io.github.forgestove.flexconfig.api.CategoryIcon;
 import io.github.forgestove.flexconfig.foundation.ClientEnvironment;
 import io.github.forgestove.flexconfig.foundation.ConfigText;
@@ -17,7 +16,8 @@ import io.github.forgestove.flexconfig.foundation.ui.model.RowRegistry;
 import io.github.forgestove.flexconfig.foundation.ui.row.KeybindRow;
 import net.minecraft.client.KeyMapping;
 import org.jspecify.annotations.Nullable;
-import org.lwjgl.glfw.GLFW;
+import org.lwjgl.sdl.SDLMouse;
+import org.lwjgl.system.MemoryStack;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -37,35 +37,35 @@ public class MinecraftKeybinds implements KeybindPress {
 		);
 	}
 	private static Key key(EntryKeybind keybind) {
-		var type = switch (keybind.type()) {
-			case KEYSYM -> Type.KEYSYM;
-			case SCANCODE -> Type.SCANCODE;
-			case MOUSE -> Type.MOUSE;
-		};
-		return type.getOrCreate(keybind.code());
+		if (keybind.isUnbound()) return InputConstants.UNKNOWN;
+		var type = keybind.type() == EntryKeybind.Type.MOUSE ? Type.MOUSE : Type.KEYBOARD;
+		var code = keybind.type() == EntryKeybind.Type.MOUSE ? keybind.code() + 1 : keybind.code();
+		return type.getOrCreate(code);
 	}
 	private static int activeModifiers() {
-		var window = ClientUtil.mc.getWindow();
 		var flags = EntryKeybind.NONE;
-		if (shiftDown(window)) flags |= EntryKeybind.SHIFT;
-		if (controlDown(window)) flags |= EntryKeybind.CONTROL;
-		if (altDown(window)) flags |= EntryKeybind.ALT;
+		if (shiftDown()) flags |= EntryKeybind.SHIFT;
+		if (controlDown()) flags |= EntryKeybind.CONTROL;
+		if (altDown()) flags |= EntryKeybind.ALT;
 		return flags;
 	}
-	private static boolean shiftDown(Window window) {
-		return InputConstants.isKeyDown(window, InputConstants.KEY_LSHIFT) || InputConstants.isKeyDown(window, InputConstants.KEY_RSHIFT);
+	private static boolean shiftDown() {
+		return InputConstants.isKeyDown(InputConstants.KEY_LSHIFT) || InputConstants.isKeyDown(InputConstants.KEY_RSHIFT);
 	}
-	private static boolean controlDown(Window window) {
-		return InputConstants.isKeyDown(window, InputConstants.KEY_LCONTROL) || InputConstants.isKeyDown(
-			window,
-			InputConstants.KEY_RCONTROL
-		);
+	private static boolean controlDown() {
+		return InputConstants.isKeyDown(InputConstants.KEY_LCONTROL) || InputConstants.isKeyDown(InputConstants.KEY_RCONTROL);
 	}
-	private static boolean altDown(Window window) {
-		return InputConstants.isKeyDown(window, InputConstants.KEY_LALT) || InputConstants.isKeyDown(window, InputConstants.KEY_RALT);
+	private static boolean altDown() {
+		return InputConstants.isKeyDown(InputConstants.KEY_LALT) || InputConstants.isKeyDown(InputConstants.KEY_RALT);
 	}
-	private static boolean isAnyModifierDown(Window window) {
-		return shiftDown(window) || controlDown(window) || altDown(window);
+	private static boolean isAnyModifierDown() {
+		return shiftDown() || controlDown() || altDown();
+	}
+	private static boolean mouseDown(int button) {
+		try (var stack = MemoryStack.stackPush()) {
+			var state = SDLMouse.SDL_GetMouseState(stack.mallocFloat(1), stack.mallocFloat(1));
+			return (state & 1 << button) != 0;
+		}
 	}
 	public UiText displayName(EntryKeybind keybind) {
 		var text = UiText.nativeText(key(keybind).getDisplayName());
@@ -87,13 +87,9 @@ public class MinecraftKeybinds implements KeybindPress {
 		}
 	}
 	public EntryKeybind fromRaw(Object key) {
-		if (!(key instanceof Key raw)) return EntryKeybind.UNBOUND;
-		var type = switch (raw.getType()) {
-			case KEYSYM -> EntryKeybind.Type.KEYSYM;
-			case SCANCODE -> EntryKeybind.Type.SCANCODE;
-			case MOUSE -> EntryKeybind.Type.MOUSE;
-		};
-		return new EntryKeybind(type, raw.getValue(), EntryKeybind.NONE);
+		if (!(key instanceof Key raw) || raw.equals(InputConstants.UNKNOWN)) return EntryKeybind.UNBOUND;
+		if (raw.getType() == Type.MOUSE) return new EntryKeybind(EntryKeybind.Type.MOUSE, raw.getValue() - 1, EntryKeybind.NONE);
+		return new EntryKeybind(EntryKeybind.Type.SCANCODE, raw.getValue(), EntryKeybind.NONE);
 	}
 	public Object rawKey(EntryKeybind keybind) {
 		return key(keybind);
@@ -102,7 +98,7 @@ public class MinecraftKeybinds implements KeybindPress {
 		return InputConstants.UNKNOWN;
 	}
 	public EntryKeybind captureKey(int keyCode) {
-		return new EntryKeybind(EntryKeybind.Type.KEYSYM, keyCode, activeModifiers());
+		return new EntryKeybind(EntryKeybind.Type.SCANCODE, keyCode, activeModifiers());
 	}
 	public EntryKeybind captureMouse(int button) {
 		return new EntryKeybind(EntryKeybind.Type.MOUSE, button, activeModifiers());
@@ -116,18 +112,14 @@ public class MinecraftKeybinds implements KeybindPress {
 			|| keyCode == InputConstants.KEY_RALT;
 	}
 	@Override
-	public boolean isPressed(Window window, EntryKeybind keybind) {
+	public boolean isPressed(EntryKeybind keybind) {
 		if (keybind.isUnbound()) return false;
-		var raw = key(keybind);
-		var keyDown = switch (keybind.type()) {
-			case KEYSYM, SCANCODE -> InputConstants.isKeyDown(window, raw.getValue());
-			case MOUSE -> GLFW.glfwGetMouseButton(window.handle(), raw.getValue()) == GLFW.GLFW_PRESS;
-		};
+		var keyDown = keybind.type() == EntryKeybind.Type.MOUSE ? mouseDown(keybind.code()) : InputConstants.isKeyDown(keybind.code());
 		if (!keyDown) return false;
-		if (keybind.modifierFlags() == EntryKeybind.NONE) return !isAnyModifierDown(window);
-		if ((keybind.modifierFlags() & EntryKeybind.SHIFT) != 0 && !shiftDown(window)) return false;
-		if ((keybind.modifierFlags() & EntryKeybind.CONTROL) != 0 && !controlDown(window)) return false;
-		return (keybind.modifierFlags() & EntryKeybind.ALT) == 0 || altDown(window);
+		if (keybind.modifierFlags() == EntryKeybind.NONE) return !isAnyModifierDown();
+		if ((keybind.modifierFlags() & EntryKeybind.SHIFT) != 0 && !shiftDown()) return false;
+		if ((keybind.modifierFlags() & EntryKeybind.CONTROL) != 0 && !controlDown()) return false;
+		return (keybind.modifierFlags() & EntryKeybind.ALT) == 0 || altDown();
 	}
 	public List<UiText> registeredUsages(EntryKeybind keybind) {
 		var physical = keybind.physicalKey();

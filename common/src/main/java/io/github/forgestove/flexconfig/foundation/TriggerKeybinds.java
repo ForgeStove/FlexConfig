@@ -1,5 +1,4 @@
 package io.github.forgestove.flexconfig.foundation;
-import com.mojang.blaze3d.platform.Window;
 import io.github.forgestove.flexconfig.foundation.keybind.EntryKeybind;
 import io.github.forgestove.flexconfig.foundation.keybind.KeybindPress;
 import io.github.forgestove.flexconfig.foundation.keybind.TriggerActions;
@@ -54,7 +53,6 @@ public class TriggerKeybinds {
 		ConfigHandler<?> handler,
 		KeybindPress press,
 		@Nullable TriggerFeedback feedback,
-		Window window,
 		Map<String, Boolean> previousStates
 	) {
 		var activePaths = new HashSet<String>();
@@ -62,7 +60,7 @@ public class TriggerKeybinds {
 			var keybind = EntryKeybind.deserialize(value);
 			if (keybind.isUnbound()) return;
 			activePaths.add(path);
-			var isPressed = press.isPressed(window, keybind);
+			var isPressed = press.isPressed(keybind);
 			var wasPressed = previousStates.getOrDefault(path, false);
 			previousStates.put(path, isPressed);
 			if (!isPressed || wasPressed) return;

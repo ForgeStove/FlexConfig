@@ -20,11 +20,10 @@ public class ClientLifecycleHandler {
 		checkTranslations();
 		watchConfigFiles();
 		if (ClientUtil.mc.gui.screen() != null) return;
-		var window = ClientUtil.mc.getWindow();
 		for (var key : ConfigStore.getRegisteredFileKeys()) {
 			var handler = ConfigStore.getHandler(key);
 			var previousStates = PREVIOUS_STATES.computeIfAbsent(key, ignored -> new HashMap<>());
-			handler.triggerKeybinds().tick(handler, MinecraftKeybinds.INSTANCE, TRIGGER_FEEDBACK, window, previousStates);
+			handler.triggerKeybinds().tick(handler, MinecraftKeybinds.INSTANCE, TRIGGER_FEEDBACK, previousStates);
 		}
 	}
 	private static void checkTranslations() {

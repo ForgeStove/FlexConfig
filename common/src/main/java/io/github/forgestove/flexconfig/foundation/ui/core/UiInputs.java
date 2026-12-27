@@ -1,14 +1,11 @@
 package io.github.forgestove.flexconfig.foundation.ui.core;
 import com.mojang.blaze3d.platform.InputConstants;
-import io.github.forgestove.flexconfig.foundation.client.ClientUtil;
 public class UiInputs {
 	public static boolean shiftDown() {
-		var window = ClientUtil.mc.getWindow();
-		return InputConstants.isKeyDown(window, InputConstants.KEY_LSHIFT) || InputConstants.isKeyDown(window, InputConstants.KEY_RSHIFT);
+		return InputConstants.isKeyDown(InputConstants.KEY_LSHIFT) || InputConstants.isKeyDown(InputConstants.KEY_RSHIFT);
 	}
 	public static boolean controlDown() {
-		var window = ClientUtil.mc.getWindow();
-		if (InputConstants.isKeyDown(window, InputConstants.KEY_LCONTROL)) return true;
-		return InputConstants.isKeyDown(window, InputConstants.KEY_RCONTROL);
+		if (InputConstants.isKeyDown(InputConstants.KEY_LCONTROL)) return true;
+		return InputConstants.isKeyDown(InputConstants.KEY_RCONTROL);
 	}
 }

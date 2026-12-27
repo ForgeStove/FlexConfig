@@ -107,7 +107,7 @@ public class MinecraftScreen extends Screen implements ConfigActions {
 	}
 	@Override
 	public boolean keyPressed(KeyEvent event) {
-		return view().input(new Key(event.key(), event.scancode(), event.modifiers()));
+		return view().input(new Key(event.key(), event.keycode(), event.modifiers()));
 	}
 	@Override
 	public void onClose() {
@@ -130,15 +130,15 @@ public class MinecraftScreen extends Screen implements ConfigActions {
 	}
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
-		return view().input(new MouseDown(logicalX(event.x()), logicalY(event.y()), event.button()));
+		return view().input(new MouseDown(logicalX(event.x()), logicalY(event.y()), event.button() - 1));
 	}
 	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
-		return view().input(new MouseUp(logicalX(event.x()), logicalY(event.y()), event.button()));
+		return view().input(new MouseUp(logicalX(event.x()), logicalY(event.y()), event.button() - 1));
 	}
 	@Override
 	public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
-		return view().input(new MouseDrag(logicalX(event.x()), logicalY(event.y()), event.button(), logicalX(dragX), logicalY(dragY)));
+		return view().input(new MouseDrag(logicalX(event.x()), logicalY(event.y()), event.button() - 1, logicalX(dragX), logicalY(dragY)));
 	}
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
