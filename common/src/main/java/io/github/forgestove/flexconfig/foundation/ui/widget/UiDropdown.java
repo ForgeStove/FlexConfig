@@ -10,7 +10,6 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiSound;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTween;
-import net.minecraft.util.Mth;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -122,7 +121,7 @@ public class UiDropdown extends UiControl implements UiPopup {
 		return true;
 	}
 	private void layoutPopup() {
-		var rows = Mth.clamp(filtered().size(), 1, MAX_ROWS);
+		var rows = Math.clamp(filtered().size(), 1, MAX_ROWS);
 		var width = bounds().width();
 		var height = FILTER_HEIGHT + PAD * 2 + rows * ROW_HEIGHT + PAD;
 		above = viewport.bottom() - bounds().bottom() < height;
@@ -130,10 +129,10 @@ public class UiDropdown extends UiControl implements UiPopup {
 		popup = new UiBounds(bounds().x(), y, width, height);
 	}
 	private int visibleRows(int size) {
-		return Mth.clamp(size, 1, MAX_ROWS);
+		return Math.clamp(size, 1, MAX_ROWS);
 	}
 	private int scrollStart(int size, int visible) {
-		return Mth.clamp(highlight - visible + 1, 0, Math.max(0, size - visible));
+		return Math.clamp(highlight - visible + 1, 0, Math.max(0, size - visible));
 	}
 	private int listTop() {
 		return popup.y() + PAD + FILTER_HEIGHT + PAD;
@@ -215,7 +214,7 @@ public class UiDropdown extends UiControl implements UiPopup {
 	@Override
 	public boolean popupMouseScrolled(double amount) {
 		var list = filtered();
-		highlight = Mth.clamp(highlight - (int) Math.signum(amount), 0, Math.max(0, list.size() - 1));
+		highlight = Math.clamp(highlight - (int) Math.signum(amount), 0, Math.max(0, list.size() - 1));
 		return true;
 	}
 	@Override
@@ -232,7 +231,7 @@ public class UiDropdown extends UiControl implements UiPopup {
 			return true;
 		}
 		if (keyCode == InputConstants.KEY_DOWN) {
-			highlight = Mth.clamp(highlight + 1, 0, Math.max(0, list.size() - 1));
+			highlight = Math.clamp(highlight + 1, 0, Math.max(0, list.size() - 1));
 			return true;
 		}
 		if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER) {

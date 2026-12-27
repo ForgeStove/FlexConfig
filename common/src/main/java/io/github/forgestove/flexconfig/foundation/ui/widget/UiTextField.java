@@ -10,7 +10,6 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTexts;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import net.minecraft.util.Util;
-import net.minecraft.util.Mth;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayDeque;
@@ -334,6 +333,6 @@ public class UiTextField extends UiControl {
 		if (caret - scroll > innerWidth) scroll = caret - innerWidth;
 		else if (caret - scroll < 0) scroll = caret;
 		var total = UiTexts.width(value);
-		scroll = Mth.clamp(scroll, 0, Math.max(0, total - innerWidth));
+		scroll = Math.clamp(scroll, 0, Math.max(0, total - innerWidth));
 	}
 }

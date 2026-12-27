@@ -9,7 +9,6 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiSound;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTween;
-import net.minecraft.util.Mth;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -27,7 +26,7 @@ public class UiSegmented extends UiControl {
 		this.labels = labels;
 		this.onSelect = onSelect;
 		int value = selected.getAsInt();
-		this.selected = Mth.clamp(value, 0, Math.max(0, labels.size() - 1));
+		this.selected = Math.clamp(value, 0, Math.max(0, labels.size() - 1));
 		cursor = this.selected;
 		for (var i = 0; i < labels.size(); i++) selectedness.add(new UiTween(i == this.selected ? 1 : 0));
 	}
@@ -192,6 +191,6 @@ public class UiSegmented extends UiControl {
 	}
 	private int indexAt(double mouseX) {
 		var width = Math.max(1, bounds().width());
-		return (int) Mth.clamp((mouseX - bounds().x()) * labels.size() / width, 0, labels.size() - 1);
+		return (int) Math.clamp((mouseX - bounds().x()) * labels.size() / width, 0, Math.max(0, labels.size() - 1));
 	}
 }

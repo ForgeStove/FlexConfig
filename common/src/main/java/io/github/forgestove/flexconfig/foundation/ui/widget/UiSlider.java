@@ -12,7 +12,6 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTween;
 import net.minecraft.util.Util;
-import net.minecraft.util.Mth;
 import org.jspecify.annotations.Nullable;
 
 import java.math.BigDecimal;
@@ -51,9 +50,9 @@ public class UiSlider extends UiControl {
 		this.step = step <= 0 ? 1 : step;
 		this.keyStep = keyStep > 0 ? keyStep : this.step;
 		int value1 = Math.max(decimalPlaces(this.step), decimalPlaces(min));
-		decimals = Mth.clamp(value1, 0, 8);
+		decimals = Math.clamp(value1, 0, 8);
 		int value2 = Math.max(decimalPlaces(this.keyStep), decimalPlaces(min));
-		keyDecimals = Mth.clamp(value2, 0, 8);
+		keyDecimals = Math.clamp(value2, 0, 8);
 		this.value = value;
 		this.onDrag = onDrag;
 		this.onCommit = onCommit;
@@ -114,7 +113,7 @@ public class UiSlider extends UiControl {
 		}
 		if (defaultValue != null) {
 			double value1 = defaultValue.getAsDouble();
-			var dx = track.x() + 1 + (int) Math.round((track.width() - 2) * progress(Mth.clamp(value1, min, max)));
+			var dx = track.x() + 1 + (int) Math.round((track.width() - 2) * progress(Math.clamp(value1, min, max)));
 			painter.rect(dx, track.y() - 4, 1, 3, accent.base());
 		}
 		thumb.target(valueX);
@@ -149,7 +148,7 @@ public class UiSlider extends UiControl {
 			var text = format.apply(value.getAsDouble());
 			var boxW = painter.textWidth(text) + 8;
 			var boxH = painter.lineHeight() + 7;
-			var boxX = Mth.clamp(knobX + 5 - boxW / 2, bounds().x(), bounds().right() - boxW);
+			var boxX = Math.clamp(knobX + 5 - boxW / 2, bounds().x(), Math.max(bounds().x(), bounds().right() - boxW));
 			var boxY = bounds().y() - boxH - 3;
 			painter.border(boxX, boxY, boxW, boxH, UiTheme.WINDOW_EDGE);
 			painter.rect(boxX + 1, boxY + 1, boxW - 2, boxH - 2, UiTheme.SIDEBAR);
@@ -181,7 +180,7 @@ public class UiSlider extends UiControl {
 		lastPointerX = mouseX;
 		var track = trackBounds();
 		var thumbX = thumb.get();
-		virtualX = Math.abs(mouseX - thumbX) <= 6 ? thumbX : Mth.clamp(mouseX, track.x() + 1, track.right() - 1);
+		virtualX = Math.abs(mouseX - thumbX) <= 6 ? thumbX : Math.clamp(mouseX, track.x() + 1, track.right() - 1);
 		applyDrag();
 		ctx.setDragOwner(this);
 		return true;
@@ -216,12 +215,12 @@ public class UiSlider extends UiControl {
 		return field.charTyped(ctx, codePoint);
 	}
 	private UiBounds trackBounds() {
-		var width = Math.max(1, bounds().width() - (valueCell == null ? 46 : 0));
+		var width = Math.max(3, bounds().width() - (valueCell == null ? 46 : 0));
 		return new UiBounds(bounds().x(), bounds().y() + (bounds().height() - 6) / 2, width, 6);
 	}
 	private double progress(double raw) {
 		var span = max - min;
-		return span <= 0 ? 0 : Mth.clamp((raw - min) / span, 0, 1);
+		return span <= 0 ? 0 : Math.clamp((raw - min) / span, 0, 1);
 	}
 	private boolean isDefault() {
 		return defaultValue == null || Math.abs(value.getAsDouble() - defaultValue.getAsDouble()) < step / 1000.0;
@@ -295,12 +294,12 @@ public class UiSlider extends UiControl {
 	}
 	private void applyDrag() {
 		var track = trackBounds();
-		var clamped = Mth.clamp(virtualX, track.x() + 1, track.right() - 1);
+		var clamped = Math.clamp(virtualX, track.x() + 1, track.right() - 1);
 		var usable = Math.max(1, track.width() - 2);
 		var raw = snap(min + (max - min) * ((clamped - track.x() - 1) / usable));
 		if (defaultValue != null) {
 			double value1 = defaultValue.getAsDouble();
-			var fallback = Mth.clamp(value1, min, max);
+			var fallback = Math.clamp(value1, min, max);
 			if (Math.abs(clamped - xFor(fallback)) <= 2) raw = fallback;
 		}
 		thumb.snap(clamped);
@@ -310,9 +309,9 @@ public class UiSlider extends UiControl {
 		return snap(raw, step, decimals);
 	}
 	private double snap(double raw, double unit, int scale) {
-		var clamped = Mth.clamp(raw, min, max);
+		var clamped = Math.clamp(raw, min, max);
 		var n = Math.round((clamped - min) / unit);
-		return Mth.clamp(BigDecimal.valueOf(min + n * unit).setScale(scale, RoundingMode.HALF_UP).doubleValue(), min, max);
+		return Math.clamp(BigDecimal.valueOf(min + n * unit).setScale(scale, RoundingMode.HALF_UP).doubleValue(), min, max);
 	}
 	private double xFor(double raw) {
 		var track = trackBounds();

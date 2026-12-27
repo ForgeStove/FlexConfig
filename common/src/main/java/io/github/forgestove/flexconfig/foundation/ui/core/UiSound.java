@@ -7,6 +7,6 @@ public class UiSound {
 		click(1F);
 	}
 	public static void click(float pitch) {
-		ClientUtil.mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), pitch, 0.25F));
+		ClientUtil.mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, pitch, 0.25F));
 	}
 }

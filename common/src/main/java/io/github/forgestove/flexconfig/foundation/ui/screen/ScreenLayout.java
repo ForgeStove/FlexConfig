@@ -1,13 +1,12 @@
 package io.github.forgestove.flexconfig.foundation.ui.screen;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiBounds;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
-import net.minecraft.util.Mth;
 public class ScreenLayout {
 	public final UiBounds panel, header, sidebar, showcase, tabs, footer, pageHeader, content, scrollbar;
 	public ScreenLayout(int screenWidth, int screenHeight, boolean showShowcase) {
 		var margin = screenWidth < 480 ? 6 : 12;
-		var width = Mth.clamp(screenWidth - margin * 2, UiTheme.MIN_PANEL_WIDTH, UiTheme.MAX_PANEL_WIDTH);
-		var height = Mth.clamp(screenHeight - margin * 2, UiTheme.MIN_PANEL_HEIGHT, UiTheme.MAX_PANEL_HEIGHT);
+		var width = Math.clamp(screenWidth - margin * 2, UiTheme.MIN_PANEL_WIDTH, UiTheme.MAX_PANEL_WIDTH);
+		var height = Math.clamp(screenHeight - margin * 2, UiTheme.MIN_PANEL_HEIGHT, UiTheme.MAX_PANEL_HEIGHT);
 		width = Math.min(width, screenWidth - margin * 2);
 		height = Math.min(height, screenHeight - margin * 2);
 		var x = (screenWidth - width) / 2;
@@ -15,7 +14,7 @@ public class ScreenLayout {
 		panel = new UiBounds(x, y, width, height);
 		header = new UiBounds(x, y, width, UiTheme.HEADER_HEIGHT);
 		var bodyY = header.bottom();
-		var leftWidth = Mth.clamp(Math.round(width * 0.3F), UiTheme.LEFT_MIN, UiTheme.LEFT_MAX);
+		var leftWidth = Math.clamp(Math.round(width * 0.3F), UiTheme.LEFT_MIN, UiTheme.LEFT_MAX);
 		sidebar = new UiBounds(x, bodyY, leftWidth, panel.bottom() - bodyY);
 		showcase = showShowcase ? new UiBounds(x + 4, bodyY + 4, leftWidth - 8, 56) : UiBounds.EMPTY;
 		var footerY = (showShowcase ? showcase.bottom() : bodyY) + 4;

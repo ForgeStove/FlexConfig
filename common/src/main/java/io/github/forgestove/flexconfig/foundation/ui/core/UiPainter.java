@@ -3,7 +3,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.logging.LogUtils;
 import io.github.forgestove.flexconfig.foundation.client.ClientUtil;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.data.AtlasIds;
 import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
@@ -91,14 +91,14 @@ public class UiPainter {
 	}
 	public void sprite(@Nullable Identifier sprite, UiBounds bounds) {
 		if (sprite == null || bounds.width() <= 0 || bounds.height() <= 0 || alpha <= 0.004F) return;
-		gui.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, bounds.x(), bounds.y(), bounds.width(), bounds.height());
+		gui.blitSprite(GuiPipeline.TEXTURED, sprite, bounds.x(), bounds.y(), bounds.width(), bounds.height());
 	}
 	public void image(@Nullable Identifier texture, UiBounds bounds) {
 		if (texture == null || bounds.width() <= 0 || bounds.height() <= 0 || alpha <= 0.004F) return;
 		var size = imageSize(texture);
 		if (size == null) return;
 		gui.blit(
-			RenderPipelines.GUI_TEXTURED,
+			GuiPipeline.TEXTURED,
 			texture,
 			bounds.x(),
 			bounds.y(),
@@ -213,7 +213,7 @@ public class UiPainter {
 		if (size == null) return;
 		var x = bounds.x() + (bounds.width() - size[0]) / 2;
 		var y = bounds.y() + (bounds.height() - size[1]) / 2;
-		gui.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, size[0], size[1], col(argb));
+		gui.blitSprite(GuiPipeline.TEXTURED, sprite, x, y, size[0], size[1], col(argb));
 	}
 	public void scissorOn(UiBounds bounds) {
 		gui.enableScissor(bounds.x(), bounds.y(), bounds.right(), bounds.bottom());

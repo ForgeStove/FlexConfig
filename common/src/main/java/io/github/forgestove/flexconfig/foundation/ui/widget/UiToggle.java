@@ -6,7 +6,6 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiMotion;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiSound;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
-import net.minecraft.util.Mth;
 
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -43,7 +42,7 @@ public class UiToggle extends UiControl {
 		var onFill = enabled ? accent.base() : 0xFFD0D1D4;
 		var offFill = enabled ? 0xFF8C8D90 : 0xFFD0D1D4;
 		double value1 = knob.get() / KNOB_TRAVEL;
-		var onShare = Mth.clamp(value1, 0D, 1D);
+		var onShare = Math.clamp(value1, 0D, 1D);
 		painter.rect(track, outline);
 		painter.rect(tx + 1, ty + 1, Math.max(0, knobX - tx - 1), TRACK_HEIGHT - 2, onFill);
 		painter.rect(knobX + knobWidth, ty + 1, Math.max(0, tx + TRACK_WIDTH - 1 - knobX - knobWidth), TRACK_HEIGHT - 2, offFill);
@@ -102,7 +101,7 @@ public class UiToggle extends UiControl {
 		var delta = mouseX - pressX;
 		if (!dragging && Math.abs(delta) < DRAG_THRESHOLD) return true;
 		dragging = true;
-		dragKnob = (float) Mth.clamp(pressKnob + delta, 0, KNOB_TRAVEL);
+		dragKnob = (float) Math.clamp(pressKnob + delta, 0, KNOB_TRAVEL);
 		return true;
 	}
 	@Override

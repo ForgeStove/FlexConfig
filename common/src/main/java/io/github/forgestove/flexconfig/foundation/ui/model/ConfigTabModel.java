@@ -2,7 +2,6 @@ package io.github.forgestove.flexconfig.foundation.ui.model;
 import io.github.forgestove.flexconfig.foundation.schema.Group;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.row.ConfigRow;
-import net.minecraft.util.Mth;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -79,6 +78,6 @@ public class ConfigTabModel implements ConfigStatus {
 	}
 	public void clampScroll(int viewportHeight, int width) {
 		var max = Math.max(0, contentHeight(width) - viewportHeight);
-		scroll = Mth.clamp(scroll, 0, max);
+		scroll = Math.clamp(scroll, 0, max);
 	}
 }

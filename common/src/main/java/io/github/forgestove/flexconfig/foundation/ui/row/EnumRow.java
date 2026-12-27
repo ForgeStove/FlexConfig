@@ -14,7 +14,6 @@ import io.github.forgestove.flexconfig.foundation.ui.widget.UiButton.Style;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiDropdown;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiDropdown.Option;
 import io.github.forgestove.flexconfig.foundation.ui.widget.UiSegmented;
-import net.minecraft.util.Mth;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -46,7 +45,7 @@ public class EnumRow extends ValueRow implements KeybindConflictAware, TriggerKe
 		}
 		if (constants.length <= 4) {
 			segmented = new UiSegmented(labels, () -> ((Enum<?>) value()).ordinal(), index -> setValue(constants[index]));
-			actionBar.add(segmented, Mth.clamp(constants.length * 50, 64, 150));
+			actionBar.add(segmented, Math.clamp(constants.length * 50, 64, 150));
 		} else {
 			segmented = null;
 			var dropdown = new UiDropdown(options, this::value, this::setValue, ctx::openDropdown, ctx::closeDropdown);

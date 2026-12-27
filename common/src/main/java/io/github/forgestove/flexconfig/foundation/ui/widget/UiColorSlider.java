@@ -7,7 +7,6 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiPainter;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiSound;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
-import net.minecraft.util.Mth;
 
 import java.util.function.DoubleConsumer;
 import java.util.function.DoubleSupplier;
@@ -67,14 +66,14 @@ public class UiColorSlider extends UiControl {
 			default -> 0D;
 		};
 		if (delta == 0) return false;
-		onChange.accept(Mth.clamp(value.getAsDouble() + delta, 0D, 1D));
+		onChange.accept(Math.clamp(value.getAsDouble() + delta, 0D, 1D));
 		return true;
 	}
 	private UiBounds trackBounds() {
 		return new UiBounds(bounds().x(), bounds().y() + (bounds().height() - 6) / 2, bounds().width(), 6);
 	}
 	private float knobCenter() {
-		return bounds().x() + KNOB_W / 2F + (float) Mth.clamp(value.getAsDouble(), 0D, 1D) * Math.max(1, bounds().width() - KNOB_W);
+		return bounds().x() + KNOB_W / 2F + (float) Math.clamp(value.getAsDouble(), 0D, 1D) * Math.max(1, bounds().width() - KNOB_W);
 	}
 	@Override
 	public boolean mouseDragged(UiContext ctx, double mouseX, double mouseY, int button, double dragX, double dragY) {
@@ -90,7 +89,7 @@ public class UiColorSlider extends UiControl {
 		return true;
 	}
 	private void apply(double mouseX) {
-		var ratio = Mth.clamp((float) ((mouseX - bounds().x() - KNOB_W / 2F) / Math.max(1, bounds().width() - KNOB_W)), 0F, 1F);
+		var ratio = Math.clamp((float) ((mouseX - bounds().x() - KNOB_W / 2F) / Math.max(1, bounds().width() - KNOB_W)), 0F, 1F);
 		onChange.accept(ratio);
 	}
 	public interface Track {

@@ -8,7 +8,6 @@ import io.github.forgestove.flexconfig.foundation.ui.core.UiSound;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiText;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTheme;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiTween;
-import net.minecraft.util.Mth;
 import com.mojang.blaze3d.platform.InputConstants;
 
 import java.util.List;
@@ -31,7 +30,7 @@ public class UiPopupMenu implements UiPopup {
 		var width = 1;
 		for (var item : items) width = Math.max(width, item.label().width() + 27);
 		var height = visibleRows() * ROW_HEIGHT + 2;
-		var px = Mth.clamp(x, viewport.x() + 2, Math.max(viewport.x() + 2, viewport.right() - width - 2));
+		var px = Math.clamp(x, viewport.x() + 2, Math.max(viewport.x() + 2, viewport.right() - width - 2));
 		var py = y + 1;
 		above = py + height > viewport.bottom() - 2 && y - height - 1 >= viewport.y();
 		if (above) py = y - height - 1;

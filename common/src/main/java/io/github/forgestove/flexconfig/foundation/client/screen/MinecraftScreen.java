@@ -98,7 +98,9 @@ public class MinecraftScreen extends Screen implements ConfigActions {
 		return mouseY / zoom;
 	}
 	@Override
-	public void extractRenderState(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+	public void extractRenderState(@NonNull GuiGraphicsExtractor graphics) {
+		var mouseX = graphics.mouseX();
+		var mouseY = graphics.mouseY();
 		ui.beginFrame(new UiPainter(graphics), seconds(), logicalX(mouseX), logicalY(mouseY));
 		ui.painter.pushScale(zoom);
 		view().frame();

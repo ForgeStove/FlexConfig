@@ -4,7 +4,6 @@ import io.github.forgestove.flexconfig.foundation.ui.core.SpringScrollMotion;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiContext;
 import io.github.forgestove.flexconfig.foundation.ui.core.UiMotion;
 import net.minecraft.util.Util;
-import net.minecraft.util.Mth;
 public class UiScrollView extends UiControl {
 	protected static final double[] WHEEL_ACCEL = {1, 1.2, 1.6, 2.2, 3};
 	protected ScrollMotion motion = new SpringScrollMotion(UiMotion.SCROLL);
@@ -49,7 +48,7 @@ public class UiScrollView extends UiControl {
 		scrollBy(-amount * pitch * accel);
 	}
 	protected double clamp(double value) {
-		return Mth.clamp(value, 0, maxScroll());
+		return Math.clamp(value, 0, maxScroll());
 	}
 	protected void renderContent(UiContext ui) {}
 	protected void paintOverlay(UiContext ui) {}
